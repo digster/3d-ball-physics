@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>9.1 — Air Resistance Deep Dive | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸
+        <a href="./01-air-resistance-deep-dive.html">Chapter 9: Aerodynamics</a> ▸
+        Air Resistance Deep Dive
+    </div>
+
+    <h1>9.1 — Air Resistance Deep Dive</h1>
+    <p class="subtitle">Drag is not constant — it grows with the square of speed. This single fact changes everything about projectile motion.</p>
+
+    <h2>The Drag Equation</h2>
+    <p>
+        The aerodynamic drag force on a sphere moving through air is:
+    </p>
+    <div class="formula">F<sub>drag</sub> = ½ × ρ × C<sub>d</sub> × A × v²</div>
+    <p>
+        Where each term has a specific physical meaning:
+    </p>
+    <ul>
+        <li><strong>ρ (rho)</strong> — Air density in kg/m³. At sea level: 1.225 kg/m³. Thinner at altitude.</li>
+        <li><strong>C<sub>d</sub></strong> — Drag coefficient. Dimensionless shape factor. Smooth sphere: ~0.47.</li>
+        <li><strong>A</strong> — Cross-sectional area of the ball (m²): A = π × r²</li>
+        <li><strong>v²</strong> — Velocity squared. This is the key insight: <strong>double the speed → four times the drag</strong>.</li>
+    </ul>
+    <p>
+        The direction of drag is always <strong>opposite to velocity</strong>. In vector form:
+    </p>
+    <div class="formula">F⃗<sub>drag</sub> = −½ × ρ × C<sub>d</sub> × A × |v|² × v̂</div>
+    <p>
+        Where v̂ = v / |v| is the unit velocity vector (the direction of motion).
+    </p>
+
+    <h2>Terminal Velocity</h2>
+    <p>
+        Since drag increases with v² while gravity is constant, there's a speed at which they balance:
+        no net force, constant velocity. This is <strong>terminal velocity</strong>.
+    </p>
+    <div class="formula">v<sub>terminal</sub> = √(2mg / ρC<sub>d</sub>A)</div>
+    <p>
+        A standard soccer ball (m=0.43 kg, r=0.11 m, C<sub>d</sub>≈0.47) has a terminal velocity
+        of about <strong>27 m/s (97 km/h)</strong> — a hard-kicked ball initially exceeds this,
+        so drag actually decelerates it significantly before it reaches the goal.
+    </p>
+
+    <h2>What Each Parameter Changes</h2>
+    <ul>
+        <li><strong>Higher C<sub>d</sub></strong> — more drag at same speed (rough or non-streamlined ball)</li>
+        <li><strong>Higher ρ</strong> — denser air (sea level vs high altitude stadium)</li>
+        <li><strong>Larger radius</strong> — bigger cross section (A = πr²) AND larger mass at same density; net effect increases drag relative to gravity for larger balls</li>
+        <li><strong>Higher mass</strong> — same drag force, but more inertia → lower deceleration</li>
+    </ul>
+
+    <h2>The Code</h2>
+    <pre><code>/**
+ * Compute drag force vector opposing motion.
+ * @param {number} vx, vy - velocity components (m/s)
+ * @param {number} rho    - air density (kg/m³), default 1.225 at sea level
+ * @param {number} Cd     - drag coefficient (dimensionless)
+ * @param {number} r      - ball radius (m)
+ * @returns {fx, fy} drag force in Newtons
+ */
+function dragForce(vx, vy, rho, Cd, r) {
+    const speedSq = vx * vx + vy * vy;
+    if (speedSq < 0.0001) return { fx: 0, fy: 0 };
+
+    const speed = Math.sqrt(speedSq);
+    const A = Math.PI * r * r;            // Cross-section area
+    const mag = 0.5 * rho * Cd * A * speedSq; // F = ½ρCdAv²
+
+    // Direction: opposite to velocity
+    return {
+        fx: -mag * (vx / speed),
+        fy: -mag * (vy / speed)
+    };
+}
+
+// Euler integration with drag
+function step(ball, dt) {
+    const drag = dragForce(ball.vx, ball.vy, rho, Cd, ball.r);
+    const ax = drag.fx / ball.mass;
+    const ay = GRAVITY + drag.fy / ball.mass; // gravity adds to y
+
+    ball.vx += ax * dt;
+    ball.vy += ay * dt;
+    ball.x  += ball.vx * dt;
+    ball.y  += ball.vy * dt;
+}</code></pre>
+
+    <h2>Interactive Demo — Trajectory Comparison</h2>
+    <p>
+        Launch a ball with the same initial velocity at varying drag coefficients.
+        No drag (C<sub>d</sub>=0) is the textbook parabola. Increasing C<sub>d</sub> shortens
+        and depresses the trajectory — the ball reaches its peak earlier and falls steeply.
+    </p>
+
+    <div class="demo-area">
+        <canvas id="canvas" width="720" height="380"></canvas>
+    </div>
+    <div class="controls" id="controls"></div>
+    <div class="readout" id="readout">
+        <span>Launch speed: 0 m/s</span>
+        <span>Current speed: 0.00 m/s</span>
+        <span>Drag force: 0.00 N</span>
+        <span>Terminal vel: 0.00 m/s</span>
+    </div>
+
+    <h2>Exercises</h2>
+    <ol>
+        <li>Set C<sub>d</sub>=0. You get a perfect parabola — the textbook case with no air.</li>
+        <li>Set C<sub>d</sub>=0.47 (soccer ball). Notice the peak is shifted left and the ball falls more steeply.</li>
+        <li>Increase launch angle to 90° (straight up). Watch terminal velocity in the readout — the ball eventually stops accelerating.</li>
+        <li>Set radius to 0.03 m (golf ball sized). Compare terminal velocity to a soccer ball.</li>
+    </ol>
+
+    <div class="key-idea">
+        <strong>Why does C<sub>d</sub> matter so much for sports?</strong>
+        The drag on a soccer ball at a 30 m/s kick (108 km/h) is roughly 7 Newtons —
+        about 1.7× the ball's weight! The ball decelerates from 30 m/s to about 20 m/s over
+        30 meters of flight. An ideal-no-drag parabola would significantly overestimate range.
+        Drag is not a small correction — it's a dominant force for fast sports projectiles.
+    </div>
+
+    <div class="nav-footer">
+        <a href="../08-advanced-topics/05-multi-ball-capstone.html">← Previous: Multi-Ball Capstone</a>
+        <a href="./02-drag-crisis.html">Next: The Drag Crisis →</a>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+
+    // ── Physical constants ─────────────────────────────────────────────────
+    const G = 9.81;          // m/s²
+    const RHO_SEA = 1.225;   // kg/m³ at sea level
+
+    // ── Simulation parameters ──────────────────────────────────────────────
+    let launchSpeedMs = 25;    // m/s
+    let launchAngleDeg = 35;   // degrees above horizontal
+    let Cd = 0.47;
+    let ballRadius = 0.11;     // meters (soccer ball)
+    let ballMass = 0.43;       // kg (soccer ball)
+    let showNoAir = true;
+
+    // ── Scale: how many pixels per meter ──────────────────────────────────
+    // The field spans 0..50m horizontally, 0..20m vertically
+    const FIELD_W = 65, FIELD_H = 22; // meters shown
+    const MARGIN_L = 30, MARGIN_B = 50;
+    const SCALE_X = (W - MARGIN_L - 10) / FIELD_W;
+    const SCALE_Y = (H - MARGIN_B - 20) / FIELD_H;
+
+    function worldToScreen(x, y) {
+        return {
+            sx: MARGIN_L + x * SCALE_X,
+            sy: H - MARGIN_B - y * SCALE_Y
+        };
+    }
+
+    // ── Trajectory simulation ──────────────────────────────────────────────
+    function simulate(cd) {
+        const angle = launchAngleDeg * Math.PI / 180;
+        let x = 0, y = 0.5; // Start 0.5m above ground (kick height)
+        let vx = launchSpeedMs * Math.cos(angle);
+        let vy = launchSpeedMs * Math.sin(angle);
+        const A = Math.PI * ballRadius * ballRadius;
+        const dt = 0.01; // 10ms steps
+        const path = [{ x, y }];
+
+        for (let t = 0; t < 20; t += dt) {
+            const speed = Math.sqrt(vx * vx + vy * vy);
+            const dragMag = 0.5 * RHO_SEA * cd * A * speed * speed;
+            const ax = -(dragMag / ballMass) * (vx / speed || 0);
+            const ay = -G - (dragMag / ballMass) * (vy / speed || 0);
+
+            vx += ax * dt;
+            vy += ay * dt;
+            x += vx * dt;
+            y += vy * dt;
+
+            path.push({ x, y: Math.max(0, y) });
+            if (y <= 0) break;
+        }
+        return path;
+    }
+
+    // ── Live ball simulation ───────────────────────────────────────────────
+    let liveBall = null;
+    let ballPath = [];
+    let playing = false;
+    let currentSpeed = 0;
+    let currentDrag = 0;
+
+    function resetBall() {
+        const angle = launchAngleDeg * Math.PI / 180;
+        liveBall = {
+            x: 0, y: 0.5,
+            vx: launchSpeedMs * Math.cos(angle),
+            vy: launchSpeedMs * Math.sin(angle)
+        };
+        ballPath = [{ x: liveBall.x, y: liveBall.y }];
+    }
+
+    function stepBall(dt) {
+        if (!liveBall || !playing) return;
+        const A = Math.PI * ballRadius * ballRadius;
+        const speed = Math.sqrt(liveBall.vx * liveBall.vx + liveBall.vy * liveBall.vy);
+        const dragMag = 0.5 * RHO_SEA * Cd * A * speed * speed;
+        currentSpeed = speed;
+        currentDrag = dragMag;
+
+        const ax = speed > 0.001 ? -(dragMag / ballMass) * (liveBall.vx / speed) : 0;
+        const ay = -G + (speed > 0.001 ? -(dragMag / ballMass) * (liveBall.vy / speed) : 0);
+
+        liveBall.vx += ax * dt;
+        liveBall.vy += ay * dt;
+        liveBall.x += liveBall.vx * dt;
+        liveBall.y += liveBall.vy * dt;
+
+        ballPath.push({ x: liveBall.x, y: Math.max(0, liveBall.y) });
+
+        if (liveBall.y <= 0) {
+            liveBall.y = 0;
+            playing = false;
+        }
+    }
+
+    // ── Drawing ────────────────────────────────────────────────────────────
+    function draw() {
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(0, 0, W, H);
+
+        // Ground line
+        const { sy: groundY } = worldToScreen(0, 0);
+        ctx.fillStyle = '#86efac';
+        ctx.fillRect(MARGIN_L, groundY, W - MARGIN_L - 10, H - groundY);
+        ctx.strokeStyle = '#16a34a'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(MARGIN_L, groundY); ctx.lineTo(W - 10, groundY); ctx.stroke();
+
+        // Axis labels (height markers)
+        ctx.fillStyle = '#64748b'; ctx.font = '10px monospace'; ctx.textAlign = 'right';
+        for (let h = 5; h <= 20; h += 5) {
+            const { sy } = worldToScreen(0, h);
+            ctx.fillText(`${h}m`, MARGIN_L - 4, sy + 4);
+            ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 0.5;
+            ctx.beginPath(); ctx.moveTo(MARGIN_L, sy); ctx.lineTo(W - 10, sy); ctx.stroke();
+        }
+        ctx.textAlign = 'center';
+        for (let x = 10; x <= 60; x += 10) {
+            const { sx, sy } = worldToScreen(x, 0);
+            ctx.fillText(`${x}m`, sx, sy + 16);
+        }
+
+        // Pre-computed trajectories
+        if (showNoAir) {
+            const pathNoDrag = simulate(0);
+            drawPath(pathNoDrag, '#94a3b8', 'No air (C\u2099=0)');
+        }
+        const pathWithDrag = simulate(Cd);
+        drawPath(pathWithDrag, '#ef4444', `With drag (C\u2099=${Cd.toFixed(2)})`);
+
+        // Legend
+        drawLegend();
+
+        // Live ball trail
+        if (ballPath.length > 1) {
+            ctx.beginPath();
+            const p0 = worldToScreen(ballPath[0].x, ballPath[0].y);
+            ctx.moveTo(p0.sx, p0.sy);
+            for (const p of ballPath) {
+                const { sx, sy } = worldToScreen(p.x, p.y);
+                ctx.lineTo(sx, sy);
+            }
+            ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 2; ctx.stroke();
+        }
+
+        // Live ball
+        if (liveBall) {
+            const { sx, sy } = worldToScreen(liveBall.x, Math.max(0, liveBall.y));
+            ctx.beginPath();
+            ctx.arc(sx, sy, 8, 0, Math.PI * 2);
+            ctx.fillStyle = '#1d4ed8'; ctx.fill();
+            ctx.strokeStyle = '#93c5fd'; ctx.lineWidth = 2; ctx.stroke();
+
+            // Velocity vector arrow
+            const vScale = 1.2;
+            const vxPx = liveBall.vx * SCALE_X * vScale * 0.1;
+            const vyPx = -liveBall.vy * SCALE_Y * vScale * 0.1;
+            if (Math.abs(vxPx) + Math.abs(vyPx) > 3) {
+                ctx.strokeStyle = '#f97316'; ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + vxPx, sy + vyPx); ctx.stroke();
+            }
+        }
+
+        // Terminal velocity info
+        const A = Math.PI * ballRadius * ballRadius;
+        const termVel = Math.sqrt((2 * ballMass * G) / (RHO_SEA * Cd * A));
+        const ro = document.getElementById('readout');
+        ro.children[0].textContent = `Launch speed: ${launchSpeedMs} m/s (${(launchSpeedMs * 3.6).toFixed(0)} km/h)`;
+        ro.children[1].textContent = `Current speed: ${currentSpeed.toFixed(2)} m/s`;
+        ro.children[2].textContent = `Drag force: ${currentDrag.toFixed(2)} N (weight: ${(ballMass * G).toFixed(2)} N)`;
+        ro.children[3].textContent = `Terminal velocity: ${termVel.toFixed(2)} m/s (${(termVel * 3.6).toFixed(0)} km/h)`;
+    }
+
+    function drawPath(path, color, label) {
+        if (path.length < 2) return;
+        ctx.beginPath();
+        const p0 = worldToScreen(path[0].x, path[0].y);
+        ctx.moveTo(p0.sx, p0.sy);
+        for (const p of path) {
+            const { sx, sy } = worldToScreen(p.x, p.y);
+            ctx.lineTo(sx, sy);
+        }
+        ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.setLineDash([]);
+        ctx.stroke();
+
+        // Range label at landing
+        const last = path[path.length - 1];
+        const { sx, sy } = worldToScreen(last.x, 0);
+        ctx.fillStyle = color; ctx.font = '11px system-ui'; ctx.textAlign = 'center';
+        ctx.fillText(`${last.x.toFixed(1)}m`, sx, sy + 28);
+
+        // Peak height
+        const peak = path.reduce((m, p) => p.y > m.y ? p : m, path[0]);
+        const { sx: psx, sy: psy } = worldToScreen(peak.x, peak.y);
+        ctx.fillStyle = color;
+        ctx.fillText(`${peak.y.toFixed(1)}m↑`, psx, psy - 8);
+    }
+
+    function drawLegend() {
+        let ly = 28;
+        ctx.font = '12px system-ui'; ctx.textAlign = 'left';
+        if (showNoAir) {
+            ctx.fillStyle = '#94a3b8';
+            ctx.fillRect(W - 200, ly - 10, 20, 3);
+            ctx.fillText('No air (Cd=0)', W - 174, ly);
+            ly += 20;
+        }
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(W - 200, ly - 10, 20, 3);
+        ctx.fillText(`Cd=${Cd.toFixed(2)} (${ballMass}kg, r=${ballRadius}m)`, W - 174, ly);
+    }
+
+    // ── Controls ───────────────────────────────────────────────────────────
+    const panel = document.getElementById('controls');
+
+    function mkSlider(label, min, max, value, step_v, decimals, onChange) {
+        const g = document.createElement('div'); g.className = 'control-group';
+        const lbl = document.createElement('label'); lbl.textContent = label;
+        const disp = document.createElement('span'); disp.className = 'value-display'; disp.textContent = value.toFixed(decimals);
+        const sl = document.createElement('input'); sl.type = 'range'; sl.min = min; sl.max = max; sl.step = step_v; sl.value = value;
+        sl.addEventListener('input', () => {
+            const v = parseFloat(sl.value);
+            disp.textContent = v.toFixed(decimals);
+            onChange(v);
+            resetBall(); playing = false;
+        });
+        g.append(lbl, disp, sl); panel.appendChild(g);
+    }
+
+    mkSlider('Launch Speed (m/s)', 5, 40, 25, 1, 0, v => { launchSpeedMs = v; });
+    mkSlider('Launch Angle (°)', 10, 80, 35, 1, 0, v => { launchAngleDeg = v; });
+    mkSlider('Drag Coefficient (Cd)', 0, 1.0, 0.47, 0.01, 2, v => { Cd = v; });
+    mkSlider('Ball Radius (m)', 0.03, 0.22, 0.11, 0.005, 3, v => { ballRadius = v; });
+    mkSlider('Ball Mass (kg)', 0.05, 1.5, 0.43, 0.01, 2, v => { ballMass = v; });
+
+    const btnRow = document.createElement('div'); btnRow.className = 'control-group';
+
+    const launchBtn = document.createElement('button');
+    launchBtn.textContent = 'Launch Ball!';
+    launchBtn.addEventListener('click', () => { resetBall(); playing = true; });
+
+    const toggleNoAir = document.createElement('button');
+    toggleNoAir.textContent = 'No-Air: ON'; toggleNoAir.className = 'secondary';
+    toggleNoAir.addEventListener('click', () => {
+        showNoAir = !showNoAir;
+        toggleNoAir.textContent = `No-Air: ${showNoAir ? 'ON' : 'OFF'}`;
+    });
+
+    const presetSoccer = document.createElement('button');
+    presetSoccer.textContent = 'Soccer Ball Preset'; presetSoccer.className = 'secondary';
+    presetSoccer.addEventListener('click', () => {
+        launchSpeedMs = 28; launchAngleDeg = 32; Cd = 0.47; ballRadius = 0.11; ballMass = 0.43;
+        // Update slider displays (quick hacky approach: rebuild)
+        panel.innerHTML = ''; rebuildControls();
+        resetBall(); playing = false;
+    });
+
+    btnRow.append(launchBtn, toggleNoAir, presetSoccer);
+    panel.appendChild(btnRow);
+
+    // Rebuild helper so presets can reset sliders
+    function rebuildControls() {
+        mkSlider('Launch Speed (m/s)', 5, 40, launchSpeedMs, 1, 0, v => { launchSpeedMs = v; });
+        mkSlider('Launch Angle (°)', 10, 80, launchAngleDeg, 1, 0, v => { launchAngleDeg = v; });
+        mkSlider('Drag Coefficient (Cd)', 0, 1.0, Cd, 0.01, 2, v => { Cd = v; });
+        mkSlider('Ball Radius (m)', 0.03, 0.22, ballRadius, 0.005, 3, v => { ballRadius = v; });
+        mkSlider('Ball Mass (kg)', 0.05, 1.5, ballMass, 0.01, 2, v => { ballMass = v; });
+        btnRow.innerHTML = ''; // Already appended, re-append
+        btnRow.append(launchBtn, toggleNoAir, presetSoccer);
+        panel.appendChild(btnRow);
+    }
+
+    // ── Animation loop ─────────────────────────────────────────────────────
+    resetBall();
+    let lastTime = performance.now();
+    function loop(now) {
+        const dt = Math.min((now - lastTime) / 1000, 0.033);
+        lastTime = now;
+        if (playing) stepBall(dt);
+        draw();
+        requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+</script>
+</body>
+</html>

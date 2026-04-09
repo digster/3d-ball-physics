@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lesson 9.6 — Trajectory Prediction</title>
+  <link rel="stylesheet" href="../style.css" />
+  <style>
+    body { background: #0f1117; color: #e2e8f0; font-family: 'Segoe UI', system-ui, sans-serif; margin: 0; padding: 0; }
+    .page-wrap { max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+    h1 { font-size: 2rem; font-weight: 700; color: #f8fafc; margin-bottom: 0.25rem; }
+    .subtitle { color: #94a3b8; margin-bottom: 2rem; font-size: 1.05rem; }
+    h2 { font-size: 1.3rem; font-weight: 600; color: #cbd5e1; margin: 2rem 0 0.75rem; border-left: 3px solid #3b82f6; padding-left: 0.75rem; }
+    p { line-height: 1.75; color: #cbd5e1; margin: 0.5rem 0 1rem; }
+    .formula-box { background: #1e2433; border: 1px solid #334155; border-radius: 8px; padding: 1rem 1.5rem; margin: 1rem 0; font-family: 'Courier New', monospace; font-size: 0.95rem; color: #93c5fd; }
+    .formula-box .label { color: #94a3b8; font-size: 0.8rem; font-family: inherit; display: block; margin-bottom: 0.25rem; }
+
+    /* ── Demo canvas area ── */
+    #demo-wrap { background: #141824; border: 1px solid #2d3748; border-radius: 12px; padding: 1.25rem; margin: 1.5rem 0; }
+    canvas { display: block; width: 100%; border-radius: 8px; background: #0a0f1a; }
+
+    /* ── Legend ── */
+    .legend { display: flex; gap: 1.5rem; flex-wrap: wrap; margin: 0.75rem 0 0.5rem; }
+    .legend-item { display: flex; align-items: center; gap: 0.5rem; font-size: 0.88rem; color: #cbd5e1; }
+    .legend-dot { width: 16px; height: 4px; border-radius: 2px; }
+
+    /* ── Stats grid ── */
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; margin: 1rem 0; }
+    .stat-card { background: #1a2030; border: 1px solid #2d3748; border-radius: 8px; padding: 0.75rem 1rem; }
+    .stat-card .stat-label { font-size: 0.75rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.4rem; }
+    .stat-card .stat-values { display: flex; flex-direction: column; gap: 0.2rem; }
+    .stat-card .sv { font-size: 0.85rem; font-family: monospace; }
+    .c-green { color: #4ade80; }
+    .c-blue  { color: #60a5fa; }
+    .c-orange { color: #fb923c; }
+    .c-purple { color: #c084fc; }
+
+    /* ── Controls ── */
+    .controls { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; margin-top: 1rem; }
+    .ctrl-group { background: #1a2030; border: 1px solid #2d3748; border-radius: 8px; padding: 0.9rem 1rem; }
+    .ctrl-group label { display: flex; justify-content: space-between; font-size: 0.85rem; color: #94a3b8; margin-bottom: 0.4rem; }
+    .ctrl-group label span { color: #e2e8f0; font-family: monospace; }
+    input[type=range] { width: 100%; accent-color: #3b82f6; cursor: pointer; }
+
+    /* ── View toggle ── */
+    .view-btns { display: flex; gap: 0.5rem; margin: 0.75rem 0; }
+    .vbtn { background: #1a2030; border: 1px solid #334155; border-radius: 6px; padding: 0.4rem 1rem; font-size: 0.85rem; color: #94a3b8; cursor: pointer; transition: all 0.2s; }
+    .vbtn.active { background: #1e3a5f; border-color: #3b82f6; color: #93c5fd; }
+
+    /* ── Preset buttons ── */
+    .preset-btns { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0 0.5rem; }
+    .preset-btn { background: #1e2433; border: 1px solid #334155; border-radius: 6px; padding: 0.4rem 0.9rem; font-size: 0.82rem; color: #94a3b8; cursor: pointer; transition: all 0.18s; }
+    .preset-btn:hover { background: #243050; border-color: #3b82f6; color: #93c5fd; }
+
+    /* ── Section navigation ── */
+    .nav-row { display: flex; justify-content: space-between; margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid #1e2a3a; }
+    .nav-btn { background: #1e2433; border: 1px solid #334155; border-radius: 8px; padding: 0.6rem 1.2rem; color: #93c5fd; text-decoration: none; font-size: 0.9rem; transition: background 0.2s; }
+    .nav-btn:hover { background: #243050; }
+
+    /* ── Insight box ── */
+    .insight { background: #1a2533; border-left: 4px solid #3b82f6; border-radius: 0 8px 8px 0; padding: 1rem 1.25rem; margin: 1.25rem 0; }
+    .insight strong { color: #93c5fd; }
+
+    .chapter-badge { display: inline-block; background: #1e3a5f; color: #60a5fa; border-radius: 6px; padding: 0.2rem 0.7rem; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.04em; margin-bottom: 1rem; }
+  </style>
+</head>
+<body>
+<div class="page-wrap">
+
+  <div class="chapter-badge">Chapter 9 · Aerodynamics &amp; Fluid Dynamics</div>
+  <h1>Lesson 9.6 — Trajectory Prediction</h1>
+  <p class="subtitle">Given initial conditions, predict exactly where a ball will land — and see how drag and spin warp that prediction.</p>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>The Art of Prediction</h2>
+  <p>
+    A <strong>trajectory prediction</strong> is nothing mysterious — it's just running your simulation
+    forward in time before the ball actually moves, then drawing the result. The challenge is that
+    the real equations of motion can't be solved analytically once drag enters the picture.
+  </p>
+  <p>
+    With <em>no drag</em>, Newton's equations have an exact closed-form solution — the classic parabola.
+    But drag makes the equations nonlinear in velocity, so we must integrate them numerically, step by step.
+    That's exactly what we've been doing all chapter — and now we'll overlay <strong>four trajectories</strong>
+    at once to see what each force contributes.
+  </p>
+
+  <div class="formula-box">
+    <span class="label">Pure parabola (no drag) — closed-form:</span>
+    Range = v₀² × sin(2θ) / g<br>
+    Max height = v₀² × sin²(θ) / (2g)<br>
+    Time of flight = 2 × v₀ × sin(θ) / g
+  </div>
+
+  <div class="formula-box">
+    <span class="label">With drag — must integrate numerically each timestep:</span>
+    F_drag = ½ · ρ · Cd · A · |v|²  (opposing motion)<br>
+    F_magnus = S · (ω × v)            (perpendicular)<br>
+    a = (F_drag + F_magnus) / m  +  g  →  integrate v, x
+  </div>
+
+  <div class="insight">
+    <strong>Why numerical integration?</strong> The drag force is <code>|v|²</code> — it depends on the
+    current velocity, which is constantly changing. This makes the system of differential equations
+    nonlinear. There's no algebraic trick to "solve" it. Instead, we sample the force at tiny intervals
+    and accumulate — this is the core of all real physics simulation.
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>Interactive Trajectory Plotter</h2>
+  <p>
+    Set the launch parameters, then watch four trajectories appear simultaneously. Each strips away one
+    layer of physics so you can see its contribution. The <strong>view buttons</strong> switch between
+    side view (vertical plane) and top view (horizontal plane — only relevant when sidespin is active).
+  </p>
+
+  <div id="demo-wrap">
+
+    <!-- View switch -->
+    <div class="view-btns">
+      <button class="vbtn active" id="btn-side">Side View (x–y)</button>
+      <button class="vbtn" id="btn-top">Top View (x–z)</button>
+    </div>
+
+    <canvas id="canvas" width="900" height="420"></canvas>
+
+    <!-- Legend -->
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#4ade80"></div> No drag (parabola)</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#60a5fa"></div> Drag only</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#fb923c"></div> Drag + Magnus</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#c084fc"></div> Drag + Magnus + Wind</div>
+    </div>
+
+    <!-- Stats grid -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Range (m)</div>
+        <div class="stat-values">
+          <span class="sv c-green" id="s-range-nodrag">—</span>
+          <span class="sv c-blue"  id="s-range-drag">—</span>
+          <span class="sv c-orange" id="s-range-magnus">—</span>
+          <span class="sv c-purple" id="s-range-wind">—</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Max Height (m)</div>
+        <div class="stat-values">
+          <span class="sv c-green" id="s-height-nodrag">—</span>
+          <span class="sv c-blue"  id="s-height-drag">—</span>
+          <span class="sv c-orange" id="s-height-magnus">—</span>
+          <span class="sv c-purple" id="s-height-wind">—</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Time of Flight (s)</div>
+        <div class="stat-values">
+          <span class="sv c-green" id="s-tof-nodrag">—</span>
+          <span class="sv c-blue"  id="s-tof-drag">—</span>
+          <span class="sv c-orange" id="s-tof-magnus">—</span>
+          <span class="sv c-purple" id="s-tof-wind">—</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Presets -->
+    <div class="preset-btns">
+      <strong style="color:#64748b;font-size:0.8rem;align-self:center">Presets:</strong>
+      <button class="preset-btn" id="pre-freekick">Free Kick</button>
+      <button class="preset-btn" id="pre-knuckleball">Knuckleball</button>
+      <button class="preset-btn" id="pre-lob">High Lob</button>
+      <button class="preset-btn" id="pre-topspin">Topspin Drive</button>
+      <button class="preset-btn" id="pre-altitude">High Altitude</button>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls">
+      <div class="ctrl-group">
+        <label>Launch speed <span id="lbl-speed">30</span> m/s</label>
+        <input type="range" id="sl-speed" min="5" max="50" step="0.5" value="30" />
+      </div>
+      <div class="ctrl-group">
+        <label>Launch angle <span id="lbl-angle">35</span>°</label>
+        <input type="range" id="sl-angle" min="5" max="80" step="1" value="35" />
+      </div>
+      <div class="ctrl-group">
+        <label>Topspin (−) / Backspin (+) <span id="lbl-spin">0</span> rad/s</label>
+        <input type="range" id="sl-spin" min="-120" max="120" step="5" value="0" />
+      </div>
+      <div class="ctrl-group">
+        <label>Sidespin <span id="lbl-side">0</span> rad/s</label>
+        <input type="range" id="sl-side" min="-120" max="120" step="5" value="0" />
+      </div>
+      <div class="ctrl-group">
+        <label>Wind (head−/tail+) <span id="lbl-wind">0</span> m/s</label>
+        <input type="range" id="sl-wind" min="-15" max="15" step="0.5" value="0" />
+      </div>
+      <div class="ctrl-group">
+        <label>Altitude <span id="lbl-alt">0</span> m</label>
+        <input type="range" id="sl-alt" min="0" max="4000" step="50" value="0" />
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>Reading the Comparison</h2>
+  <p>
+    Try cranking the launch speed to 40 m/s and comparing the <span class="c-green">green parabola</span>
+    with the <span class="c-blue">blue drag-only trajectory</span>. You'll see the drag curve landing
+    well short of the parabola — often 40–55% less range. This is why coaches can't use the parabola
+    formula for high-power kicks.
+  </p>
+  <p>
+    Switch to <strong>Top View</strong> with sidespin active to see the <span class="c-orange">Magnus curve</span>
+    bending sideways — this is the banana kick, where a Roberto Carlos–style shot curves several metres
+    around a defensive wall.
+  </p>
+  <p>
+    Notice the <span class="c-purple">purple wind trajectory</span>: a tailwind doesn't just push the ball
+    forward uniformly. Because drag depends on relative velocity (v_ball − v_wind), a tailwind
+    <em>reduces</em> the drag force, giving the ball less resistance overall. The ball actually spends
+    more time in the air too, amplifying the range gain.
+  </p>
+
+  <div class="insight">
+    <strong>Parabola shortcut:</strong> The closed-form equations assume constant acceleration (gravity only).
+    The moment you add a velocity-dependent force (drag, Magnus), the acceleration changes every instant —
+    and the parabola formula is wrong. For real ball sports, you must simulate, not calculate.
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>Prediction Accuracy</h2>
+  <p>
+    Our numerical prediction is limited by <strong>timestep size</strong>. A 5 ms fixed step gives excellent
+    accuracy for soccer-scale trajectories. Larger steps introduce energy errors (the ball won't land exactly
+    where expected). The demo uses 2 ms steps for the prediction to ensure the curves are smooth.
+  </p>
+  <p>
+    Real sports analytics systems (Hawk-Eye, TrackMan) use measured launch conditions (speed, angle, spin —
+    captured by high-speed cameras or radar) and then run exactly this kind of numerical integration forward
+    in time. The physics model is tuned from thousands of experimental flights.
+  </p>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>Key Takeaways</h2>
+  <p>
+    This lesson closes Chapter 9. You now have a complete mental model of ball flight:
+  </p>
+  <ul style="color:#cbd5e1;line-height:2;padding-left:1.5rem;">
+    <li><strong>Drag</strong> — proportional to v², slows the ball, shortens range.</li>
+    <li><strong>Drag crisis</strong> — Cd drops at high Re, so fast balls carry farther than expected.</li>
+    <li><strong>Bernoulli / Magnus</strong> — spin asymmetrically deflects flow → lateral force.</li>
+    <li><strong>Wind</strong> — enters via relative velocity; tailwind reduces drag, not just adds push.</li>
+    <li><strong>Altitude</strong> — thinner air (lower ρ) reduces all aerodynamic forces; ball carries farther.</li>
+    <li><strong>Prediction</strong> — no closed form once nonlinear forces apply; numerical integration is the only way.</li>
+  </ul>
+  <p>
+    Chapter 10 applies all of this to a full soccer ball simulator — field, goal, kick mechanics, and replay.
+  </p>
+
+  <!-- Navigation -->
+  <div class="nav-row">
+    <a href="05-wind-and-environment.html" class="nav-btn">← 9.5 Wind &amp; Environment</a>
+    <a href="../10-soccer-simulation/01-soccer-ball-geometry.html" class="nav-btn">Chapter 10: Soccer Simulation →</a>
+  </div>
+
+</div><!-- /page-wrap -->
+
+<script>
+// ─────────────────────────────────────────────────────────────────────────────
+// PHYSICS CONSTANTS & PARAMETERS
+// ─────────────────────────────────────────────────────────────────────────────
+const MASS    = 0.43;   // kg (FIFA soccer ball)
+const RADIUS  = 0.11;   // m
+const AREA    = Math.PI * RADIUS * RADIUS; // cross-sectional area
+const CD      = 0.47;   // drag coefficient (smooth sphere baseline)
+const MAGNUS_S = 0.00041; // Magnus coefficient (S in F = S·(ω×v))
+const G       = 9.81;   // m/s²
+const DT      = 0.002;  // 2 ms integration step for prediction
+const MAX_T   = 12;     // maximum integration time (seconds)
+
+// ─────────────────────────────────────────────────────────────────────────────
+// AIR DENSITY vs ALTITUDE (simplified barometric formula)
+// ─────────────────────────────────────────────────────────────────────────────
+function airDensity(altitudeM) {
+  // Exponential approximation: ρ ≈ 1.225 × e^(−h / 8500)
+  return 1.225 * Math.exp(-altitudeM / 8500);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// INTEGRATE ONE TRAJECTORY
+// Returns array of {x, y, z} points (y = up, z = sideways)
+// Options:
+//   useDrag    — include quadratic drag
+//   useMagnus  — include Magnus force
+//   windX      — headwind (negative) or tailwind (positive) along x-axis
+//   altitude   — metres above sea level
+//   spinY      — topspin(−)/backspin(+) angular velocity about y-axis (rad/s)
+//   spinZ      — sidespin angular velocity about z-axis (rad/s)
+// ─────────────────────────────────────────────────────────────────────────────
+function integrate(speed, angleDeg, opts) {
+  const {
+    useDrag   = false,
+    useMagnus = false,
+    windX     = 0,
+    altitude  = 0,
+    spinY     = 0,   // topspin/backspin — creates up/down Magnus force
+    spinZ     = 0,   // sidespin — creates lateral Magnus force
+  } = opts;
+
+  const rho = airDensity(altitude);
+  const angleRad = angleDeg * Math.PI / 180;
+
+  // Initial velocity vector (x = forward, y = up, z = lateral)
+  let vx = speed * Math.cos(angleRad);
+  let vy = speed * Math.sin(angleRad);
+  let vz = 0;
+
+  let px = 0, py = 0, pz = 0;
+  const points = [{ x: px, y: py, z: pz }];
+
+  for (let t = 0; t < MAX_T; t += DT) {
+    // Relative velocity (ball velocity minus wind velocity)
+    const rvx = vx - windX;
+    const rvy = vy;
+    const rvz = vz;
+    const relSpeed = Math.sqrt(rvx*rvx + rvy*rvy + rvz*rvz);
+
+    let ax = 0, ay = -G, az = 0;
+
+    if (useDrag && relSpeed > 0.001) {
+      // F_drag = ½ρ·Cd·A·v_rel² opposing relative motion
+      const dragMag = 0.5 * rho * CD * AREA * relSpeed * relSpeed / MASS;
+      ax -= dragMag * (rvx / relSpeed);
+      ay -= dragMag * (rvy / relSpeed);
+      az -= dragMag * (rvz / relSpeed);
+    }
+
+    if (useMagnus && relSpeed > 0.001) {
+      // Angular velocity vector ω = (0, spinY, spinZ)
+      // F_magnus = S · (ω × v_rel)
+      // ω × v_rel = (spinY·rvz − spinZ·rvy,  spinZ·rvx − 0·rvz,  0·rvy − spinY·rvx)
+      //           = (spinY·rvz − spinZ·rvy,  spinZ·rvx,  −spinY·rvx)
+      const fmx = MAGNUS_S * (spinY * rvz - spinZ * rvy);
+      const fmy = MAGNUS_S * (spinZ * rvx);           // topspin creates downward force
+      const fmz = MAGNUS_S * (-spinY * rvx);          // sidespin creates lateral force
+
+      ax += fmx / MASS;
+      ay += fmy / MASS;
+      az += fmz / MASS;
+    }
+
+    // Semi-implicit Euler integration
+    vx += ax * DT;
+    vy += ay * DT;
+    vz += az * DT;
+
+    px += vx * DT;
+    py += vy * DT;
+    pz += vz * DT;
+
+    // Stop when the ball hits the ground
+    if (py < 0) {
+      // Linear interpolate the landing point
+      const lastPt = points[points.length - 1];
+      const frac   = lastPt.y / (lastPt.y - py);
+      points.push({
+        x: lastPt.x + frac * (px - lastPt.x),
+        y: 0,
+        z: lastPt.z + frac * (pz - lastPt.z),
+      });
+      break;
+    }
+
+    points.push({ x: px, y: py, z: pz });
+  }
+
+  return points;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// STATS FROM TRAJECTORY
+// ─────────────────────────────────────────────────────────────────────────────
+function trajectoryStats(pts) {
+  const last   = pts[pts.length - 1];
+  const range  = Math.sqrt(last.x * last.x + last.z * last.z);
+  const maxH   = Math.max(...pts.map(p => p.y));
+  const tof    = pts.length * DT;
+  return { range, maxH, tof };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CANVAS DRAWING
+// ─────────────────────────────────────────────────────────────────────────────
+const canvas = document.getElementById('canvas');
+const ctx    = canvas.getContext('2d');
+let viewMode = 'side'; // 'side' or 'top'
+
+// Convert world point to canvas pixels
+// side view: x→horizontal, y→vertical (up)
+// top  view: x→horizontal, z→vertical (deviation)
+function worldToCanvas(pt, xScale, xOff, yScale, yOff) {
+  const wx = pt.x * xScale + xOff;
+  const wy = (viewMode === 'side')
+    ? yOff - pt.y * yScale
+    : yOff - pt.z * yScale; // z is sideways in top-view
+  return { cx: wx, cy: wy };
+}
+
+function drawTrajectory(pts, color, xScale, xOff, yScale, yOff) {
+  if (!pts || pts.length < 2) return;
+  ctx.beginPath();
+  ctx.strokeStyle = color;
+  ctx.lineWidth   = 2.2;
+  ctx.setLineDash([]);
+
+  for (let i = 0; i < pts.length; i++) {
+    const { cx, cy } = worldToCanvas(pts[i], xScale, xOff, yScale, yOff);
+    if (i === 0) ctx.moveTo(cx, cy);
+    else         ctx.lineTo(cx, cy);
+  }
+  ctx.stroke();
+
+  // Draw landing dot
+  const last = pts[pts.length - 1];
+  const { cx, cy } = worldToCanvas(last, xScale, xOff, yScale, yOff);
+  ctx.beginPath();
+  ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// MAIN RENDER — compute all 4 trajectories and redraw
+// ─────────────────────────────────────────────────────────────────────────────
+let trajs = {};
+
+function compute() {
+  const speed = parseFloat(document.getElementById('sl-speed').value);
+  const angle = parseFloat(document.getElementById('sl-angle').value);
+  const spinY = parseFloat(document.getElementById('sl-spin').value);   // topspin/backspin
+  const spinZ = parseFloat(document.getElementById('sl-side').value);   // sidespin
+  const windX = parseFloat(document.getElementById('sl-wind').value);
+  const alt   = parseFloat(document.getElementById('sl-alt').value);
+
+  // Update labels
+  document.getElementById('lbl-speed').textContent = speed.toFixed(1);
+  document.getElementById('lbl-angle').textContent = angle;
+  document.getElementById('lbl-spin').textContent  = spinY;
+  document.getElementById('lbl-side').textContent  = spinZ;
+  document.getElementById('lbl-wind').textContent  = windX >= 0 ? '+' + windX.toFixed(1) : windX.toFixed(1);
+  document.getElementById('lbl-alt').textContent   = alt;
+
+  // Shared options
+  const baseOpts = { spinY, spinZ, altitude: alt };
+
+  trajs.nodrag  = integrate(speed, angle, { ...baseOpts });
+  trajs.drag    = integrate(speed, angle, { ...baseOpts, useDrag: true });
+  trajs.magnus  = integrate(speed, angle, { ...baseOpts, useDrag: true, useMagnus: true });
+  trajs.wind    = integrate(speed, angle, { ...baseOpts, useDrag: true, useMagnus: true, windX });
+
+  // Update stats
+  function fillStats(prefix, pts) {
+    const s = trajectoryStats(pts);
+    document.getElementById(`s-range-${prefix}`).textContent  = s.range.toFixed(1) + ' m';
+    document.getElementById(`s-height-${prefix}`).textContent = s.maxH.toFixed(1) + ' m';
+    document.getElementById(`s-tof-${prefix}`).textContent    = s.tof.toFixed(2) + ' s';
+  }
+  fillStats('nodrag', trajs.nodrag);
+  fillStats('drag',   trajs.drag);
+  fillStats('magnus', trajs.magnus);
+  fillStats('wind',   trajs.wind);
+
+  draw();
+}
+
+function draw() {
+  const W = canvas.width;
+  const H = canvas.height;
+
+  ctx.clearRect(0, 0, W, H);
+
+  // Background gradient
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#0d1320');
+  bg.addColorStop(1, '#080d18');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Find data bounds across all trajectories
+  const allPts = [...trajs.nodrag, ...trajs.drag, ...trajs.magnus, ...trajs.wind];
+  const maxX = Math.max(...allPts.map(p => p.x), 1);
+  const maxY = Math.max(...allPts.map(p => viewMode === 'side' ? p.y : Math.abs(p.z)), 1);
+
+  const PAD_L = 55, PAD_R = 30, PAD_T = 30, PAD_B = 50;
+  const drawW  = W - PAD_L - PAD_R;
+  const drawH  = H - PAD_T - PAD_B;
+
+  const xScale = drawW / (maxX * 1.08);
+  const xOff   = PAD_L;
+  let   yScale, yOff;
+
+  if (viewMode === 'side') {
+    yScale = drawH / (maxY * 1.15);
+    yOff   = PAD_T + drawH;
+  } else {
+    // Centre the top view vertically
+    const halfZ = maxY * 1.15;
+    yScale = drawH / (halfZ * 2);
+    yOff   = PAD_T + drawH / 2;
+  }
+
+  // ── Grid lines ──
+  ctx.strokeStyle = '#1e2a3a';
+  ctx.lineWidth   = 1;
+  ctx.setLineDash([4, 4]);
+
+  // Horizontal lines
+  const nHLines = viewMode === 'side' ? 5 : 6;
+  for (let i = 0; i <= nHLines; i++) {
+    const cy = viewMode === 'side'
+      ? PAD_T + drawH - (i / nHLines) * drawH
+      : PAD_T + (i / nHLines) * drawH;
+    ctx.beginPath();
+    ctx.moveTo(PAD_L, cy);
+    ctx.lineTo(W - PAD_R, cy);
+    ctx.stroke();
+  }
+
+  // Vertical lines
+  for (let i = 0; i <= 8; i++) {
+    const cx = PAD_L + (i / 8) * drawW;
+    ctx.beginPath();
+    ctx.moveTo(cx, PAD_T);
+    ctx.lineTo(cx, PAD_T + drawH);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+
+  // ── Ground line / centre line ──
+  ctx.strokeStyle = '#2d6a4f';
+  ctx.lineWidth   = 1.5;
+  const groundY = viewMode === 'side' ? yOff : yOff; // y-axis position of ground/centre
+  ctx.beginPath();
+  ctx.moveTo(PAD_L, groundY);
+  ctx.lineTo(W - PAD_R, groundY);
+  ctx.stroke();
+
+  // ── Axis labels ──
+  ctx.fillStyle  = '#475569';
+  ctx.font       = '12px monospace';
+  ctx.textAlign  = 'right';
+
+  if (viewMode === 'side') {
+    // Y-axis ticks (height in metres)
+    const maxHLabel = maxY * 1.15;
+    for (let i = 0; i <= nHLines; i++) {
+      const val = (i / nHLines) * maxHLabel;
+      const cy  = yOff - val * yScale;
+      ctx.fillText(val.toFixed(0) + 'm', PAD_L - 6, cy + 4);
+    }
+    // X-axis label
+    ctx.fillStyle = '#334155';
+    ctx.textAlign = 'center';
+    ctx.fillText('Range →', PAD_L + drawW / 2, H - 12);
+    ctx.save();
+    ctx.translate(14, PAD_T + drawH / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText('Height', 0, 0);
+    ctx.restore();
+  } else {
+    // Z-axis ticks (lateral deviation)
+    const halfZ = maxY * 1.15;
+    for (let i = 0; i <= nHLines; i++) {
+      const val = ((i / nHLines) - 0.5) * 2 * halfZ;
+      const cy  = yOff - val * yScale;
+      ctx.fillText(val.toFixed(0) + 'm', PAD_L - 6, cy + 4);
+    }
+    ctx.fillStyle = '#334155';
+    ctx.textAlign = 'center';
+    ctx.fillText('Range →', PAD_L + drawW / 2, H - 12);
+    ctx.save();
+    ctx.translate(14, PAD_T + drawH / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText('Lateral', 0, 0);
+    ctx.restore();
+  }
+
+  // ── X-axis range ticks ──
+  ctx.fillStyle = '#475569';
+  ctx.textAlign = 'center';
+  ctx.font      = '11px monospace';
+  for (let i = 0; i <= 8; i++) {
+    const val = (i / 8) * maxX * 1.08;
+    const cx  = PAD_L + (i / 8) * drawW;
+    ctx.fillText(val.toFixed(0) + 'm', cx, PAD_T + drawH + 18);
+  }
+
+  // ── Draw trajectories ──
+  drawTrajectory(trajs.nodrag, '#4ade80', xScale, xOff, yScale, yOff);
+  drawTrajectory(trajs.drag,   '#60a5fa', xScale, xOff, yScale, yOff);
+  drawTrajectory(trajs.magnus, '#fb923c', xScale, xOff, yScale, yOff);
+  drawTrajectory(trajs.wind,   '#c084fc', xScale, xOff, yScale, yOff);
+
+  // ── Launch point marker ──
+  const lx = xOff;
+  const ly = viewMode === 'side' ? yOff : yOff;
+  ctx.beginPath();
+  ctx.arc(lx, ly, 6, 0, Math.PI * 2);
+  ctx.fillStyle = '#f8fafc';
+  ctx.fill();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// VIEW TOGGLE
+// ─────────────────────────────────────────────────────────────────────────────
+document.getElementById('btn-side').addEventListener('click', () => {
+  viewMode = 'side';
+  document.getElementById('btn-side').classList.add('active');
+  document.getElementById('btn-top').classList.remove('active');
+  draw();
+});
+document.getElementById('btn-top').addEventListener('click', () => {
+  viewMode = 'top';
+  document.getElementById('btn-top').classList.add('active');
+  document.getElementById('btn-side').classList.remove('active');
+  draw();
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SLIDERS
+// ─────────────────────────────────────────────────────────────────────────────
+['sl-speed','sl-angle','sl-spin','sl-side','sl-wind','sl-alt'].forEach(id => {
+  document.getElementById(id).addEventListener('input', compute);
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PRESETS
+// ─────────────────────────────────────────────────────────────────────────────
+function applyPreset(speed, angle, spin, side, wind, alt) {
+  document.getElementById('sl-speed').value = speed;
+  document.getElementById('sl-angle').value = angle;
+  document.getElementById('sl-spin').value  = spin;
+  document.getElementById('sl-side').value  = side;
+  document.getElementById('sl-wind').value  = wind;
+  document.getElementById('sl-alt').value   = alt;
+  compute();
+}
+
+// Free kick: high speed, medium angle, heavy sidespin (Roberto Carlos style)
+document.getElementById('pre-freekick').addEventListener('click', () => {
+  applyPreset(37, 22, 0, -88, 0, 0);
+  viewMode = 'top';
+  document.getElementById('btn-top').classList.add('active');
+  document.getElementById('btn-side').classList.remove('active');
+  draw();
+});
+
+// Knuckleball: fast, low angle, no spin (drag crisis territory)
+document.getElementById('pre-knuckleball').addEventListener('click', () => {
+  applyPreset(28, 12, 0, 0, 0, 0);
+  viewMode = 'side';
+  document.getElementById('btn-side').classList.add('active');
+  document.getElementById('btn-top').classList.remove('active');
+  draw();
+});
+
+// High lob: slow, steep angle, backspin
+document.getElementById('pre-lob').addEventListener('click', () => {
+  applyPreset(18, 65, 60, 0, 0, 0);
+  viewMode = 'side';
+  document.getElementById('btn-side').classList.add('active');
+  document.getElementById('btn-top').classList.remove('active');
+  draw();
+});
+
+// Topspin drive: medium speed, low angle, heavy topspin (dips down fast)
+document.getElementById('pre-topspin').addEventListener('click', () => {
+  applyPreset(25, 20, -100, 0, 0, 0);
+  viewMode = 'side';
+  document.getElementById('btn-side').classList.add('active');
+  document.getElementById('btn-top').classList.remove('active');
+  draw();
+});
+
+// High altitude: Mexico City or similar
+document.getElementById('pre-altitude').addEventListener('click', () => {
+  applyPreset(30, 40, 0, 0, 3, 2240);
+  viewMode = 'side';
+  document.getElementById('btn-side').classList.add('active');
+  document.getElementById('btn-top').classList.remove('active');
+  draw();
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// INITIAL RENDER
+// ─────────────────────────────────────────────────────────────────────────────
+compute();
+</script>
+</body>
+</html>

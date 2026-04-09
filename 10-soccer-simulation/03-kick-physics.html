@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lesson 10.3 — Kick Physics</title>
+  <link rel="stylesheet" href="../style.css" />
+  <style>
+    body { background: #0f1117; color: #e2e8f0; font-family: 'Segoe UI', system-ui, sans-serif; margin: 0; padding: 0; }
+    .page-wrap { max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+    h1 { font-size: 2rem; font-weight: 700; color: #f8fafc; margin-bottom: 0.25rem; }
+    .subtitle { color: #94a3b8; margin-bottom: 2rem; font-size: 1.05rem; }
+    h2 { font-size: 1.3rem; font-weight: 600; color: #cbd5e1; margin: 2rem 0 0.75rem; border-left: 3px solid #22c55e; padding-left: 0.75rem; }
+    p { line-height: 1.75; color: #cbd5e1; margin: 0.5rem 0 1rem; }
+    code { background: #1e2a3a; padding: 0.15em 0.4em; border-radius: 4px; font-size: 0.88em; color: #93c5fd; }
+
+    .formula-box { background: #1e2433; border: 1px solid #334155; border-radius: 8px; padding: 1rem 1.5rem; margin: 1rem 0; font-family: 'Courier New', monospace; font-size: 0.92rem; color: #93c5fd; }
+    .formula-box .label { color: #94a3b8; font-size: 0.78rem; font-family: inherit; display: block; margin-bottom: 0.25rem; }
+
+    /* ── Ball face selector ── */
+    #demo-wrap { background: #0d1420; border: 1px solid #1e2a3a; border-radius: 12px; padding: 1.25rem; margin: 1.5rem 0; }
+    #ball-selector { display: flex; gap: 1.5rem; align-items: flex-start; flex-wrap: wrap; }
+    #ball-canvas-wrap { position: relative; flex-shrink: 0; }
+    canvas#ball-face { cursor: crosshair; border-radius: 50%; display: block; }
+    #crosshair { position: absolute; pointer-events: none; display: none; }
+
+    .kick-results { flex: 1; min-width: 220px; }
+    .res-row { display: flex; justify-content: space-between; padding: 0.45rem 0; border-bottom: 1px solid #1e2a3a; font-size: 0.87rem; }
+    .res-row .rl { color: #64748b; }
+    .res-row .rv { color: #e2e8f0; font-family: monospace; font-weight: 600; }
+    .res-row .rv.spin-pos { color: #4ade80; }
+    .res-row .rv.spin-neg { color: #f87171; }
+
+    /* ── Trajectory ── */
+    #traj-canvas { display: block; width: 100%; border-radius: 8px; margin-top: 1.25rem; }
+
+    /* ── Preset kick buttons ── */
+    .preset-row { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 1rem 0 0.5rem; }
+    .preset-btn { background: #141e2e; border: 1px solid #1e3a5f; border-radius: 6px; padding: 0.4rem 0.9rem; font-size: 0.82rem; color: #4ade80; cursor: pointer; transition: all 0.18s; }
+    .preset-btn:hover { background: #1a2a1e; border-color: #22c55e; }
+
+    /* ── Foot speed slider ── */
+    .ctrl-group label { display: flex; justify-content: space-between; font-size: 0.85rem; color: #94a3b8; margin-bottom: 0.35rem; }
+    .ctrl-group label span { color: #e2e8f0; font-family: monospace; }
+    input[type=range] { width: 100%; accent-color: #22c55e; cursor: pointer; }
+
+    .insight { background: #1a2533; border-left: 4px solid #22c55e; border-radius: 0 8px 8px 0; padding: 1rem 1.25rem; margin: 1.25rem 0; }
+    .insight strong { color: #4ade80; }
+
+    .nav-row { display: flex; justify-content: space-between; margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid #1e2a3a; }
+    .nav-btn { background: #1e2433; border: 1px solid #334155; border-radius: 8px; padding: 0.6rem 1.2rem; color: #93c5fd; text-decoration: none; font-size: 0.9rem; transition: background 0.2s; }
+    .nav-btn:hover { background: #243050; }
+    .chapter-badge { display: inline-block; background: #14532d; color: #4ade80; border-radius: 6px; padding: 0.2rem 0.7rem; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.04em; margin-bottom: 1rem; }
+  </style>
+</head>
+<body>
+<div class="page-wrap">
+
+  <div class="chapter-badge">Chapter 10 · Soccer Simulation</div>
+  <h1>Lesson 10.3 — Kick Physics</h1>
+  <p class="subtitle">Where you strike the ball determines velocity, spin axis, and spin rate — the physics of off-center impact.</p>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>Two Outcomes of a Kick</h2>
+  <p>
+    When a foot contacts a ball, the impact delivers:
+  </p>
+  <ol style="color:#cbd5e1;line-height:2;padding-left:1.5rem;">
+    <li><strong>Linear velocity</strong> — the ball moves in the direction the foot was traveling.
+      This is governed by the <em>linear impulse</em>: <code>Δv = F·Δt / m</code>.</li>
+    <li><strong>Angular velocity (spin)</strong> — if the foot strikes off-center,
+      the force creates a <em>torque</em> that gives the ball angular momentum.
+      <code>Δω = (r × F·Δt) / I</code>, where <code>r</code> is the lever arm (offset from center),
+      and <code>I = 2/5 · m · R²</code> is the ball's moment of inertia (hollow sphere approximation).</li>
+  </ol>
+
+  <div class="formula-box">
+    <span class="label">Linear impulse → translational velocity:</span>
+    Δv = (F · Δt) / m<br><br>
+    <span class="label">Angular impulse → spin (torque × time = angular momentum):</span>
+    τ = r × F          (r = contact point relative to ball center)<br>
+    Δω = τ · Δt / I   where I = (2/5)·m·R²
+  </div>
+
+  <div class="formula-box">
+    <span class="label">Moment of inertia — solid sphere:</span>
+    I = (2/5) · m · R² = 0.4 × 0.43 × 0.11² ≈ 0.00209 kg·m²
+  </div>
+
+  <p>
+    Key insight: a center strike produces maximum velocity and zero spin (all impulse goes to linear motion).
+    An off-center strike gives the ball spin but slightly less forward velocity — energy is split between
+    translational and rotational kinetic energy.
+  </p>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>Interactive Kick Selector</h2>
+  <p>
+    Click anywhere on the ball face below to set the contact point. The offset from center determines
+    the spin axis and spin rate. See the resulting velocity and spin vectors, then watch the trajectory.
+    Use the presets for classic kick types.
+  </p>
+
+  <div id="demo-wrap">
+    <div id="ball-selector">
+
+      <!-- Ball face canvas -->
+      <div id="ball-canvas-wrap">
+        <canvas id="ball-face" width="220" height="220"></canvas>
+      </div>
+
+      <!-- Results panel -->
+      <div class="kick-results">
+        <div style="color:#64748b;font-size:0.8rem;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:0.5rem">Kick Results</div>
+        <div class="res-row"><span class="rl">Contact offset X</span><span class="rv" id="r-ox">0.00 m</span></div>
+        <div class="res-row"><span class="rl">Contact offset Y</span><span class="rv" id="r-oy">0.00 m</span></div>
+        <div class="res-row"><span class="rl">Ball speed</span><span class="rv" id="r-spd">—</span></div>
+        <div class="res-row"><span class="rl">Launch angle</span><span class="rv" id="r-ang">—</span></div>
+        <div class="res-row"><span class="rl">Topspin/Backspin</span><span class="rv" id="r-spin-y">0 rad/s</span></div>
+        <div class="res-row"><span class="rl">Sidespin</span><span class="rv" id="r-spin-z">0 rad/s</span></div>
+        <div class="res-row"><span class="rl">Spin type</span><span class="rv" id="r-type">None</span></div>
+        <div class="res-row" style="border:none"><span class="rl">Range</span><span class="rv" id="r-range">—</span></div>
+
+        <div style="margin-top:1rem">
+          <div class="ctrl-group">
+            <label>Foot speed <span id="lbl-foot">25</span> m/s</label>
+            <input type="range" id="sl-foot" min="10" max="40" step="1" value="25" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Preset buttons -->
+    <div class="preset-row">
+      <strong style="color:#64748b;font-size:0.8rem;align-self:center">Presets:</strong>
+      <button class="preset-btn" id="pre-instep">Instep (straight)</button>
+      <button class="preset-btn" id="pre-topspin">Laces (topspin)</button>
+      <button class="preset-btn" id="pre-backspin">Chip (backspin)</button>
+      <button class="preset-btn" id="pre-curve">Outside curve</button>
+      <button class="preset-btn" id="pre-freekick">Free kick curl</button>
+    </div>
+
+    <!-- Trajectory view -->
+    <canvas id="traj-canvas" width="860" height="300"></canvas>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>How Contact Point Maps to Spin</h2>
+  <p>
+    Think of the ball face as a 2D contact surface (viewing the ball head-on from the front):
+  </p>
+  <ul style="color:#cbd5e1;line-height:2;padding-left:1.5rem;">
+    <li><strong>Center strike</strong> — offset (0, 0) → no torque → no spin → straight shot with max speed</li>
+    <li><strong>Low strike</strong> — offset (0, −) → torque around horizontal axis → <em>backspin</em>
+      (ball rotates top-forward) → Magnus force lifts the ball, extends flight</li>
+    <li><strong>High strike</strong> — offset (0, +) → <em>topspin</em> → Magnus pulls ball down, dipping shot</li>
+    <li><strong>Left strike</strong> — offset (−, 0) → <em>right sidespin</em> → curves left (from shooter's POV)</li>
+    <li><strong>Right strike</strong> — offset (+, 0) → <em>left sidespin</em> → curves right → banana kick</li>
+  </ul>
+
+  <div class="insight">
+    <strong>The energy split:</strong> A kick at max offset (near the edge of the ball) puts a lot of energy
+    into spin but less into forward velocity. At offset = 0 (center) the full impulse becomes linear velocity.
+    This is why a curved free kick is typically slower than a straight power shot — the spin "costs" velocity.
+  </div>
+
+  <!-- Navigation -->
+  <div class="nav-row">
+    <a href="02-surface-effects.html" class="nav-btn">← 10.2 Surface Effects</a>
+    <a href="04-free-kick-trajectories.html" class="nav-btn">10.4 Free Kick Trajectories →</a>
+  </div>
+
+</div><!-- /page-wrap -->
+
+<script>
+// ─────────────────────────────────────────────────────────────────────────────
+// PHYSICS CONSTANTS
+// ─────────────────────────────────────────────────────────────────────────────
+const MASS    = 0.43;
+const RADIUS  = 0.11;
+const AREA    = Math.PI * RADIUS * RADIUS;
+const I_BALL  = 0.4 * MASS * RADIUS * RADIUS;  // moment of inertia (solid sphere approx)
+const CD      = 0.47;
+const MAGNUS_S = 0.00041;
+const G       = 9.81;
+const RHO     = 1.225;
+const DT      = 0.002;
+
+// Contact time during kick (typical: 8–10 ms)
+const CONTACT_TIME = 0.009; // seconds
+
+// ─────────────────────────────────────────────────────────────────────────────
+// BALL FACE CANVAS
+// Draw a soccer ball face with contact-point indicator
+// ─────────────────────────────────────────────────────────────────────────────
+const faceCanvas = document.getElementById('ball-face');
+const fCtx       = faceCanvas.getContext('2d');
+const FC_SIZE    = 220;
+const FC_CX      = FC_SIZE / 2;
+const FC_CY      = FC_SIZE / 2;
+const FC_R       = 96; // ball face radius in pixels
+
+let contactPx = 0, contactPy = 0; // contact offset in pixels
+let contactX  = 0, contactY  = 0; // contact offset in metres
+
+function drawBallFace() {
+  fCtx.clearRect(0, 0, FC_SIZE, FC_SIZE);
+
+  // Ball circle background
+  const grad = fCtx.createRadialGradient(FC_CX - 20, FC_CY - 20, 5, FC_CX, FC_CY, FC_R);
+  grad.addColorStop(0, '#f0f0f0');
+  grad.addColorStop(1, '#c8c8c8');
+  fCtx.beginPath();
+  fCtx.arc(FC_CX, FC_CY, FC_R, 0, Math.PI * 2);
+  fCtx.fillStyle = grad;
+  fCtx.fill();
+  fCtx.strokeStyle = '#555';
+  fCtx.lineWidth = 2;
+  fCtx.stroke();
+
+  // Panel seam lines (stylized — just a few curves for visual)
+  fCtx.strokeStyle = '#888';
+  fCtx.lineWidth = 1.5;
+  fCtx.setLineDash([]);
+
+  // Pentagon in centre area
+  const pR = 28;
+  fCtx.beginPath();
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
+    if (i === 0) fCtx.moveTo(FC_CX + pR * Math.cos(a), FC_CY + pR * Math.sin(a));
+    else         fCtx.lineTo(FC_CX + pR * Math.cos(a), FC_CY + pR * Math.sin(a));
+  }
+  fCtx.closePath();
+  fCtx.fillStyle = '#333';
+  fCtx.fill();
+  fCtx.strokeStyle = '#666';
+  fCtx.stroke();
+
+  // Seam lines radiating outward
+  for (let i = 0; i < 5; i++) {
+    const a1  = (i / 5) * Math.PI * 2 - Math.PI / 2;
+    const a2  = ((i + 0.5) / 5) * Math.PI * 2 - Math.PI / 2;
+    const px1 = FC_CX + pR * Math.cos(a1);
+    const py1 = FC_CY + pR * Math.sin(a1);
+    const px2 = FC_CX + FC_R * 0.92 * Math.cos(a2);
+    const py2 = FC_CY + FC_R * 0.92 * Math.sin(a2);
+    fCtx.beginPath();
+    fCtx.moveTo(px1, py1);
+    fCtx.bezierCurveTo(px1, py1, (px1 + px2) / 2 + 15 * Math.cos(a2 + Math.PI / 2), (py1 + py2) / 2 + 15 * Math.sin(a2 + Math.PI / 2), px2, py2);
+    fCtx.strokeStyle = '#888';
+    fCtx.lineWidth = 1;
+    fCtx.stroke();
+  }
+
+  // Centre crosshair (subtle)
+  fCtx.strokeStyle = 'rgba(100,100,100,0.4)';
+  fCtx.lineWidth = 1;
+  fCtx.setLineDash([3, 3]);
+  fCtx.beginPath();
+  fCtx.moveTo(FC_CX - FC_R, FC_CY); fCtx.lineTo(FC_CX + FC_R, FC_CY);
+  fCtx.moveTo(FC_CX, FC_CY - FC_R); fCtx.lineTo(FC_CX, FC_CY + FC_R);
+  fCtx.stroke();
+  fCtx.setLineDash([]);
+
+  // Contact point indicator
+  const cpx = FC_CX + contactPx;
+  const cpy = FC_CY + contactPy;
+  fCtx.beginPath();
+  fCtx.arc(cpx, cpy, 10, 0, Math.PI * 2);
+  fCtx.fillStyle = 'rgba(251,146,60,0.7)';
+  fCtx.fill();
+  fCtx.strokeStyle = '#fb923c';
+  fCtx.lineWidth = 2;
+  fCtx.stroke();
+
+  // Line from centre to contact
+  if (contactPx !== 0 || contactPy !== 0) {
+    fCtx.beginPath();
+    fCtx.moveTo(FC_CX, FC_CY);
+    fCtx.lineTo(cpx, cpy);
+    fCtx.strokeStyle = 'rgba(251,146,60,0.5)';
+    fCtx.lineWidth   = 1.5;
+    fCtx.stroke();
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// COMPUTE KICK FROM CONTACT POINT + FOOT SPEED
+// ─────────────────────────────────────────────────────────────────────────────
+function computeKick() {
+  const footSpeed  = parseFloat(document.getElementById('sl-foot').value);
+
+  // The foot approaches the ball in the +x direction (forward).
+  // Contact point r relative to ball centre (in ball's local face coordinates):
+  //   rx = contactX (lateral offset, positive = right side of ball from front)
+  //   ry = contactY (vertical offset, positive = top of ball)
+  //   rz = -RADIUS  (along ball surface toward foot, i.e., the "depth" direction)
+  // But for the face view, we model the lever arm as just the 2D offset:
+  //   r = (contactX, contactY, 0) in ball face coords
+
+  // Force direction: the foot moves in the z-axis (into the screen = forward into ball)
+  // F = (0, 0, F_z) where F_z is forward
+  // The force magnitude from the linear impulse: F·Δt = m·Δv
+  // Center strike: all F goes to forward linear motion → ball speed ≈ foot speed (approx 1:1 transfer)
+  // Off-center: some energy goes to spin
+
+  // Fraction of force going to linear motion (reduces with offset)
+  const offsetFrac = Math.sqrt(contactX * contactX + contactY * contactY) / RADIUS;
+  const spinFrac   = Math.min(offsetFrac, 0.95); // at most 95% to spin
+  const linFrac    = 1 - spinFrac * 0.3;         // linear speed reduces slightly
+
+  // Ball speed (simplified energy split)
+  const ballSpeed = footSpeed * linFrac * 0.7; // 0.7 = typical energy transfer coefficient
+
+  // Launch angle: a low strike causes the ball to launch upward (adds loft)
+  // A center strike: ~15° loft from ground (typical instep kick)
+  // Low contact: more loft; high contact: less loft (or downward)
+  const baseLoft    = 15; // degrees
+  const loftFromOff = -contactY / RADIUS * 30; // negative contactY = low hit → +loft
+  const launchAngle = Math.max(2, Math.min(70, baseLoft + loftFromOff));
+
+  // Angular impulse: τ = r × F
+  // With foot moving in +z direction (into page = forward):
+  // r = (contactX, contactY, 0)
+  // F = (0, 0, F_magnitude)
+  // r × F = (contactY·F - 0, 0·0 - contactX·F, 0) = (contactY·F, -contactX·F, 0)
+  // So: ω_x component (roll) from contactY; ω_y component (sidespin/yaw) from contactX
+  // In our flight coordinate system:
+  //   spinY (topspin/backspin): from contactY — negative contactY (low hit) = backspin
+  //   spinZ (sidespin): from contactX — positive contactX (right of center) = right sidespin
+
+  const F_impulse = MASS * ballSpeed / CONTACT_TIME; // average force (N)
+  const tau_y = contactX * F_impulse; // torque creating sidespin (around y = up axis)
+  const tau_z = -contactY * F_impulse; // torque creating topspin/backspin (around z = lateral axis)
+
+  const omega_y = (tau_y * CONTACT_TIME) / I_BALL; // sidespin rad/s
+  const omega_z = (tau_z * CONTACT_TIME) / I_BALL; // topspin/backspin rad/s
+
+  return { ballSpeed, launchAngle, omega_y, omega_z, offsetFrac };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// INTEGRATE TRAJECTORY (drag + Magnus, side view)
+// ─────────────────────────────────────────────────────────────────────────────
+function integrate(speed, angle, spinY, spinZ) {
+  const angleRad = angle * Math.PI / 180;
+  let vx = speed * Math.cos(angleRad);
+  let vy = speed * Math.sin(angleRad);
+  let px = 0, py = 0;
+  const pts = [{ x: 0, y: 0 }];
+
+  for (let t = 0; t < 20; t += DT) {
+    const v = Math.sqrt(vx * vx + vy * vy) + 1e-9;
+    const fD = 0.5 * RHO * CD * AREA * v * v / MASS;
+    // Magnus: F = S·(ω × v), sidespin (spinY around y-axis) → force in z (ignored in 2D view)
+    // topspin/backspin (spinZ around z-axis) → force in y direction
+    // F_magnus_y = S·(spinZ·vx - spinY·vy) ← cross product component
+    const fMy = MAGNUS_S * (spinZ * vx) / MASS; // simplified: topspin affects vy
+
+    const ax = -fD * (vx / v);
+    const ay = -G - fD * (vy / v) + fMy;
+
+    vx += ax * DT;
+    vy += ay * DT;
+    px += vx * DT;
+    py += vy * DT;
+
+    if (py < 0) {
+      const last = pts[pts.length - 1];
+      const frac = last.y / (last.y - py);
+      pts.push({ x: last.x + frac * (px - last.x), y: 0 });
+      break;
+    }
+    pts.push({ x: px, y: py });
+  }
+  return pts;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// DRAW TRAJECTORY CANVAS
+// ─────────────────────────────────────────────────────────────────────────────
+function updateAll() {
+  const kick = computeKick();
+  const pts  = integrate(kick.ballSpeed, kick.launchAngle, kick.omega_y, kick.omega_z);
+
+  // Update result labels
+  document.getElementById('r-ox').textContent   = contactX.toFixed(3) + ' m';
+  document.getElementById('r-oy').textContent   = contactY.toFixed(3) + ' m';
+  document.getElementById('r-spd').textContent  = kick.ballSpeed.toFixed(1) + ' m/s';
+  document.getElementById('r-ang').textContent  = kick.launchAngle.toFixed(1) + '°';
+  document.getElementById('r-range').textContent = pts[pts.length - 1].x.toFixed(1) + ' m';
+
+  const spinYEl = document.getElementById('r-spin-y');
+  spinYEl.textContent = (kick.omega_z >= 0 ? '+' : '') + kick.omega_z.toFixed(0) + ' rad/s';
+  spinYEl.className = 'rv ' + (kick.omega_z > 5 ? 'spin-neg' : kick.omega_z < -5 ? 'spin-pos' : '');
+
+  const spinZEl = document.getElementById('r-spin-z');
+  spinZEl.textContent = (kick.omega_y >= 0 ? '+' : '') + kick.omega_y.toFixed(0) + ' rad/s';
+  spinZEl.className = 'rv ' + (Math.abs(kick.omega_y) > 5 ? 'spin-pos' : '');
+
+  // Spin type label
+  const tx = Math.abs(kick.omega_y), ty = Math.abs(kick.omega_z);
+  let spinType = 'Center (no spin)';
+  if (tx > 10 && tx > ty * 1.5) spinType = kick.omega_y > 0 ? 'Right sidespin' : 'Left sidespin';
+  else if (ty > 10 && ty > tx * 1.5) spinType = kick.omega_z > 0 ? 'Topspin' : 'Backspin';
+  else if (tx > 5 || ty > 5) spinType = 'Mixed spin';
+  document.getElementById('r-type').textContent = spinType;
+
+  // Draw trajectory
+  const tc   = document.getElementById('traj-canvas');
+  const tctx = tc.getContext('2d');
+  const W = tc.width, H = tc.height;
+
+  tctx.clearRect(0, 0, W, H);
+  tctx.fillStyle = '#0a0f1a';
+  tctx.fillRect(0, 0, W, H);
+
+  if (pts.length < 2) return;
+
+  const allX = pts.map(p => p.x), allY = pts.map(p => p.y);
+  const maxX = Math.max(...allX, 1), maxY = Math.max(...allY, 1);
+
+  const PAD_L = 45, PAD_R = 20, PAD_T = 15, PAD_B = 35;
+  const dW = W - PAD_L - PAD_R, dH = H - PAD_T - PAD_B;
+  const xS = dW / (maxX * 1.05), yS = dH / (maxY * 1.2);
+
+  // Grid
+  tctx.strokeStyle = '#1e2a3a';
+  tctx.lineWidth   = 1;
+  tctx.setLineDash([4, 4]);
+  for (let i = 0; i <= 4; i++) {
+    const y = PAD_T + (i / 4) * dH;
+    tctx.beginPath(); tctx.moveTo(PAD_L, y); tctx.lineTo(W - PAD_R, y); tctx.stroke();
+  }
+  tctx.setLineDash([]);
+
+  // Ground
+  tctx.strokeStyle = '#1e4030';
+  tctx.lineWidth = 1.5;
+  tctx.beginPath();
+  tctx.moveTo(PAD_L, PAD_T + dH);
+  tctx.lineTo(W - PAD_R, PAD_T + dH);
+  tctx.stroke();
+
+  // Axis labels
+  tctx.fillStyle = '#475569';
+  tctx.font = '10px monospace';
+  tctx.textAlign = 'center';
+  for (let i = 0; i <= 6; i++) {
+    const v = (i / 6) * maxX * 1.05;
+    tctx.fillText(v.toFixed(0) + 'm', PAD_L + (i / 6) * dW, PAD_T + dH + 18);
+  }
+  tctx.textAlign = 'right';
+  for (let i = 0; i <= 3; i++) {
+    const v = (i / 3) * maxY * 1.2;
+    tctx.fillText(v.toFixed(0), PAD_L - 6, PAD_T + dH - (i / 3) * dH + 4);
+  }
+
+  // Trajectory
+  tctx.beginPath();
+  tctx.strokeStyle = '#fb923c';
+  tctx.lineWidth   = 2.5;
+  for (let i = 0; i < pts.length; i++) {
+    const cx = PAD_L + pts[i].x * xS;
+    const cy = PAD_T + dH - pts[i].y * yS;
+    if (i === 0) tctx.moveTo(cx, cy);
+    else         tctx.lineTo(cx, cy);
+  }
+  tctx.stroke();
+
+  // Ball dot at launch
+  tctx.beginPath();
+  tctx.arc(PAD_L, PAD_T + dH, 7, 0, Math.PI * 2);
+  tctx.fillStyle = '#f8fafc';
+  tctx.fill();
+
+  // Velocity arrow at launch
+  const vAngle = kick.launchAngle * Math.PI / 180;
+  const aLen   = 40;
+  tctx.beginPath();
+  tctx.strokeStyle = '#60a5fa';
+  tctx.lineWidth   = 2;
+  tctx.moveTo(PAD_L, PAD_T + dH);
+  tctx.lineTo(PAD_L + aLen * Math.cos(vAngle), PAD_T + dH - aLen * Math.sin(vAngle));
+  tctx.stroke();
+
+  // Spin arc indicator (show backspin/topspin)
+  if (Math.abs(kick.omega_z) > 5) {
+    const spinColor = kick.omega_z > 0 ? '#f87171' : '#4ade80';
+    const arcDir    = kick.omega_z > 0 ? 1 : -1;
+    tctx.beginPath();
+    tctx.arc(PAD_L, PAD_T + dH, 16, Math.PI, Math.PI * (1 + arcDir * 0.6));
+    tctx.strokeStyle = spinColor;
+    tctx.lineWidth   = 2;
+    tctx.stroke();
+
+    // Arrow tip
+    const tipA = Math.PI + arcDir * 0.6 * Math.PI;
+    tctx.beginPath();
+    tctx.arc(PAD_L + 16 * Math.cos(tipA), PAD_T + dH + 16 * Math.sin(tipA), 3, 0, Math.PI * 2);
+    tctx.fillStyle = spinColor;
+    tctx.fill();
+  }
+
+  drawBallFace();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// BALL FACE CLICK HANDLER
+// ─────────────────────────────────────────────────────────────────────────────
+faceCanvas.addEventListener('click', e => {
+  const rect = faceCanvas.getBoundingClientRect();
+  // Scale: canvas logical pixels vs display size
+  const scaleX = FC_SIZE / rect.width;
+  const scaleY = FC_SIZE / rect.height;
+  const mx = (e.clientX - rect.left) * scaleX - FC_CX;
+  const my = (e.clientY - rect.top)  * scaleY - FC_CY;
+
+  // Clamp to within ball radius
+  const dist = Math.sqrt(mx * mx + my * my);
+  if (dist > FC_R) return; // outside ball
+
+  contactPx = mx;
+  contactPy = my;
+
+  // Convert pixels to metres: FC_R pixels = RADIUS metres
+  contactX = mx / FC_R * RADIUS;
+  contactY = -my / FC_R * RADIUS; // flip Y: screen down = negative ball Y
+
+  updateAll();
+});
+
+// Foot speed slider
+document.getElementById('sl-foot').addEventListener('input', e => {
+  document.getElementById('lbl-foot').textContent = e.target.value;
+  updateAll();
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PRESETS
+// ─────────────────────────────────────────────────────────────────────────────
+function setContact(px, py, foot) {
+  contactPx = px * FC_R / RADIUS;
+  contactPy = -py * FC_R / RADIUS; // flip Y
+  contactX  = px;
+  contactY  = py;
+  document.getElementById('sl-foot').value = foot;
+  document.getElementById('lbl-foot').textContent = foot;
+  updateAll();
+}
+
+// Instep: center hit, max power
+document.getElementById('pre-instep').addEventListener('click', () => setContact(0, 0, 30));
+// Topspin: hit slightly above center (high hit = topspin)
+document.getElementById('pre-topspin').addEventListener('click', () => setContact(0, 0.02, 28));
+// Backspin chip: hit below center
+document.getElementById('pre-backspin').addEventListener('click', () => setContact(0, -0.03, 18));
+// Outside foot curve: hit right side of ball
+document.getElementById('pre-curve').addEventListener('click', () => setContact(0.04, 0, 24));
+// Free kick curl: hit lower-left
+document.getElementById('pre-freekick').addEventListener('click', () => setContact(-0.04, -0.02, 26));
+
+// ─────────────────────────────────────────────────────────────────────────────
+// INITIAL STATE
+// ─────────────────────────────────────────────────────────────────────────────
+updateAll();
+</script>
+</body>
+</html>

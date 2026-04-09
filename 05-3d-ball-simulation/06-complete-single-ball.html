@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>5.6 — Complete Single Ball Demo | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+    <style>
+        /* Extra styles for this polished demo */
+        body { margin: 0; }
+        #scene-container {
+            position: relative;
+            width: 100%;
+            height: 580px;
+        }
+        #hud {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            border-radius: 10px;
+            padding: 12px 16px;
+            color: #e2e8f0;
+            font-family: monospace;
+            font-size: 0.82rem;
+            line-height: 1.7;
+            backdrop-filter: blur(4px);
+        }
+        #hud .label { color: #64748b; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; }
+        #hud .val { color: #3b82f6; font-weight: bold; }
+        #instructions {
+            position: absolute;
+            bottom: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.6);
+            color: #94a3b8;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 0.78rem;
+            white-space: nowrap;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸
+        <a href="./01-ball-falling-3d.html">Chapter 5: 3D Ball Simulation</a> ▸
+        Complete Single Ball Demo
+    </div>
+
+    <h1>5.6 — Complete Single Ball Demo</h1>
+    <p class="subtitle">Everything together: gravity, bouncing, drag, friction, and restitution in a polished interactive demo.</p>
+
+    <p>
+        This is the first <strong>complete simulation</strong> you've built. It combines every physics
+        concept from Chapters 2 and 5 into a single, interactive 3D scene. Click anywhere on the
+        floor to throw the ball. Adjust the physics parameters and see the behavior change.
+    </p>
+
+    <!-- The 3D scene fills the full demo area -->
+    <div class="demo-area" id="scene-container" style="padding:0;overflow:hidden;">
+        <div id="hud">
+            <div class="label">Velocity</div>
+            <div id="hud-vel" class="val">0.00 m/s</div>
+            <div class="label">Position</div>
+            <div id="hud-pos" class="val">0, 0, 0</div>
+            <div class="label">Kinetic Energy</div>
+            <div id="hud-ke" class="val">0.00 J</div>
+            <div class="label">Bounces</div>
+            <div id="hud-bounces" class="val">0</div>
+        </div>
+        <div id="instructions">Click floor to throw ball · Drag to orbit · Scroll to zoom</div>
+    </div>
+
+    <div class="controls" id="controls" style="margin-top:1rem;"></div>
+
+    <h2>What This Combines</h2>
+    <ul>
+        <li><strong>Chapter 3</strong> — semi-implicit Euler integration with fixed timestep</li>
+        <li><strong>Chapter 5.1</strong> — physics state separate from Three.js mesh</li>
+        <li><strong>Chapter 5.2</strong> — floor collision with position correction</li>
+        <li><strong>Chapter 5.3</strong> — wall/ceiling collisions on all 6 faces</li>
+        <li><strong>Chapter 5.4</strong> — quadratic air drag and ground friction</li>
+        <li><strong>Chapter 5.5</strong> — configurable coefficient of restitution</li>
+    </ul>
+
+    <h2>The Physics Loop (simplified)</h2>
+    <pre><code>// Each physics step (called at 120 Hz with fixed dt):
+function physicsStep(dt) {
+
+    // 1. Apply forces (accumulate accelerations)
+    const accel = { x: 0, y: -gravity, z: 0 };
+
+    // 2. Air drag: F = -½ρCdAv², converted to acceleration
+    if (useDrag) {
+        const speed = magnitude(vel);
+        if (speed > 0.001) {
+            const area = Math.PI * radius * radius;
+            const dragAccel = 0.5 * AIR_DENSITY * Cd * area * speed * speed / mass;
+            accel.x -= (vel.x / speed) * dragAccel;
+            accel.y -= (vel.y / speed) * dragAccel;
+            accel.z -= (vel.z / speed) * dragAccel;
+        }
+    }
+
+    // 3. Semi-implicit Euler integration
+    vel.x += accel.x * dt;
+    vel.y += accel.y * dt;
+    vel.z += accel.z * dt;
+
+    pos.x += vel.x * dt;
+    pos.y += vel.y * dt;
+    pos.z += vel.z * dt;
+
+    // 4. Resolve box collisions (floors, walls, ceiling)
+    const h = BOX_HALF - radius;
+    const e = restitution;
+
+    if (pos.y < -h) { pos.y = -h; vel.y = Math.abs(vel.y) * e; onGround = true; }
+    if (pos.y >  h) { pos.y =  h; vel.y = -Math.abs(vel.y) * e; }
+    if (pos.x < -h) { pos.x = -h; vel.x = Math.abs(vel.x) * e; }
+    if (pos.x >  h) { pos.x =  h; vel.x = -Math.abs(vel.x) * e; }
+    if (pos.z < -h) { pos.z = -h; vel.z = Math.abs(vel.z) * e; }
+    if (pos.z >  h) { pos.z =  h; vel.z = -Math.abs(vel.z) * e; }
+
+    // 5. Ground friction (only when touching floor)
+    if (onGround && useFriction) {
+        const hspeed = Math.sqrt(vel.x*vel.x + vel.z*vel.z);
+        const reduction = Math.min(hspeed, mu * gravity * dt);
+        const f = hspeed > 0.001 ? (hspeed - reduction) / hspeed : 0;
+        vel.x *= f; vel.z *= f;
+    }
+}</code></pre>
+
+    <div class="nav-footer">
+        <a href="./05-restitution.html">← Previous: Restitution</a>
+        <a href="../06-collision-detection/01-sphere-plane.html">Next: Collision Detection →</a>
+    </div>
+</div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.174.0/examples/jsm/"}}
+</script>
+<script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const container = document.getElementById('scene-container');
+    const W = container.clientWidth, H = container.clientHeight;
+
+    // ── Scene ──────────────────────────────────────────────────────────
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0a0f1e);
+    scene.fog = new THREE.FogExp2(0x0a0f1e, 0.04);
+
+    // ── Camera ─────────────────────────────────────────────────────────
+    const camera = new THREE.PerspectiveCamera(55, W / H, 0.1, 100);
+    camera.position.set(8, 7, 12);
+
+    // ── Renderer ───────────────────────────────────────────────────────
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(W, H);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.1;
+    container.appendChild(renderer.domElement);
+
+    // ── Lights ─────────────────────────────────────────────────────────
+    scene.add(new THREE.AmbientLight(0x334466, 0.8));
+    const sun = new THREE.DirectionalLight(0xffeedd, 1.5);
+    sun.position.set(5, 12, 6);
+    sun.castShadow = true;
+    sun.shadow.mapSize.setScalar(2048);
+    sun.shadow.camera.near = 0.5;
+    sun.shadow.camera.far = 40;
+    sun.shadow.camera.left = sun.shadow.camera.bottom = -10;
+    sun.shadow.camera.right = sun.shadow.camera.top = 10;
+    scene.add(sun);
+    // Subtle blue fill from below
+    const fill = new THREE.DirectionalLight(0x2244aa, 0.3);
+    fill.position.set(-3, -5, -3);
+    scene.add(fill);
+
+    // ── Box ────────────────────────────────────────────────────────────
+    const BOX_HALF = 5;
+    // Glass-like walls
+    const wallMat = new THREE.MeshPhysicalMaterial({
+        color: 0x3b82f6, transparent: true, opacity: 0.06,
+        roughness: 0, metalness: 0, side: THREE.DoubleSide
+    });
+    const wallGeo = new THREE.BoxGeometry(BOX_HALF * 2, BOX_HALF * 2, BOX_HALF * 2);
+    scene.add(new THREE.Mesh(wallGeo, wallMat));
+    // Edge lines
+    scene.add(new THREE.LineSegments(
+        new THREE.EdgesGeometry(wallGeo),
+        new THREE.LineBasicMaterial({ color: 0x3b82f6, opacity: 0.4, transparent: true })
+    ));
+
+    // Floor grid
+    const gridHelper = new THREE.GridHelper(BOX_HALF * 2, 10, 0x3b82f6, 0x1e3a5f);
+    gridHelper.position.y = -BOX_HALF + 0.001;
+    scene.add(gridHelper);
+
+    // ── Ball ───────────────────────────────────────────────────────────
+    const BALL_RADIUS = 0.45;
+    const BALL_MASS = 0.43; // Soccer ball mass ~430g
+
+    const ballMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(BALL_RADIUS, 40, 40),
+        new THREE.MeshStandardMaterial({
+            color: 0xffffff,
+            roughness: 0.4,
+            metalness: 0.0,
+            emissive: 0x111122,
+            emissiveIntensity: 0.3
+        })
+    );
+    ballMesh.castShadow = true;
+    scene.add(ballMesh);
+
+    // Point light that follows ball (gives a nice glow)
+    const ballLight = new THREE.PointLight(0x6699ff, 0.8, 4);
+    scene.add(ballLight);
+
+    // ── Physics ────────────────────────────────────────────────────────
+    let ballPos = new THREE.Vector3(0, 3, 0);
+    let ballVel = new THREE.Vector3(2, 0, 1.5);
+
+    // Parameters (will be driven by UI sliders)
+    let gravity = 9.81;
+    let restitution = 0.72;
+    let Cd = 0.47;
+    let mu = 0.4;
+    let useDrag = true;
+    let useFriction = true;
+
+    const AIR_DENSITY = 1.225;
+    let bounceCount = 0;
+
+    function physicsStep(dt) {
+        // Gravity acceleration
+        let ax = 0, ay = -gravity, az = 0;
+
+        // Air drag
+        if (useDrag) {
+            const speed = ballVel.length();
+            if (speed > 0.001) {
+                const area = Math.PI * BALL_RADIUS * BALL_RADIUS;
+                const dragMag = 0.5 * AIR_DENSITY * Cd * area * speed * speed;
+                const dragAccel = dragMag / BALL_MASS;
+                ax -= (ballVel.x / speed) * dragAccel;
+                ay -= (ballVel.y / speed) * dragAccel;
+                az -= (ballVel.z / speed) * dragAccel;
+            }
+        }
+
+        // Semi-implicit Euler
+        ballVel.x += ax * dt;
+        ballVel.y += ay * dt;
+        ballVel.z += az * dt;
+        ballPos.addScaledVector(ballVel, dt);
+
+        // Box collision response
+        const h = BOX_HALF - BALL_RADIUS;
+        let onGround = false;
+
+        if (ballPos.y < -h) { ballPos.y = -h; if (ballVel.y < 0) { ballVel.y = -ballVel.y * restitution; bounceCount++; } onGround = true; }
+        if (ballPos.y >  h) { ballPos.y =  h; if (ballVel.y > 0) { ballVel.y = -ballVel.y * restitution; } }
+        if (ballPos.x < -h) { ballPos.x = -h; ballVel.x = Math.abs(ballVel.x) * restitution; }
+        if (ballPos.x >  h) { ballPos.x =  h; ballVel.x = -Math.abs(ballVel.x) * restitution; }
+        if (ballPos.z < -h) { ballPos.z = -h; ballVel.z = Math.abs(ballVel.z) * restitution; }
+        if (ballPos.z >  h) { ballPos.z =  h; ballVel.z = -Math.abs(ballVel.z) * restitution; }
+
+        // Ground friction
+        if (onGround && useFriction) {
+            const hspeed = Math.sqrt(ballVel.x * ballVel.x + ballVel.z * ballVel.z);
+            if (hspeed > 0.001) {
+                const reduction = Math.min(hspeed, mu * gravity * dt);
+                const f = (hspeed - reduction) / hspeed;
+                ballVel.x *= f; ballVel.z *= f;
+            }
+        }
+
+        // Sleep: stop tiny bouncing
+        if (onGround && Math.abs(ballVel.y) < 0.05) ballVel.y = 0;
+    }
+
+    // ── Click to throw ─────────────────────────────────────────────────
+    const raycaster = new THREE.Raycaster();
+    const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), BOX_HALF);
+    const mouse = new THREE.Vector2();
+    const throwTarget = new THREE.Vector3();
+
+    renderer.domElement.addEventListener('click', (e) => {
+        const rect = renderer.domElement.getBoundingClientRect();
+        mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(mouse, camera);
+
+        // Cast ray to find a target point in the scene
+        const target = new THREE.Vector3();
+        raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), BOX_HALF - 0.01), target);
+        if (!target || target.length() === 0) {
+            raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), target);
+        }
+        if (target && target.length() > 0) {
+            // Throw from center toward click direction
+            const dir = target.clone().sub(ballPos).normalize();
+            const throwSpeed = 6 + Math.random() * 4;
+            ballVel.copy(dir.multiplyScalar(throwSpeed));
+            ballVel.y += 3; // Always add some upward component
+        }
+    });
+
+    // ── OrbitControls ──────────────────────────────────────────────────
+    const orbit = new OrbitControls(camera, renderer.domElement);
+    orbit.enableDamping = true;
+    orbit.dampingFactor = 0.06;
+    orbit.minDistance = 3;
+    orbit.maxDistance = 25;
+    orbit.target.set(0, 0, 0);
+
+    // ── UI Controls ────────────────────────────────────────────────────
+    const panel = document.getElementById('controls');
+
+    function mkSlider(label, min, max, value, step, onChange) {
+        const g = document.createElement('div'); g.className = 'control-group';
+        const lbl = document.createElement('label'); lbl.textContent = label;
+        const disp = document.createElement('span'); disp.className = 'value-display';
+        disp.textContent = value.toFixed(2);
+        const sl = document.createElement('input');
+        sl.type = 'range'; sl.min = min; sl.max = max; sl.step = step; sl.value = value;
+        sl.addEventListener('input', () => { const v = parseFloat(sl.value); disp.textContent = v.toFixed(2); onChange(v); });
+        g.append(lbl, disp, sl); panel.appendChild(g);
+    }
+    function mkToggle(label, initial, onChange) {
+        const g = document.createElement('div'); g.className = 'control-group';
+        const lbl = document.createElement('label'); lbl.textContent = label;
+        let state = initial;
+        const btn = document.createElement('button');
+        btn.textContent = state ? 'ON' : 'OFF'; btn.className = state ? '' : 'secondary';
+        btn.addEventListener('click', () => { state = !state; btn.textContent = state ? 'ON' : 'OFF'; btn.className = state ? '' : 'secondary'; onChange(state); });
+        g.append(lbl, btn); panel.appendChild(g);
+    }
+    function mkBtn(label, onClick) {
+        const g = document.createElement('div'); g.className = 'control-group';
+        const btn = document.createElement('button'); btn.textContent = label; btn.className = 'secondary';
+        btn.addEventListener('click', onClick); g.appendChild(btn); panel.appendChild(g);
+    }
+
+    mkSlider('Gravity (m/s²)', 0, 20, 9.81, 0.1, v => { gravity = v; });
+    mkSlider('Restitution (e)', 0.0, 1.0, 0.72, 0.01, v => { restitution = v; });
+    mkSlider('Drag Coeff (Cd)', 0, 1.5, 0.47, 0.01, v => { Cd = v; });
+    mkSlider('Friction (μ)', 0, 1.0, 0.4, 0.01, v => { mu = v; });
+    mkToggle('Air Drag', true, v => { useDrag = v; });
+    mkToggle('Ground Friction', true, v => { useFriction = v; });
+    mkBtn('Reset Ball', () => {
+        ballPos.set(0, 3, 0);
+        ballVel.set(2 + Math.random() * 2, 0, 1.5 + Math.random() * 1.5);
+        bounceCount = 0;
+    });
+    mkBtn('Random Throw', () => {
+        const speed = 5 + Math.random() * 5;
+        ballVel.set(
+            (Math.random() * 2 - 1) * speed,
+            Math.random() * 4 + 2,
+            (Math.random() * 2 - 1) * speed
+        );
+        bounceCount = 0;
+    });
+
+    // ── Animation Loop ─────────────────────────────────────────────────
+    const clock = new THREE.Clock();
+    const FIXED_DT = 1 / 120;
+    let acc = 0;
+
+    function animate() {
+        const realDt = Math.min(clock.getDelta(), 0.1);
+        acc += realDt;
+
+        while (acc >= FIXED_DT) {
+            physicsStep(FIXED_DT);
+            acc -= FIXED_DT;
+        }
+
+        // Sync mesh to physics
+        ballMesh.position.copy(ballPos);
+        ballLight.position.copy(ballPos);
+
+        // Update HUD
+        const speed = ballVel.length();
+        const ke = 0.5 * BALL_MASS * speed * speed;
+        document.getElementById('hud-vel').textContent = `${speed.toFixed(2)} m/s`;
+        document.getElementById('hud-pos').textContent = `${ballPos.x.toFixed(1)}, ${ballPos.y.toFixed(1)}, ${ballPos.z.toFixed(1)}`;
+        document.getElementById('hud-ke').textContent = `${ke.toFixed(3)} J`;
+        document.getElementById('hud-bounces').textContent = bounceCount;
+
+        orbit.update();
+        renderer.render(scene, camera);
+    }
+    renderer.setAnimationLoop(animate);
+
+    window.addEventListener('resize', () => {
+        const w = container.clientWidth, h = container.clientHeight;
+        camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h);
+    });
+</script>
+</body>
+</html>

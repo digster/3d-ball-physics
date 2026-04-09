@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>5.1 — Ball Falling in 3D | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸ <a href="./01-ball-falling-3d.html">Chapter 5: 3D Ball Simulation</a> ▸ Ball Falling in 3D
+    </div>
+
+    <h1>5.1 — Ball Falling in 3D</h1>
+    <p class="subtitle">Port our 2D gravity simulation into Three.js — the same physics, now in 3D.</p>
+
+    <h2>From 2D to 3D: What Actually Changes?</h2>
+    <p>
+        In Chapter 3 we built a ball that fell under gravity on a 2D canvas. Moving to 3D
+        might sound like a big jump, but the physics are <em>identical</em>. The only difference
+        is that our position and velocity vectors now have <strong>three components</strong>
+        (x, y, z) instead of two.
+    </p>
+
+    <div class="formula">
+        velocity.y += gravity &times; dt<br>
+        position.x += velocity.x &times; dt<br>
+        position.y += velocity.y &times; dt<br>
+        position.z += velocity.z &times; dt
+    </div>
+
+    <p>
+        Gravity still only acts on the y-axis (downward), so <code>velocity.x</code> and
+        <code>velocity.z</code> remain unchanged unless other forces act on them.
+    </p>
+
+    <h2>Separating Physics from Rendering</h2>
+    <p>
+        This is the single most important architectural decision in any physics simulation:
+    </p>
+
+    <div class="key-idea">
+        <strong>Key Idea</strong>
+        Keep physics state <strong>separate</strong> from your rendering objects. The physics
+        operates on plain JavaScript objects with position and velocity vectors. The Three.js
+        mesh is just a visual representation that copies the physics position each frame.
+    </div>
+
+    <p>
+        Why? Because physics doesn't know (or care) about meshes, materials, or shaders. The
+        physics engine works with numbers — positions, velocities, forces. After each physics
+        step, we simply copy the result into the mesh for rendering:
+    </p>
+
+    <pre><code>// Physics state — a plain object, no Three.js dependency
+const ball = {
+    position: { x: 0, y: 8, z: 0 },
+    velocity: { x: 0, y: 0, z: 0 },
+    radius: 0.5
+};
+
+// Rendering — a Three.js mesh
+const mesh = new THREE.Mesh(
+    new THREE.SphereGeometry(ball.radius, 32, 32),
+    new THREE.MeshStandardMaterial({ color: 0x3b82f6 })
+);
+
+// Each frame: update physics, then copy to mesh
+function update(dt) {
+    // Physics step (pure math, no Three.js)
+    ball.velocity.y += gravity * dt;
+    ball.position.x += ball.velocity.x * dt;
+    ball.position.y += ball.velocity.y * dt;
+    ball.position.z += ball.velocity.z * dt;
+
+    // Copy physics state to visual mesh
+    mesh.position.set(
+        ball.position.x,
+        ball.position.y,
+        ball.position.z
+    );
+}</code></pre>
+
+    <h2>Using THREE.Clock for Delta Time</h2>
+    <p>
+        In our 2D demo we manually computed <code>dt</code> from <code>performance.now()</code>.
+        Three.js provides <code>THREE.Clock</code> which handles this for us:
+    </p>
+
+    <pre><code>const clock = new THREE.Clock();
+
+function animate() {
+    requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), 0.1); // Capped delta time
+    updatePhysics(dt);
+    renderer.render(scene, camera);
+}</code></pre>
+
+    <h2>Try It — Ball Falling in 3D</h2>
+    <p>
+        The ball starts at height 8 and accelerates downward under gravity. Notice it falls
+        right through the floor — there's no collision detection yet. Adjust gravity with the
+        slider or hit Reset to drop it again. Drag the scene to orbit the camera.
+    </p>
+
+    <!-- Three.js demo area -->
+    <div class="demo-area" id="demo-container" style="position: relative; height: 450px; cursor: grab;">
+    </div>
+
+    <div class="controls">
+        <div class="control-group">
+            <label>Gravity (m/s&sup2;)</label>
+            <input type="range" id="gravitySlider" min="1" max="30" value="10" step="0.5">
+            <span class="value-display" id="gravityVal">10.0</span>
+        </div>
+        <div class="control-group" style="justify-content: flex-end;">
+            <button id="resetBtn">Reset</button>
+        </div>
+    </div>
+
+    <div class="readout" id="readout">
+        <span>Pos Y: 8.00</span>
+        <span>Vel Y: 0.00</span>
+        <span>Time: 0.00 s</span>
+    </div>
+
+    <div class="note">
+        <strong>No Floor Yet</strong>
+        The ball falls through the ground plane — we'll add collision detection in the next lesson.
+        For now, just watch the same parabolic acceleration from Chapter 3, rendered in beautiful 3D.
+    </div>
+
+    <h2>The Complete Code</h2>
+    <pre><code>// --- Physics state (separate from rendering) ---
+const ball = {
+    position: { x: 0, y: 8, z: 0 },
+    velocity: { x: 0, y: 0, z: 0 },
+    radius: 0.5
+};
+
+let gravity = -10; // m/s² (negative = downward in Three.js Y-up)
+
+// --- Three.js scene setup ---
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(50, width / height, 0.1, 100);
+camera.position.set(5, 6, 10);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+
+// Ball mesh — visual representation only
+const ballMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(ball.radius, 32, 32),
+    new THREE.MeshStandardMaterial({ color: 0x3b82f6 })
+);
+scene.add(ballMesh);
+
+// Reference grid (ground plane)
+const grid = new THREE.GridHelper(20, 20, 0xcccccc, 0xe0e0e0);
+scene.add(grid);
+
+// --- Animation loop ---
+const clock = new THREE.Clock();
+
+function animate() {
+    requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), 0.1);
+
+    // Physics update
+    ball.velocity.y += gravity * dt;
+    ball.position.y += ball.velocity.y * dt;
+
+    // Copy physics to mesh
+    ballMesh.position.set(
+        ball.position.x,
+        ball.position.y,
+        ball.position.z
+    );
+
+    renderer.render(scene, camera);
+}
+
+animate();</code></pre>
+
+    <h2>Exercises</h2>
+    <ol>
+        <li>Set gravity to 1.6 m/s&sup2; (the Moon's gravity). How does the fall compare?</li>
+        <li>Why do we cap <code>dt</code> at 0.1 seconds? What would happen if you switched
+            tabs for 5 seconds without the cap?</li>
+        <li>Try adding an initial horizontal velocity to the ball. Does the physics update
+            need to change? (Hint: no — x and z are independent of gravity.)</li>
+    </ol>
+
+    <div class="nav-footer">
+        <span></span>
+        <a href="./02-floor-collision-3d.html">Next: Floor Collision &rarr;</a>
+    </div>
+</div>
+
+<!-- Three.js via import map -->
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.174.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// ── DOM references ──
+const container = document.getElementById('demo-container');
+const gravitySlider = document.getElementById('gravitySlider');
+const gravityVal = document.getElementById('gravityVal');
+const resetBtn = document.getElementById('resetBtn');
+const readout = document.getElementById('readout');
+
+// ── Physics state — completely separate from Three.js ──
+const ball = {
+    position: { x: 0, y: 8, z: 0 },
+    velocity: { x: 0, y: 0, z: 0 },
+    radius: 0.5
+};
+
+let gravity = -10;      // m/s² (negative = downward)
+let elapsedTime = 0;    // Track total time for the readout
+
+// ── Three.js scene setup ──
+const width = container.clientWidth;
+const height = container.clientHeight;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xf0f4f8);
+
+const camera = new THREE.PerspectiveCamera(50, width / height, 0.1, 100);
+camera.position.set(5, 6, 10);
+camera.lookAt(0, 4, 0);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(width, height);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+container.appendChild(renderer.domElement);
+
+// OrbitControls for camera interaction
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 4, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.update();
+
+// ── Lighting ──
+const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+scene.add(ambientLight);
+
+const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+dirLight.position.set(5, 10, 7);
+dirLight.castShadow = true;
+dirLight.shadow.mapSize.set(1024, 1024);
+scene.add(dirLight);
+
+// ── Ground reference grid ──
+const gridHelper = new THREE.GridHelper(20, 20, 0xaaaaaa, 0xdddddd);
+scene.add(gridHelper);
+
+// Semi-transparent ground plane to receive shadows
+const groundGeo = new THREE.PlaneGeometry(20, 20);
+const groundMat = new THREE.MeshStandardMaterial({
+    color: 0xeeeeee,
+    transparent: true,
+    opacity: 0.5
+});
+const ground = new THREE.Mesh(groundGeo, groundMat);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -0.01; // Slightly below grid to avoid z-fighting
+ground.receiveShadow = true;
+scene.add(ground);
+
+// ── Ball mesh — visual representation of the physics ball ──
+const ballGeo = new THREE.SphereGeometry(ball.radius, 32, 32);
+const ballMat = new THREE.MeshStandardMaterial({
+    color: 0x3b82f6,
+    roughness: 0.3,
+    metalness: 0.1
+});
+const ballMesh = new THREE.Mesh(ballGeo, ballMat);
+ballMesh.castShadow = true;
+ballMesh.position.set(ball.position.x, ball.position.y, ball.position.z);
+scene.add(ballMesh);
+
+// Starting position ghost (wireframe showing where the ball started)
+const ghostGeo = new THREE.SphereGeometry(ball.radius, 16, 16);
+const ghostMat = new THREE.MeshBasicMaterial({
+    color: 0x94a3b8,
+    wireframe: true,
+    transparent: true,
+    opacity: 0.4
+});
+const ghostMesh = new THREE.Mesh(ghostGeo, ghostMat);
+ghostMesh.position.set(0, 8, 0);
+scene.add(ghostMesh);
+
+// ── Reset function ──
+function resetBall() {
+    ball.position.x = 0;
+    ball.position.y = 8;
+    ball.position.z = 0;
+    ball.velocity.x = 0;
+    ball.velocity.y = 0;
+    ball.velocity.z = 0;
+    elapsedTime = 0;
+    clock.getDelta(); // Reset clock delta accumulator
+}
+
+// ── Animation loop ──
+const clock = new THREE.Clock();
+
+function animate() {
+    requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), 0.1);
+
+    // Read gravity from slider
+    gravity = -parseFloat(gravitySlider.value);
+
+    // --- Physics update (pure math, no Three.js dependency) ---
+    ball.velocity.y += gravity * dt;
+    ball.position.x += ball.velocity.x * dt;
+    ball.position.y += ball.velocity.y * dt;
+    ball.position.z += ball.velocity.z * dt;
+
+    elapsedTime += dt;
+
+    // --- Copy physics state to visual mesh ---
+    ballMesh.position.set(
+        ball.position.x,
+        ball.position.y,
+        ball.position.z
+    );
+
+    // Update OrbitControls damping
+    controls.update();
+
+    // --- Update readout ---
+    const spans = readout.querySelectorAll('span');
+    spans[0].textContent = `Pos Y: ${ball.position.y.toFixed(2)}`;
+    spans[1].textContent = `Vel Y: ${ball.velocity.y.toFixed(2)}`;
+    spans[2].textContent = `Time: ${elapsedTime.toFixed(2)} s`;
+
+    renderer.render(scene, camera);
+}
+
+animate();
+
+// ── Controls ──
+gravitySlider.addEventListener('input', () => {
+    gravityVal.textContent = parseFloat(gravitySlider.value).toFixed(1);
+});
+
+resetBtn.addEventListener('click', resetBall);
+
+// ── Responsive resize ──
+window.addEventListener('resize', () => {
+    const w = container.clientWidth;
+    const h = container.clientHeight;
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+});
+</script>
+</body>
+</html>

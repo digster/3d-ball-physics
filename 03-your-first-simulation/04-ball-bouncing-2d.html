@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3.4 — Ball Bouncing | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸ <a href="./01-html-canvas-basics.html">Chapter 3: Your First Simulation</a> ▸ Ball Bouncing
+    </div>
+
+    <h1>3.4 — Ball Bouncing</h1>
+    <p class="subtitle">Detect when the ball hits the floor, reverse its velocity, and watch it bounce.</p>
+
+    <h2>The Missing Piece: Collision Detection</h2>
+    <p>
+        In the last lesson, our ball fell right off the screen. In the real world, balls hit
+        the ground and bounce. To simulate this, we need two things:
+    </p>
+    <ol>
+        <li><strong>Collision detection</strong>: figure out <em>when</em> the ball hits a surface</li>
+        <li><strong>Collision response</strong>: decide <em>what happens</em> when it does</li>
+    </ol>
+
+    <h2>Detecting the Floor</h2>
+    <p>
+        The ball is a circle with a center at <code>(x, y)</code> and a <code>radius</code>.
+        The bottom edge of the ball is at <code>y + radius</code>. If that exceeds the canvas
+        height, the ball has penetrated the floor:
+    </p>
+
+    <pre><code>if (ball.y + ball.radius > canvas.height) {
+    // Ball has hit the floor!
+}</code></pre>
+
+    <p>
+        The same logic applies to all four walls:
+    </p>
+
+    <pre><code>// Floor
+if (ball.y + ball.radius > canvas.height) { ... }
+
+// Ceiling
+if (ball.y - ball.radius < 0) { ... }
+
+// Right wall
+if (ball.x + ball.radius > canvas.width) { ... }
+
+// Left wall
+if (ball.x - ball.radius < 0) { ... }</code></pre>
+
+    <h2>Responding to the Collision</h2>
+    <p>
+        When the ball hits the floor, we do two things:
+    </p>
+    <ol>
+        <li>
+            <strong>Reverse the velocity</strong>: <code>vy *= -1</code> makes the ball go
+            upward instead of downward.
+        </li>
+        <li>
+            <strong>Apply restitution</strong>: <code>vy *= -restitution</code> instead. Restitution
+            (also called the <em>coefficient of restitution</em>) is a number between 0 and 1 that
+            controls how much energy is kept. At <code>1.0</code>, the bounce is perfectly elastic
+            (no energy lost). At <code>0.5</code>, the ball loses half its speed each bounce.
+        </li>
+    </ol>
+
+    <div class="formula">
+        velocity.y *= -restitution
+    </div>
+
+    <h3>Position Correction</h3>
+    <p>
+        There's a subtle but important step: when we detect the collision, the ball may have
+        already sunk <em>below</em> the floor by a few pixels. We need to push it back up
+        so it sits exactly on the surface:
+    </p>
+
+    <pre><code>if (ball.y + ball.radius > canvas.height) {
+    ball.y = canvas.height - ball.radius;  // Correct position
+    ball.vy *= -restitution;                // Reverse & lose energy
+}</code></pre>
+
+    <div class="key-idea">
+        <strong>Key Idea</strong>
+        Every collision needs both <strong>detection</strong> (did it happen?) and
+        <strong>response</strong> (what do we do?). The response always includes reversing
+        the appropriate velocity component and correcting the position.
+    </div>
+
+    <h2>Try It — Bouncing Ball in a Box</h2>
+    <p>
+        The ball bounces inside a box with all four walls. Adjust restitution to control
+        bounciness. Click anywhere on the canvas to teleport the ball and drop it from that
+        point.
+    </p>
+
+    <div class="demo-area">
+        <canvas id="bounceCanvas" width="760" height="420"></canvas>
+    </div>
+
+    <div class="controls">
+        <div class="control-group">
+            <label>Restitution (bounciness)</label>
+            <input type="range" id="restitSlider" min="0" max="100" value="80">
+            <span class="value-display" id="restitVal">0.80</span>
+        </div>
+        <div class="control-group">
+            <label>Initial Drop Height</label>
+            <input type="range" id="heightSlider" min="20" max="400" value="50">
+            <span class="value-display" id="heightVal">50 px</span>
+        </div>
+        <div class="control-group" style="justify-content: flex-end;">
+            <button id="resetBounceBtn">Drop Again</button>
+        </div>
+    </div>
+
+    <div class="readout" id="readout">
+        <span>Pos: (380, 50)</span>
+        <span>Vel: (0, 0)</span>
+        <span>Bounces: 0</span>
+    </div>
+
+    <div class="note">
+        <strong>Try this</strong>
+        Set restitution to <code>0.50</code> and watch the ball come to rest after a few bounces.
+        Then set it to <code>1.00</code> — the ball bounces forever with no energy loss (perfectly elastic).
+        At <code>0.00</code>, the ball sticks to the floor on first contact (perfectly inelastic).
+    </div>
+
+    <h2>Your First Complete Simulation</h2>
+    <p>
+        Congratulations — this is your <strong>first complete physics simulation</strong>!
+        It has all the core ingredients:
+    </p>
+    <ul>
+        <li>An animation loop with delta time</li>
+        <li>Gravity (constant acceleration)</li>
+        <li>Collision detection (ball vs. walls)</li>
+        <li>Collision response (velocity reversal with energy loss)</li>
+    </ul>
+
+    <h2>The Code</h2>
+    <pre><code>const canvas = document.getElementById('bounceCanvas');
+const ctx = canvas.getContext('2d');
+
+const ball = {
+    x: canvas.width / 2,
+    y: 50,
+    vx: 100,        // Horizontal velocity (px/s)
+    vy: 0,           // Vertical velocity (px/s)
+    radius: 20
+};
+
+const gravity = 600;       // px/s²
+const restitution = 0.8;   // 0 = dead stop, 1 = perfect bounce
+
+let lastTime = performance.now();
+
+function animate(currentTime) {
+    const dt = Math.min((currentTime - lastTime) / 1000, 0.1);
+    lastTime = currentTime;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // --- Update physics ---
+    ball.vy += gravity * dt;
+    ball.x += ball.vx * dt;
+    ball.y += ball.vy * dt;
+
+    // --- Floor collision ---
+    if (ball.y + ball.radius > canvas.height) {
+        ball.y = canvas.height - ball.radius;
+        ball.vy *= -restitution;
+    }
+
+    // --- Ceiling collision ---
+    if (ball.y - ball.radius < 0) {
+        ball.y = ball.radius;
+        ball.vy *= -restitution;
+    }
+
+    // --- Right wall ---
+    if (ball.x + ball.radius > canvas.width) {
+        ball.x = canvas.width - ball.radius;
+        ball.vx *= -restitution;
+    }
+
+    // --- Left wall ---
+    if (ball.x - ball.radius < 0) {
+        ball.x = ball.radius;
+        ball.vx *= -restitution;
+    }
+
+    // --- Draw ---
+    ctx.beginPath();
+    ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+    ctx.fillStyle = '#3b82f6';
+    ctx.fill();
+
+    requestAnimationFrame(animate);
+}
+
+requestAnimationFrame(animate);</code></pre>
+
+    <h2>Exercises</h2>
+    <ol>
+        <li>Set restitution to 1.0 and click the canvas to launch the ball. Does it ever stop? Why or why not?</li>
+        <li>What happens if you set restitution <em>above</em> 1.0? (The ball gains energy — each bounce is higher than the last. This is physically impossible but instructive!)</li>
+        <li>Try clicking near a corner. The ball should bounce rapidly between two walls.</li>
+    </ol>
+
+    <div class="nav-footer">
+        <a href="./03-ball-falling-2d.html">&larr; Prev: A Ball Falling</a>
+        <a href="./05-euler-integration.html">Next: Euler Integration &rarr;</a>
+    </div>
+</div>
+
+<script>
+    // ── Bouncing Ball Demo ──
+    const canvas = document.getElementById('bounceCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const restitSlider = document.getElementById('restitSlider');
+    const restitVal = document.getElementById('restitVal');
+    const heightSlider = document.getElementById('heightSlider');
+    const heightVal = document.getElementById('heightVal');
+    const resetBounceBtn = document.getElementById('resetBounceBtn');
+    const readout = document.getElementById('readout');
+
+    // Ball state
+    let ball = {
+        x: canvas.width / 2,
+        y: 50,
+        vx: 120,     // Some horizontal velocity for visual interest
+        vy: 0,
+        radius: 20
+    };
+
+    let gravity = 600;
+    let restitution = 0.8;
+    let bounceCount = 0;
+    let lastTime = performance.now();
+
+    // Velocity threshold: stop tiny bouncing to avoid jitter
+    const VEL_THRESHOLD = 15;
+
+    /**
+     * Resets the ball to the configured drop height at the center.
+     */
+    function resetBall() {
+        ball.x = canvas.width / 2;
+        ball.y = parseInt(heightSlider.value);
+        ball.vx = 120;
+        ball.vy = 0;
+        bounceCount = 0;
+        lastTime = performance.now();
+    }
+
+    /**
+     * Draws the box walls (visual boundary).
+     */
+    function drawWalls() {
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(1.5, 1.5, canvas.width - 3, canvas.height - 3);
+    }
+
+    /**
+     * Main animation loop.
+     */
+    function animate(currentTime) {
+        const dt = Math.min((currentTime - lastTime) / 1000, 0.1);
+        lastTime = currentTime;
+
+        restitution = parseInt(restitSlider.value) / 100;
+
+        // --- Clear ---
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // --- Draw walls ---
+        drawWalls();
+
+        // --- Update physics ---
+        ball.vy += gravity * dt;
+        ball.x += ball.vx * dt;
+        ball.y += ball.vy * dt;
+
+        // --- Floor collision ---
+        if (ball.y + ball.radius > canvas.height) {
+            ball.y = canvas.height - ball.radius;
+            ball.vy *= -restitution;
+            if (Math.abs(ball.vy) > VEL_THRESHOLD) bounceCount++;
+            // Stop jittering at low velocities
+            if (Math.abs(ball.vy) < VEL_THRESHOLD) ball.vy = 0;
+        }
+
+        // --- Ceiling collision ---
+        if (ball.y - ball.radius < 0) {
+            ball.y = ball.radius;
+            ball.vy *= -restitution;
+            if (Math.abs(ball.vy) > VEL_THRESHOLD) bounceCount++;
+        }
+
+        // --- Right wall ---
+        if (ball.x + ball.radius > canvas.width) {
+            ball.x = canvas.width - ball.radius;
+            ball.vx *= -restitution;
+            if (Math.abs(ball.vx) > VEL_THRESHOLD) bounceCount++;
+            if (Math.abs(ball.vx) < VEL_THRESHOLD) ball.vx = 0;
+        }
+
+        // --- Left wall ---
+        if (ball.x - ball.radius < 0) {
+            ball.x = ball.radius;
+            ball.vx *= -restitution;
+            if (Math.abs(ball.vx) > VEL_THRESHOLD) bounceCount++;
+            if (Math.abs(ball.vx) < VEL_THRESHOLD) ball.vx = 0;
+        }
+
+        // --- Draw shadow ---
+        const shadowY = canvas.height - 5;
+        const shadowScale = 1 - (canvas.height - ball.y) / canvas.height;
+        ctx.beginPath();
+        ctx.ellipse(ball.x, shadowY, ball.radius * (0.5 + 0.5 * shadowScale), 4, 0, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(0, 0, 0, ${0.15 * shadowScale})`;
+        ctx.fill();
+
+        // --- Draw ball ---
+        ctx.beginPath();
+        ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+        ctx.fillStyle = '#3b82f6';
+        ctx.fill();
+        ctx.strokeStyle = '#1e40af';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Highlight
+        ctx.beginPath();
+        ctx.arc(ball.x - 6, ball.y - 6, ball.radius * 0.35, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+        ctx.fill();
+
+        // --- Draw velocity vector ---
+        const velScale = 0.12;
+        const vArrowX = ball.vx * velScale;
+        const vArrowY = ball.vy * velScale;
+        const velMag = Math.sqrt(vArrowX * vArrowX + vArrowY * vArrowY);
+
+        if (velMag > 3) {
+            ctx.beginPath();
+            ctx.moveTo(ball.x, ball.y);
+            ctx.lineTo(ball.x + vArrowX, ball.y + vArrowY);
+            ctx.strokeStyle = '#e11d48';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+
+            // Arrow head
+            const angle = Math.atan2(vArrowY, vArrowX);
+            const headLen = 8;
+            ctx.beginPath();
+            ctx.moveTo(ball.x + vArrowX, ball.y + vArrowY);
+            ctx.lineTo(
+                ball.x + vArrowX - headLen * Math.cos(angle - 0.4),
+                ball.y + vArrowY - headLen * Math.sin(angle - 0.4)
+            );
+            ctx.lineTo(
+                ball.x + vArrowX - headLen * Math.cos(angle + 0.4),
+                ball.y + vArrowY - headLen * Math.sin(angle + 0.4)
+            );
+            ctx.closePath();
+            ctx.fillStyle = '#e11d48';
+            ctx.fill();
+        }
+
+        // --- Draw "click to teleport" hint ---
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '12px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText('Click anywhere to drop the ball from that point', canvas.width / 2, 20);
+
+        // --- Update readout ---
+        const spans = readout.querySelectorAll('span');
+        spans[0].textContent = `Pos: (${Math.round(ball.x)}, ${Math.round(ball.y)})`;
+        spans[1].textContent = `Vel: (${Math.round(ball.vx)}, ${Math.round(ball.vy)})`;
+        spans[2].textContent = `Bounces: ${bounceCount}`;
+
+        requestAnimationFrame(animate);
+    }
+
+    // --- Controls ---
+    restitSlider.addEventListener('input', () => {
+        restitVal.textContent = (parseInt(restitSlider.value) / 100).toFixed(2);
+    });
+
+    heightSlider.addEventListener('input', () => {
+        heightVal.textContent = heightSlider.value + ' px';
+    });
+
+    resetBounceBtn.addEventListener('click', resetBall);
+
+    // --- Click/touch to teleport ---
+    function handleCanvasInput(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        ball.x = (clientX - rect.left) * scaleX;
+        ball.y = (clientY - rect.top) * scaleY;
+        ball.vx = (Math.random() - 0.5) * 200; // Random horizontal nudge
+        ball.vy = 0;
+        bounceCount = 0;
+    }
+
+    canvas.addEventListener('click', (e) => {
+        handleCanvasInput(e.clientX, e.clientY);
+    });
+
+    canvas.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        const touch = e.touches[0];
+        handleCanvasInput(touch.clientX, touch.clientY);
+    });
+
+    canvas.style.cursor = 'crosshair';
+
+    // Start animation
+    requestAnimationFrame(animate);
+</script>
+</body>
+</html>

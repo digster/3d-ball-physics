@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>4.2 — Three.js Hello World | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸ <a href="./01-how-3d-graphics-work.html">Chapter 4: Entering 3D</a> ▸ Three.js Hello World
+    </div>
+
+    <h1>4.2 — Three.js Hello World</h1>
+    <p class="subtitle">Your first 3D scene in 10 lines of code.</p>
+
+    <!-- ────────────────────────────────────────────
+         Section 1: What is Three.js?
+         ──────────────────────────────────────────── -->
+    <h2>What Is Three.js?</h2>
+    <p>
+        In the previous lesson, we manually projected 3D vertices onto a 2D canvas. That was
+        educational, but incredibly tedious for real projects. <strong>Three.js</strong> is a
+        JavaScript library that handles the entire rendering pipeline for us — vertices, shaders,
+        camera math, lighting, all of it.
+    </p>
+    <p>
+        Instead of calculating projections by hand, you simply describe <em>what</em> you want
+        to see (a green cube, a sphere, a light) and Three.js figures out <em>how</em> to render
+        it using WebGL and your GPU.
+    </p>
+
+    <!-- ────────────────────────────────────────────
+         Section 2: The Three Core Objects
+         ──────────────────────────────────────────── -->
+    <h2>The Three Core Objects</h2>
+    <p>
+        Every Three.js application needs exactly three things:
+    </p>
+
+    <h3>1. Scene</h3>
+    <p>
+        The <code>Scene</code> is a container — like a stage in a theater. You add objects,
+        lights, and cameras to it. Anything not in the scene won't be rendered.
+    </p>
+    <pre><code>const scene = new THREE.Scene();</code></pre>
+
+    <h3>2. Camera</h3>
+    <p>
+        The <code>Camera</code> defines the viewpoint. The most common type is a
+        <code>PerspectiveCamera</code>, which mimics how human eyes see the world — things
+        farther away appear smaller.
+    </p>
+    <pre><code>// PerspectiveCamera(fieldOfView, aspectRatio, nearPlane, farPlane)
+const camera = new THREE.PerspectiveCamera(75, width / height, 0.1, 1000);
+camera.position.z = 5; // Move camera back so we can see the origin</code></pre>
+
+    <h3>3. Renderer</h3>
+    <p>
+        The <code>WebGLRenderer</code> takes the scene and camera and draws the result onto
+        a <code>&lt;canvas&gt;</code> element. It talks directly to your GPU via WebGL.
+    </p>
+    <pre><code>const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(width, height);
+document.body.appendChild(renderer.domElement); // Add canvas to page</code></pre>
+
+    <!-- ────────────────────────────────────────────
+         Section 3: Creating an Object
+         ──────────────────────────────────────────── -->
+    <h2>Creating an Object: Geometry + Material = Mesh</h2>
+    <p>
+        In Three.js, a visible object (called a <strong>Mesh</strong>) is the combination of:
+    </p>
+    <ul>
+        <li><strong>Geometry</strong> — the shape (what vertices/triangles to use)</li>
+        <li><strong>Material</strong> — the appearance (color, shininess, texture)</li>
+    </ul>
+    <pre><code>// Create a 1x1x1 cube shape
+const geometry = new THREE.BoxGeometry(1, 1, 1);
+
+// Create a green material (MeshBasicMaterial ignores lighting)
+const material = new THREE.MeshBasicMaterial({ color: 0x22c55e });
+
+// Combine them into a mesh and add to the scene
+const cube = new THREE.Mesh(geometry, material);
+scene.add(cube);</code></pre>
+
+    <!-- ────────────────────────────────────────────
+         Section 4: The Animation Loop
+         ──────────────────────────────────────────── -->
+    <h2>The Animation Loop</h2>
+    <p>
+        To make the cube rotate, we need to update its rotation every frame and re-render.
+        Three.js provides <code>renderer.setAnimationLoop(callback)</code>, which calls your
+        function approximately 60 times per second (synced to the display refresh rate).
+    </p>
+    <pre><code>function animate() {
+    cube.rotation.x += 0.01;
+    cube.rotation.y += 0.01;
+    renderer.render(scene, camera);
+}
+
+// Start the loop — Three.js calls animate() every frame
+renderer.setAnimationLoop(animate);</code></pre>
+
+    <!-- ────────────────────────────────────────────
+         Section 5: Interactive Demo
+         ──────────────────────────────────────────── -->
+    <h2>Try It — Your First 3D Scene</h2>
+    <p>
+        Here it is — a rotating green cube rendered with Three.js. This is the simplest possible
+        3D scene. Use the sliders to change the rotation speed on each axis.
+    </p>
+
+    <div class="demo-area" id="demoContainer" style="position:relative; height:450px;">
+        <!-- Three.js canvas is injected here -->
+    </div>
+
+    <div class="controls">
+        <div class="control-group">
+            <label>X Rotation Speed</label>
+            <input type="range" id="rotX" min="0" max="100" value="30">
+            <span class="value-display" id="rotXVal">0.010</span>
+        </div>
+        <div class="control-group">
+            <label>Y Rotation Speed</label>
+            <input type="range" id="rotY" min="0" max="100" value="30">
+            <span class="value-display" id="rotYVal">0.010</span>
+        </div>
+        <div class="control-group">
+            <label>Cube Color</label>
+            <input type="color" id="cubeColor" value="#22c55e">
+        </div>
+        <div class="control-group" style="justify-content: flex-end;">
+            <button id="resetBtn">Reset</button>
+        </div>
+    </div>
+
+    <!-- ────────────────────────────────────────────
+         Section 6: Complete Code Listing
+         ──────────────────────────────────────────── -->
+    <h2>The Complete Code</h2>
+    <p>
+        Here's everything you need — copy this into an HTML file and open it in a browser to
+        see a spinning green cube. This is your Three.js starter template.
+    </p>
+
+    <pre><code>&lt;!DOCTYPE html&gt;
+&lt;html&gt;
+&lt;head&gt;
+  &lt;meta charset="UTF-8"&gt;
+  &lt;title&gt;Three.js Hello World&lt;/title&gt;
+  &lt;style&gt;
+    body { margin: 0; overflow: hidden; }
+  &lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;script type="importmap"&gt;
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.174.0/examples/jsm/"}}
+&lt;/script&gt;
+&lt;script type="module"&gt;
+  import * as THREE from 'three';
+
+  // 1. Scene — the container for everything
+  const scene = new THREE.Scene();
+
+  // 2. Camera — our viewpoint into the scene
+  const camera = new THREE.PerspectiveCamera(
+    75,                           // Field of view (degrees)
+    window.innerWidth / window.innerHeight, // Aspect ratio
+    0.1,                          // Near clipping plane
+    1000                          // Far clipping plane
+  );
+  camera.position.z = 3;
+
+  // 3. Renderer — draws the scene using WebGL
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  document.body.appendChild(renderer.domElement);
+
+  // 4. Create a cube (Geometry + Material = Mesh)
+  const geometry = new THREE.BoxGeometry(1, 1, 1);
+  const material = new THREE.MeshBasicMaterial({ color: 0x22c55e });
+  const cube = new THREE.Mesh(geometry, material);
+  scene.add(cube);
+
+  // 5. Animation loop — runs every frame
+  function animate() {
+    cube.rotation.x += 0.01;
+    cube.rotation.y += 0.01;
+    renderer.render(scene, camera);
+  }
+  renderer.setAnimationLoop(animate);
+&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+
+    <!-- ────────────────────────────────────────────
+         Key Idea & Notes
+         ──────────────────────────────────────────── -->
+    <div class="key-idea">
+        <strong>Key Idea</strong>
+        Three.js abstracts away the GPU pipeline. You describe <em>what</em> to render — a cube
+        with green material — and Three.js figures out <em>how</em>: calculating vertices,
+        compiling shaders, rasterizing triangles. Everything from Lesson 4.1 happens automatically.
+    </div>
+
+    <div class="note">
+        <strong>Note</strong>
+        <code>MeshBasicMaterial</code> doesn't respond to light — it's always the same flat color.
+        That's fine for a hello-world demo, but in Lesson 4.4 we'll switch to
+        <code>MeshStandardMaterial</code> which responds to lighting for realistic results.
+    </div>
+
+    <h2>Exercises</h2>
+    <ol>
+        <li>Change the cube color using the color picker. What happens with black (<code>#000000</code>)?</li>
+        <li>Set one rotation speed to max and the other to zero. Can you make the cube spin on just one axis?</li>
+        <li>Try changing <code>BoxGeometry(1, 1, 1)</code> to <code>BoxGeometry(2, 0.5, 1)</code> in your own copy — what shape do you get?</li>
+    </ol>
+
+    <div class="nav-footer">
+        <a href="./01-how-3d-graphics-work.html">&larr; Prev: How 3D Graphics Work</a>
+        <a href="./03-camera-and-projection.html">Next: Camera &amp; Projection &rarr;</a>
+    </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     Three.js Scene Script
+     ════════════════════════════════════════════════ -->
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.174.0/examples/jsm/"}}
+</script>
+<script type="module">
+    import * as THREE from 'three';
+
+    // --- Setup: Scene, Camera, Renderer ---
+    const container = document.getElementById('demoContainer');
+    const width = container.clientWidth;
+    const height = container.clientHeight;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xf8fafc);
+
+    const camera = new THREE.PerspectiveCamera(75, width / height, 0.1, 1000);
+    camera.position.z = 3;
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(width, height);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    container.appendChild(renderer.domElement);
+
+    // --- Create the cube ---
+    const geometry = new THREE.BoxGeometry(1, 1, 1);
+    const material = new THREE.MeshBasicMaterial({ color: 0x22c55e });
+    const cube = new THREE.Mesh(geometry, material);
+    scene.add(cube);
+
+    // Add subtle edges for visual clarity
+    const edgeGeometry = new THREE.EdgesGeometry(geometry);
+    const edgeMaterial = new THREE.LineBasicMaterial({ color: 0x15803d, linewidth: 1 });
+    const edges = new THREE.LineSegments(edgeGeometry, edgeMaterial);
+    cube.add(edges);
+
+    // --- Controls ---
+    const rotXSlider = document.getElementById('rotX');
+    const rotYSlider = document.getElementById('rotY');
+    const rotXVal = document.getElementById('rotXVal');
+    const rotYVal = document.getElementById('rotYVal');
+    const cubeColorInput = document.getElementById('cubeColor');
+    const resetBtn = document.getElementById('resetBtn');
+
+    /**
+     * Converts a slider value (0-100) to a rotation speed.
+     * Maps linearly from 0 to 0.04 radians per frame.
+     */
+    function sliderToSpeed(val) {
+        return (val / 100) * 0.04;
+    }
+
+    rotXSlider.addEventListener('input', () => {
+        rotXVal.textContent = sliderToSpeed(rotXSlider.value).toFixed(3);
+    });
+
+    rotYSlider.addEventListener('input', () => {
+        rotYVal.textContent = sliderToSpeed(rotYSlider.value).toFixed(3);
+    });
+
+    cubeColorInput.addEventListener('input', () => {
+        material.color.set(cubeColorInput.value);
+    });
+
+    resetBtn.addEventListener('click', () => {
+        cube.rotation.set(0, 0, 0);
+        rotXSlider.value = 30;
+        rotYSlider.value = 30;
+        rotXVal.textContent = '0.010';
+        rotYVal.textContent = '0.010';
+        cubeColorInput.value = '#22c55e';
+        material.color.set(0x22c55e);
+    });
+
+    // --- Animation Loop ---
+    function animate() {
+        const speedX = sliderToSpeed(rotXSlider.value);
+        const speedY = sliderToSpeed(rotYSlider.value);
+        cube.rotation.x += speedX;
+        cube.rotation.y += speedY;
+        renderer.render(scene, camera);
+    }
+
+    renderer.setAnimationLoop(animate);
+
+    // --- Handle window resize ---
+    window.addEventListener('resize', () => {
+        const w = container.clientWidth;
+        const h = container.clientHeight;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+    });
+</script>
+</body>
+</html>

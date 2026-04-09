@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>7.4 — Multiple Balls | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸
+        <a href="./01-impulse-resolution.html">Chapter 7: Collision Response</a> ▸
+        Multiple Balls
+    </div>
+
+    <h1>7.4 — Multiple Balls</h1>
+    <p class="subtitle">Scaling to N balls — managing an array and resolving all pairwise collisions per frame.</p>
+
+    <h2>From Two Balls to Many</h2>
+    <p>
+        Everything we've learned applies to each pair of balls. The challenge is organizing the code
+        to check and resolve <em>all</em> pairs every frame efficiently.
+    </p>
+
+    <h2>The Simulation Loop Structure</h2>
+    <pre><code>function simulationStep(dt) {
+    // 1. Move all balls
+    for (const ball of balls) {
+        ball.vel.y -= gravity * dt;    // Gravity
+        ball.pos.addScaledVector(ball.vel, dt);  // Integrate
+    }
+
+    // 2. Resolve wall collisions (fast, per-ball)
+    for (const ball of balls) {
+        resolveWallCollisions(ball);
+    }
+
+    // 3. Broad phase: populate spatial hash
+    hashGrid.clear();
+    for (const ball of balls) hashGrid.insert(ball);
+
+    // 4. Narrow phase + response: check candidate pairs
+    const resolved = new Set(); // Avoid double-resolving (A,B) and (B,A)
+    for (const ballA of balls) {
+        for (const ballB of hashGrid.query(ballA)) {
+            const id = ballA.id < ballB.id
+                ? `${ballA.id}-${ballB.id}`
+                : `${ballB.id}-${ballA.id}`;
+            if (resolved.has(id)) continue;
+            resolved.add(id);
+
+            const contact = sphereSphereCollision(ballA, ballB);
+            if (contact) resolveCollision(ballA, ballB, contact);
+        }
+    }
+}</code></pre>
+
+    <div class="note">
+        <strong>Multiple Collision Iterations</strong>
+        In one frame, Ball A might push Ball B into Ball C. A single pass through all pairs might
+        not resolve this. Some engines run 2–10 collision resolution passes per frame.
+        For our purposes, 1–2 passes is fine.
+    </div>
+
+    <h2>Interactive Demo — Click to Add Balls</h2>
+    <p>Click anywhere to drop a ball. Watch them collide and interact.</p>
+
+    <div class="demo-area">
+        <canvas id="canvas" width="720" height="400"></canvas>
+    </div>
+    <div class="controls" id="controls"></div>
+    <div class="readout" id="readout">
+        <span>Balls: 0</span>
+        <span>Collisions/frame: 0</span>
+        <span>FPS: --</span>
+    </div>
+
+    <h2>Exercises</h2>
+    <ol>
+        <li>Add 30 balls slowly. Notice how they pile up, interacting with each other.</li>
+        <li>Set gravity to 0. The balls drift slowly and collide elastically in zero-g.</li>
+        <li>Add a large ball (slider) among the small ones. It pushes them around like a bowling ball.</li>
+    </ol>
+
+    <div class="nav-footer">
+        <a href="./03-friction-during-contact.html">← Previous: Friction During Contact</a>
+        <a href="./05-stacking-and-resting.html">Next: Stacking & Resting →</a>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    const FLOOR = H - 30;
+
+    let gravity = 400; // px/s²
+    let restitution = 0.7;
+    let newBallRadius = 18;
+    let balls = [];
+    let nextId = 0;
+    let collisionsPerFrame = 0;
+    let fps = 0, fpsFrames = 0, fpsLast = performance.now();
+
+    // Spatial hash
+    class SH {
+        constructor(cs) { this.cs = cs; this.cells = new Map(); }
+        key(cx, cy) { return (cx << 16) ^ cy; }
+        cell(x, y) { return { cx: Math.floor(x / this.cs), cy: Math.floor(y / this.cs) }; }
+        clear() { this.cells.clear(); }
+        insert(b) {
+            const { cx, cy } = this.cell(b.x, b.y);
+            const k = this.key(cx, cy);
+            if (!this.cells.has(k)) this.cells.set(k, []);
+            this.cells.get(k).push(b);
+        }
+        query(b) {
+            const { cx, cy } = this.cell(b.x, b.y);
+            const r = [];
+            for (let dx = -1; dx <= 1; dx++)
+                for (let dy = -1; dy <= 1; dy++) {
+                    const c = this.cells.get(this.key(cx + dx, cy + dy));
+                    if (c) for (const o of c) if (o !== b) r.push(o);
+                }
+            return r;
+        }
+    }
+
+    const hashGrid = new SH(50);
+
+    function addBall(x, y, r) {
+        const hue = Math.random() * 360;
+        balls.push({
+            id: nextId++, x, y, r,
+            vx: (Math.random() - 0.5) * 80,
+            vy: (Math.random() - 0.5) * 80,
+            mass: (r / 15) ** 2, // Mass proportional to area
+            color: `hsl(${hue}, 70%, 60%)`,
+            outline: `hsl(${hue}, 70%, 40%)`
+        });
+    }
+
+    function step(dt) {
+        dt = Math.min(dt, 0.033);
+
+        for (const b of balls) {
+            b.vy += gravity * dt;
+            b.x += b.vx * dt;
+            b.y += b.vy * dt;
+
+            // Walls
+            if (b.x - b.r < 0) { b.x = b.r; b.vx = Math.abs(b.vx) * restitution; }
+            if (b.x + b.r > W) { b.x = W - b.r; b.vx = -Math.abs(b.vx) * restitution; }
+            if (b.y - b.r < 0) { b.y = b.r; b.vy = Math.abs(b.vy) * restitution; }
+            if (b.y + b.r > FLOOR) { b.y = FLOOR - b.r; b.vy = -Math.abs(b.vy) * restitution; }
+        }
+
+        // Spatial hash
+        hashGrid.cs = Math.max(...balls.map(b => b.r), 10) * 2.5;
+        hashGrid.clear();
+        for (const b of balls) hashGrid.insert(b);
+
+        // Collision
+        const resolved = new Set();
+        collisionsPerFrame = 0;
+        for (const a of balls) {
+            for (const b of hashGrid.query(a)) {
+                const pairKey = a.id < b.id ? (a.id << 16) | b.id : (b.id << 16) | a.id;
+                if (resolved.has(pairKey)) continue;
+                resolved.add(pairKey);
+
+                const dx = a.x - b.x, dy = a.y - b.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                const minDist = a.r + b.r;
+                if (dist < minDist && dist > 0.001) {
+                    collisionsPerFrame++;
+                    const nx = dx / dist, ny = dy / dist;
+                    const depth = minDist - dist;
+                    const invTotal = 1 / (a.mass + b.mass);
+                    a.x += nx * depth * b.mass * invTotal;
+                    a.y += ny * depth * b.mass * invTotal;
+                    b.x -= nx * depth * a.mass * invTotal;
+                    b.y -= ny * depth * a.mass * invTotal;
+
+                    const relVn = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
+                    if (relVn < 0) {
+                        const j = -(1 + restitution) * relVn / (1 / a.mass + 1 / b.mass);
+                        a.vx += nx * j / a.mass; a.vy += ny * j / a.mass;
+                        b.vx -= nx * j / b.mass; b.vy -= ny * j / b.mass;
+                    }
+                }
+            }
+        }
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = '#f8fafc'; ctx.fillRect(0, 0, W, H);
+
+        // Floor
+        ctx.fillStyle = '#334155'; ctx.fillRect(0, FLOOR, W, H - FLOOR);
+
+        // Grid hint
+        ctx.strokeStyle = '#f1f5f9'; ctx.lineWidth = 0.5;
+        for (let x = 0; x < W; x += 50) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, FLOOR); ctx.stroke(); }
+        for (let y = 0; y < FLOOR; y += 50) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+        // Balls
+        for (const b of balls) {
+            const speed = Math.hypot(b.vx, b.vy);
+            // Shadow
+            ctx.beginPath(); ctx.arc(b.x, b.y + 4, b.r * 0.9, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(0,0,0,0.1)'; ctx.fill();
+            // Body
+            ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+            ctx.fillStyle = b.color; ctx.fill();
+            ctx.strokeStyle = b.outline; ctx.lineWidth = 1.5; ctx.stroke();
+            // Speed highlight
+            if (speed > 50) {
+                ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 3, 0, Math.PI * 2);
+                ctx.strokeStyle = `rgba(249, 115, 22, ${Math.min(1, speed / 300)})`; ctx.lineWidth = 2; ctx.stroke();
+            }
+        }
+
+        // Click hint
+        if (balls.length === 0) {
+            ctx.fillStyle = '#94a3b8'; ctx.font = '16px system-ui'; ctx.textAlign = 'center';
+            ctx.fillText('Click anywhere to drop a ball!', W / 2, H / 2);
+        }
+
+        // Readout
+        const ro = document.getElementById('readout');
+        ro.children[0].textContent = `Balls: ${balls.length}`;
+        ro.children[1].textContent = `Collisions/frame: ${collisionsPerFrame}`;
+        ro.children[2].textContent = `FPS: ${fps}`;
+    }
+
+    // Click to add ball
+    canvas.addEventListener('click', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const x = (e.clientX - rect.left) * (W / rect.width);
+        const y = (e.clientY - rect.top) * (H / rect.height);
+        addBall(x, y, newBallRadius);
+    });
+    canvas.style.cursor = 'crosshair';
+
+    // Controls
+    const panel = document.getElementById('controls');
+    function mkSlider(label, min, max, value, step_v, onChange) {
+        const g = document.createElement('div'); g.className = 'control-group';
+        const lbl = document.createElement('label'); lbl.textContent = label;
+        const disp = document.createElement('span'); disp.className = 'value-display'; disp.textContent = value.toFixed(2);
+        const sl = document.createElement('input'); sl.type = 'range'; sl.min = min; sl.max = max; sl.step = step_v; sl.value = value;
+        sl.addEventListener('input', () => { const v = parseFloat(sl.value); disp.textContent = v.toFixed(2); onChange(v); });
+        g.append(lbl, disp, sl); panel.appendChild(g);
+    }
+    mkSlider('Gravity', 0, 800, 400, 10, v => { gravity = v; });
+    mkSlider('Restitution', 0, 1, 0.7, 0.01, v => { restitution = v; });
+    mkSlider('New Ball Radius', 8, 50, 18, 1, v => { newBallRadius = v; });
+
+    const btnRow = document.createElement('div'); btnRow.className = 'control-group';
+    const clearBtn = document.createElement('button'); clearBtn.textContent = 'Clear All'; clearBtn.className = 'secondary';
+    clearBtn.addEventListener('click', () => { balls = []; nextId = 0; });
+    const addManyBtn = document.createElement('button'); addManyBtn.textContent = 'Add 10 Balls'; addManyBtn.className = 'secondary';
+    addManyBtn.addEventListener('click', () => {
+        for (let i = 0; i < 10; i++) addBall(80 + Math.random() * (W - 160), 80 + Math.random() * 200, 10 + Math.random() * 20);
+    });
+    btnRow.append(clearBtn, addManyBtn); panel.appendChild(btnRow);
+
+    let lastTime = performance.now();
+    function loop(now) {
+        const dt = (now - lastTime) / 1000;
+        lastTime = now;
+        fpsFrames++;
+        if (now - fpsLast > 1000) { fps = fpsFrames; fpsFrames = 0; fpsLast = now; }
+        step(dt);
+        draw();
+        requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+</script>
+</body>
+</html>

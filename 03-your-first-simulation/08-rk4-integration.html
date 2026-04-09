@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3.8 — RK4 Integration | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸ <a href="./01-html-canvas-basics.html">Chapter 3: Your First Simulation</a> ▸ RK4 Integration
+    </div>
+
+    <h1>3.8 — RK4 Integration</h1>
+    <p class="subtitle">The fourth-order Runge-Kutta method — when you need extreme accuracy.</p>
+
+    <h2>Why Four Samples?</h2>
+    <p>
+        Euler integration takes <strong>one sample</strong> of the derivative (at the current
+        position) and assumes it's constant across the entire timestep. That's a rough
+        approximation. What if we took <em>multiple samples</em> at different points within
+        the step and blended them? That's exactly what Runge-Kutta methods do.
+    </p>
+    <p>
+        The <strong>fourth-order Runge-Kutta</strong> (RK4) method takes <strong>four samples</strong>
+        per step, called <code>k1</code>, <code>k2</code>, <code>k3</code>, and <code>k4</code>.
+        Each sample evaluates the derivative at a slightly different point in the time step:
+    </p>
+
+    <div class="formula">
+        k1 = f(t, y)<br>
+        k2 = f(t + dt/2, y + k1 &middot; dt/2)<br>
+        k3 = f(t + dt/2, y + k2 &middot; dt/2)<br>
+        k4 = f(t + dt, y + k3 &middot; dt)<br><br>
+        y<sub>next</sub> = y + (dt/6) &middot; (k1 + 2k2 + 2k3 + k4)
+    </div>
+
+    <p>
+        The weighted average <code>(k1 + 2*k2 + 2*k3 + k4) / 6</code> gives the middle
+        samples more weight, producing a much more accurate result than any single sample.
+    </p>
+
+    <h2>The RK4 Step in Code</h2>
+    <pre><code>/**
+ * RK4 integration step for a spring-mass system.
+ *
+ * State: [position, velocity]
+ * Derivative: [velocity, acceleration]
+ *
+ * The derivative function evaluates forces at any given state.
+ */
+function rk4Step(state, dt, deriv) {
+    // k1: derivative at the start of the step
+    const k1 = deriv(state);
+
+    // k2: derivative at the midpoint, using k1 to estimate
+    const k2 = deriv({
+        pos: state.pos + k1.dPos * dt / 2,
+        vel: state.vel + k1.dVel * dt / 2
+    });
+
+    // k3: derivative at the midpoint again, using k2's estimate
+    const k3 = deriv({
+        pos: state.pos + k2.dPos * dt / 2,
+        vel: state.vel + k2.dVel * dt / 2
+    });
+
+    // k4: derivative at the end of the step, using k3
+    const k4 = deriv({
+        pos: state.pos + k3.dPos * dt,
+        vel: state.vel + k3.dVel * dt
+    });
+
+    // Weighted average of all four derivatives
+    state.pos += (dt / 6) * (k1.dPos + 2*k2.dPos + 2*k3.dPos + k4.dPos);
+    state.vel += (dt / 6) * (k1.dVel + 2*k2.dVel + 2*k3.dVel + k4.dVel);
+}
+
+// Derivative function for a spring: F = -k*x - damping*v
+function springDeriv(state) {
+    const acceleration = -springK * state.pos - damping * state.vel;
+    return { dPos: state.vel, dVel: acceleration };
+}</code></pre>
+
+    <h2>When to Use RK4</h2>
+    <ul>
+        <li><strong>Orbital mechanics</strong>: planets orbiting a star need high accuracy over many periods</li>
+        <li><strong>Stiff springs</strong>: high spring constants cause Euler to explode; RK4 handles them</li>
+        <li><strong>When accuracy matters more than speed</strong>: scientific simulations, trajectory prediction</li>
+    </ul>
+
+    <h2>When It's Overkill</h2>
+    <ul>
+        <li><strong>Simple ball physics with small dt</strong>: semi-implicit Euler is fast and accurate enough</li>
+        <li><strong>Many interacting objects</strong>: four derivative evaluations per object per step adds up</li>
+        <li><strong>Real-time games</strong>: the extra computation rarely produces a visible difference</li>
+    </ul>
+
+    <div class="key-idea">
+        <strong>Key Idea</strong>
+        RK4 has fourth-order accuracy, meaning halving the time step reduces the error by a
+        factor of 16 (2&sup4;). Euler only reduces error by a factor of 2 when you halve the
+        step. For the same accuracy, RK4 can use much larger steps — but each step costs 4x
+        more work.
+    </div>
+
+    <h2>Try It — Three-Way Comparison on a Spring</h2>
+    <p>
+        A ball on a spring (oscillating up and down). Three methods side by side: Euler,
+        Verlet, and RK4. With a moderate time step, Euler diverges, Verlet stays close,
+        and RK4 is near-perfect. Energy graphs below reveal the truth.
+    </p>
+
+    <div class="demo-area">
+        <canvas id="rk4Canvas" width="760" height="450"></canvas>
+    </div>
+
+    <div class="controls">
+        <div class="control-group">
+            <label>Spring Stiffness (k)</label>
+            <input type="range" id="springKSlider" min="20" max="500" value="150" step="10">
+            <span class="value-display" id="springKVal">150</span>
+        </div>
+        <div class="control-group">
+            <label>Physics dt (ms)</label>
+            <input type="range" id="rk4DtSlider" min="2" max="50" value="16">
+            <span class="value-display" id="rk4DtVal">16 ms</span>
+        </div>
+        <div class="control-group">
+            <label>Damping</label>
+            <input type="range" id="dampSlider" min="0" max="50" value="5">
+            <span class="value-display" id="dampVal">0.50</span>
+        </div>
+        <div class="control-group" style="justify-content: flex-end;">
+            <button id="rk4ResetBtn">Reset All</button>
+        </div>
+    </div>
+
+    <div class="readout" id="readout">
+        <span>Euler E: --</span>
+        <span>Verlet E: --</span>
+        <span>RK4 E: --</span>
+    </div>
+
+    <h2>Comparing the Methods</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Method</th>
+                <th>Order</th>
+                <th>Evaluations/Step</th>
+                <th>Energy Behavior</th>
+                <th>Best For</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>Euler (semi-implicit)</td>
+                <td>1st</td>
+                <td>1</td>
+                <td>Drifts over time</td>
+                <td>Simple real-time sims</td>
+            </tr>
+            <tr>
+                <td>Verlet</td>
+                <td>2nd</td>
+                <td>1</td>
+                <td>Good conservation</td>
+                <td>Constraints, particles</td>
+            </tr>
+            <tr>
+                <td>RK4</td>
+                <td>4th</td>
+                <td>4</td>
+                <td>Excellent accuracy</td>
+                <td>Orbits, stiff systems</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="warning">
+        <strong>Note on this project</strong>
+        For our ball physics project, <strong>semi-implicit Euler with a fixed timestep</strong>
+        is good enough. It's fast, simple, and sufficiently accurate for bouncing balls at
+        120 Hz. We'll use that going forward. RK4 and Verlet are in your toolbox for when
+        you need them.
+    </div>
+
+    <h2>Exercises</h2>
+    <ol>
+        <li>Set dt to 50ms and spring stiffness to 300. Which method survives? Which explodes?</li>
+        <li>Set dt to 2ms. Do all three methods look identical? (At small enough dt, they converge.)</li>
+        <li>Set damping to 0 (undamped spring). Which method's energy graph stays flattest over 30 seconds?</li>
+    </ol>
+
+    <div class="nav-footer">
+        <a href="./07-verlet-integration.html">&larr; Prev: Verlet Integration</a>
+        <a href="../04-entering-3d/01-how-3d-graphics-work.html">Next: How 3D Graphics Work &rarr;</a>
+    </div>
+</div>
+
+<script>
+    // ── RK4 / Euler / Verlet Three-Way Spring Comparison ──
+    const canvas = document.getElementById('rk4Canvas');
+    const ctx = canvas.getContext('2d');
+
+    const springKSlider = document.getElementById('springKSlider');
+    const springKVal = document.getElementById('springKVal');
+    const rk4DtSlider = document.getElementById('rk4DtSlider');
+    const rk4DtVal = document.getElementById('rk4DtVal');
+    const dampSlider = document.getElementById('dampSlider');
+    const dampValEl = document.getElementById('dampVal');
+    const rk4ResetBtn = document.getElementById('rk4ResetBtn');
+    const readout = document.getElementById('readout');
+
+    // Layout: three columns
+    const colW = canvas.width / 3;
+    const simHeight = 250;
+    const graphTop = simHeight + 30;
+    const graphHeight = canvas.height - graphTop - 10;
+    const equilibriumY = simHeight / 2 + 20; // Rest position of the spring
+    const MAX_HISTORY = 250;
+
+    let springK = 150;
+    let damping = 0.5;
+    let physicsDt = 16 / 1000; // in seconds
+
+    // Initial displacement (how far the ball starts from equilibrium)
+    const INITIAL_DISP = 80;
+
+    /**
+     * Creates a spring-mass state for Euler or RK4.
+     */
+    function makeState(col) {
+        return {
+            pos: -INITIAL_DISP,  // Displacement from equilibrium (negative = above)
+            vel: 0,
+            col: col             // Which column to draw in
+        };
+    }
+
+    /**
+     * Creates a Verlet spring-mass state.
+     */
+    function makeVerletState(col) {
+        return {
+            pos: -INITIAL_DISP,
+            posPrev: -INITIAL_DISP, // Starts stationary
+            col: col
+        };
+    }
+
+    let eulerState = makeState(0);
+    let verletState = makeVerletState(1);
+    let rk4State = makeState(2);
+
+    let energyEuler = [];
+    let energyVerlet = [];
+    let energyRk4 = [];
+
+    let accumulator = 0;
+    let lastTime = performance.now();
+
+    /**
+     * Spring derivative function: a = -k*x - damping*v
+     */
+    function springDeriv(state) {
+        const accel = -springK * state.pos - damping * state.vel;
+        return { dPos: state.vel, dVel: accel };
+    }
+
+    /**
+     * Semi-Implicit Euler step for the spring.
+     */
+    function eulerStep(st, dt) {
+        const accel = -springK * st.pos - damping * st.vel;
+        st.vel += accel * dt;
+        st.pos += st.vel * dt;
+    }
+
+    /**
+     * Verlet step for the spring.
+     */
+    function verletStepFn(st, dt) {
+        // Derive velocity for damping
+        const vel = (st.pos - st.posPrev) / dt;
+        const accel = -springK * st.pos - damping * vel;
+
+        const temp = st.pos;
+        st.pos = 2 * st.pos - st.posPrev + accel * dt * dt;
+        st.posPrev = temp;
+    }
+
+    /**
+     * RK4 step for the spring.
+     * Takes four samples of the derivative and blends them.
+     */
+    function rk4Step(st, dt) {
+        // k1: derivative at current state
+        const k1 = springDeriv(st);
+
+        // k2: derivative at midpoint using k1
+        const k2 = springDeriv({
+            pos: st.pos + k1.dPos * dt / 2,
+            vel: st.vel + k1.dVel * dt / 2
+        });
+
+        // k3: derivative at midpoint using k2
+        const k3 = springDeriv({
+            pos: st.pos + k2.dPos * dt / 2,
+            vel: st.vel + k2.dVel * dt / 2
+        });
+
+        // k4: derivative at end using k3
+        const k4 = springDeriv({
+            pos: st.pos + k3.dPos * dt,
+            vel: st.vel + k3.dVel * dt
+        });
+
+        // Weighted average: (k1 + 2*k2 + 2*k3 + k4) / 6
+        st.pos += (dt / 6) * (k1.dPos + 2 * k2.dPos + 2 * k3.dPos + k4.dPos);
+        st.vel += (dt / 6) * (k1.dVel + 2 * k2.dVel + 2 * k3.dVel + k4.dVel);
+    }
+
+    /**
+     * Calculates total energy for a spring-mass: KE + PE
+     * PE_spring = 0.5 * k * x^2
+     */
+    function calcSpringEnergy(pos, vel) {
+        const KE = 0.5 * vel * vel;
+        const PE = 0.5 * springK * pos * pos;
+        return KE + PE;
+    }
+
+    /**
+     * Draws a spring coil from the top anchor to the ball position.
+     */
+    function drawSpring(x, anchorY, ballY, coils) {
+        const springLen = ballY - anchorY;
+        const coilWidth = 14;
+        const segLen = springLen / (coils * 2);
+
+        ctx.beginPath();
+        ctx.moveTo(x, anchorY);
+
+        for (let i = 0; i < coils * 2; i++) {
+            const yPos = anchorY + segLen * (i + 1);
+            const xOff = (i % 2 === 0) ? coilWidth : -coilWidth;
+            ctx.lineTo(x + xOff, yPos);
+        }
+
+        ctx.lineTo(x, ballY);
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+    }
+
+    /**
+     * Draws a ball on a spring in the given column.
+     */
+    function drawSpringBall(state, col, label, method) {
+        const cx = col * colW + colW / 2;
+        const ballY = equilibriumY + state.pos; // pos is displacement from equilibrium
+        const radius = 14;
+
+        // Anchor point at top
+        const anchorY = 15;
+
+        // Draw spring
+        drawSpring(cx, anchorY, ballY - radius, 8);
+
+        // Anchor
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(cx - 20, anchorY - 4, 40, 8);
+
+        // Equilibrium line
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.beginPath();
+        ctx.moveTo(col * colW + 10, equilibriumY);
+        ctx.lineTo(col * colW + colW - 10, equilibriumY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Ball
+        ctx.beginPath();
+        ctx.arc(cx, ballY, radius, 0, Math.PI * 2);
+        ctx.fillStyle = '#3b82f6';
+        ctx.fill();
+        ctx.strokeStyle = '#1e40af';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Highlight
+        ctx.beginPath();
+        ctx.arc(cx - 4, ballY - 4, radius * 0.3, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+        ctx.fill();
+
+        // Labels
+        ctx.fillStyle = '#1a1a2e';
+        ctx.font = 'bold 12px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText(label, cx, simHeight + 15);
+        ctx.fillStyle = '#64748b';
+        ctx.font = '10px system-ui';
+        ctx.fillText(method, cx, simHeight + 27);
+    }
+
+    /**
+     * Draws an energy graph in the bottom area.
+     */
+    function drawEnergyGraph(history, col, color) {
+        const gx = col * colW + 10;
+        const gw = colW - 20;
+        const gy = graphTop;
+        const gh = graphHeight;
+
+        // Background
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(gx, gy, gw, gh);
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(gx, gy, gw, gh);
+
+        if (history.length < 2) return;
+
+        // Auto-scale
+        const maxE = Math.max(...history) * 1.1;
+        const minE = 0;
+        const range = Math.max(maxE - minE, 1);
+
+        // Initial energy reference
+        const initE = 0.5 * springK * INITIAL_DISP * INITIAL_DISP;
+        const refNorm = (initE - minE) / range;
+        const refY = gy + gh - refNorm * gh;
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = '#94a3b8';
+        ctx.beginPath();
+        ctx.moveTo(gx, refY);
+        ctx.lineTo(gx + gw, refY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Energy line
+        ctx.beginPath();
+        for (let i = 0; i < history.length; i++) {
+            const px = gx + (i / MAX_HISTORY) * gw;
+            const norm = (history[i] - minE) / range;
+            const py = gy + gh - Math.max(0, Math.min(1, norm)) * gh;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+        }
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+    }
+
+    /**
+     * Resets all three simulations.
+     */
+    function resetAll() {
+        eulerState = makeState(0);
+        verletState = makeVerletState(1);
+        rk4State = makeState(2);
+        energyEuler = [];
+        energyVerlet = [];
+        energyRk4 = [];
+        accumulator = 0;
+        lastTime = performance.now();
+    }
+
+    /**
+     * Checks if a state has diverged (gone to NaN or very large).
+     */
+    function isDiverged(val) {
+        return !isFinite(val) || Math.abs(val) > 10000;
+    }
+
+    /**
+     * Main animation loop.
+     */
+    function animate(currentTime) {
+        let realDt = Math.min((currentTime - lastTime) / 1000, 0.25);
+        lastTime = currentTime;
+
+        springK = parseInt(springKSlider.value);
+        damping = parseInt(dampSlider.value) / 10;
+        physicsDt = parseInt(rk4DtSlider.value) / 1000;
+
+        // Fixed timestep accumulator
+        accumulator += realDt;
+        while (accumulator >= physicsDt) {
+            // Euler step (check for divergence)
+            if (!isDiverged(eulerState.pos)) {
+                eulerStep(eulerState, physicsDt);
+            }
+
+            // Verlet step (check for divergence)
+            if (!isDiverged(verletState.pos)) {
+                verletStepFn(verletState, physicsDt);
+            }
+
+            // RK4 step (check for divergence)
+            if (!isDiverged(rk4State.pos)) {
+                rk4Step(rk4State, physicsDt);
+            }
+
+            accumulator -= physicsDt;
+        }
+
+        // Track energy
+        const eEuler = isDiverged(eulerState.pos) ? NaN : calcSpringEnergy(eulerState.pos, eulerState.vel);
+        const vVel = isDiverged(verletState.pos) ? NaN : (verletState.pos - verletState.posPrev) / physicsDt;
+        const eVerlet = isDiverged(verletState.pos) ? NaN : calcSpringEnergy(verletState.pos, vVel);
+        const eRk4 = isDiverged(rk4State.pos) ? NaN : calcSpringEnergy(rk4State.pos, rk4State.vel);
+
+        if (isFinite(eEuler)) energyEuler.push(eEuler);
+        if (isFinite(eVerlet)) energyVerlet.push(eVerlet);
+        if (isFinite(eRk4)) energyRk4.push(eRk4);
+
+        if (energyEuler.length > MAX_HISTORY) energyEuler.shift();
+        if (energyVerlet.length > MAX_HISTORY) energyVerlet.shift();
+        if (energyRk4.length > MAX_HISTORY) energyRk4.shift();
+
+        // --- Clear ---
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Column dividers
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(colW, 0);
+        ctx.lineTo(colW, canvas.height);
+        ctx.moveTo(colW * 2, 0);
+        ctx.lineTo(colW * 2, canvas.height);
+        ctx.stroke();
+
+        // Draw springs and balls
+        if (!isDiverged(eulerState.pos)) {
+            drawSpringBall({ pos: eulerState.pos }, 0, 'Euler', '1st order');
+        } else {
+            ctx.fillStyle = '#e11d48';
+            ctx.font = 'bold 14px system-ui';
+            ctx.textAlign = 'center';
+            ctx.fillText('DIVERGED!', colW / 2, simHeight / 2);
+        }
+
+        if (!isDiverged(verletState.pos)) {
+            drawSpringBall({ pos: verletState.pos }, 1, 'Verlet', '2nd order');
+        } else {
+            ctx.fillStyle = '#e11d48';
+            ctx.font = 'bold 14px system-ui';
+            ctx.textAlign = 'center';
+            ctx.fillText('DIVERGED!', colW + colW / 2, simHeight / 2);
+        }
+
+        if (!isDiverged(rk4State.pos)) {
+            drawSpringBall({ pos: rk4State.pos }, 2, 'RK4', '4th order');
+        } else {
+            ctx.fillStyle = '#e11d48';
+            ctx.font = 'bold 14px system-ui';
+            ctx.textAlign = 'center';
+            ctx.fillText('DIVERGED!', colW * 2 + colW / 2, simHeight / 2);
+        }
+
+        // Energy graphs
+        drawEnergyGraph(energyEuler, 0, '#f59e0b');
+        drawEnergyGraph(energyVerlet, 1, '#22c55e');
+        drawEnergyGraph(energyRk4, 2, '#3b82f6');
+
+        // Readout
+        const spans = readout.querySelectorAll('span');
+        spans[0].textContent = `Euler E: ${isFinite(eEuler) ? Math.round(eEuler) : 'DIV'}`;
+        spans[1].textContent = `Verlet E: ${isFinite(eVerlet) ? Math.round(eVerlet) : 'DIV'}`;
+        spans[2].textContent = `RK4 E: ${isFinite(eRk4) ? Math.round(eRk4) : 'DIV'}`;
+
+        requestAnimationFrame(animate);
+    }
+
+    // --- Controls ---
+    springKSlider.addEventListener('input', () => {
+        springKVal.textContent = springKSlider.value;
+    });
+
+    rk4DtSlider.addEventListener('input', () => {
+        rk4DtVal.textContent = rk4DtSlider.value + ' ms';
+    });
+
+    dampSlider.addEventListener('input', () => {
+        dampValEl.textContent = (parseInt(dampSlider.value) / 10).toFixed(2);
+    });
+
+    rk4ResetBtn.addEventListener('click', resetAll);
+
+    // Touch support: native for buttons and sliders
+    canvas.style.cursor = 'default';
+
+    // Start
+    requestAnimationFrame(animate);
+</script>
+</body>
+</html>

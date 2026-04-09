@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>8.4 — Performance | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸
+        <a href="./01-angular-velocity.html">Chapter 8: Advanced Topics</a> ▸
+        Performance
+    </div>
+
+    <h1>8.4 — Performance</h1>
+    <p class="subtitle">100 balls, 60 fps. The three bottlenecks: O(N²) collisions, per-draw-call overhead, and garbage collection.</p>
+
+    <h2>Where Does Time Go?</h2>
+    <p>
+        A physics simulation has three main cost centers:
+    </p>
+    <ul>
+        <li><strong>Physics computation</strong> — integration, collision detection, response. Scales with N (or N² without spatial hashing).</li>
+        <li><strong>Rendering</strong> — in Three.js, each <code>Mesh</code> is a separate draw call. 100 balls = 100 draw calls. GPUs hate this.</li>
+        <li><strong>Memory allocation</strong> — creating objects in the game loop triggers garbage collection, which can cause frame hitches (lag spikes).</li>
+    </ul>
+
+    <h2>Fix 1: Spatial Hashing (Physics)</h2>
+    <p>
+        We covered this in Chapter 6. Instead of checking every pair (O(N²) = 10,000 checks for 100 balls),
+        a spatial hash reduces average checks to O(N × k) where k is the number of neighbors in nearby cells.
+        For sparse simulations, k ≈ 3–10, making it nearly linear.
+    </p>
+
+    <h2>Fix 2: InstancedMesh (Rendering)</h2>
+    <p>
+        <code>THREE.InstancedMesh</code> lets you render thousands of identical objects in a
+        <strong>single draw call</strong>. You upload a transformation matrix per instance to the GPU,
+        and it renders all of them at once. The geometry and material are shared.
+    </p>
+    <pre><code>// Create one InstancedMesh for all balls
+const geometry = new THREE.SphereGeometry(1, 16, 12);  // Low poly for performance
+const material = new THREE.MeshStandardMaterial({ color: 0x3b82f6 });
+
+const MAX_BALLS = 500;
+const instancedMesh = new THREE.InstancedMesh(geometry, material, MAX_BALLS);
+instancedMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); // Hint: updated every frame
+scene.add(instancedMesh);
+
+// Each frame, update matrices from physics state
+const matrix = new THREE.Matrix4();  // Reuse — no allocation!
+for (let i = 0; i < balls.length; i++) {
+    matrix.setPosition(balls[i].pos.x, balls[i].pos.y, balls[i].pos.z);
+    matrix.scale(new THREE.Vector3(balls[i].radius, balls[i].radius, balls[i].radius));
+    instancedMesh.setMatrixAt(i, matrix);
+}
+instancedMesh.instanceMatrix.needsUpdate = true;
+instancedMesh.count = balls.length; // Only render active instances</code></pre>
+
+    <div class="note">
+        <strong>Segment count matters!</strong>
+        <code>SphereGeometry(1, 32, 32)</code> has ~2000 triangles per ball.
+        <code>SphereGeometry(1, 12, 8)</code> has ~96 triangles.
+        At 200 balls, that's 400,000 vs 19,200 triangles. Use the lowest segment count
+        that looks acceptable at the target screen size.
+    </div>
+
+    <h2>Fix 3: Object Pooling (Memory)</h2>
+    <p>
+        Never allocate inside the simulation loop. Use a <strong>pool</strong> — a pre-allocated
+        array of objects that are "activated" and "deactivated" rather than created and destroyed.
+    </p>
+    <pre><code>// Pool pattern: pre-allocate all balls at startup
+class BallPool {
+    constructor(maxCount) {
+        this.pool = Array.from({ length: maxCount }, () => ({
+            active: false,
+            x: 0, y: 0, z: 0,
+            vx: 0, vy: 0, vz: 0,
+            radius: 0.5, mass: 1
+        }));
+        this.activeCount = 0;
+    }
+
+    spawn(x, y, z, vx, vy, vz, radius) {
+        // Find inactive slot — no allocation!
+        for (const ball of this.pool) {
+            if (!ball.active) {
+                ball.active = true;
+                ball.x = x; ball.y = y; ball.z = z;
+                ball.vx = vx; ball.vy = vy; ball.vz = vz;
+                ball.radius = radius;
+                this.activeCount++;
+                return ball;
+            }
+        }
+        return null; // Pool exhausted
+    }
+
+    despawn(ball) { ball.active = false; this.activeCount--; }
+}</code></pre>
+
+    <h2>Fix 4: Fixed Substeps (Physics stability at scale)</h2>
+    <p>
+        With many balls, collisions can cascade — Ball A hits Ball B which hits Ball C. A single
+        collision pass per frame misses these cascades. Running 2–4 substeps per frame (each with
+        a smaller dt) improves stability without changing the visual framerate.
+    </p>
+
+    <h2>Interactive Stress Test</h2>
+    <p>
+        A 2D canvas version (so you can observe performance on any machine). Toggle spatial
+        hashing and measure: checks per frame, simulation time, draw time.
+    </p>
+
+    <div class="demo-area">
+        <canvas id="canvas" width="720" height="400"></canvas>
+    </div>
+    <div class="controls" id="controls"></div>
+    <div class="readout" id="readout">
+        <span>Balls: 0</span>
+        <span>Pairs checked: 0</span>
+        <span>Collisions: 0</span>
+        <span>Physics: 0.0 ms</span>
+        <span>Draw: 0.0 ms</span>
+        <span>FPS: --</span>
+    </div>
+
+    <h2>Exercises</h2>
+    <ol>
+        <li>Start with 50 balls and spatial hash ON. Note fps and pairs checked.</li>
+        <li>Disable spatial hash. Notice pairs checked jumps to N(N-1)/2. Does fps drop?</li>
+        <li>Increase to 150 balls with hash OFF — most machines will slow noticeably. Turn hash back ON.</li>
+        <li>Observe "Physics ms" vs "Draw ms" readouts to see which is the bottleneck on your machine.</li>
+        <li>Lower ball size. More balls pack into each grid cell, reducing hash effectiveness.</li>
+    </ol>
+
+    <div class="key-idea">
+        <strong>The Golden Rule of Performance Optimization</strong>
+        Measure before you optimize. The three profiling questions are:
+        1) What is the actual frame time? (not assumed)
+        2) What fraction of that time is physics vs rendering vs GC?
+        3) What is the asymptotic complexity of each bottleneck?
+        Only optimize the dominant cost — spending time on a 2% bottleneck is wasted.
+    </div>
+
+    <div class="nav-footer">
+        <a href="./03-constraints.html">← Previous: Constraints</a>
+        <a href="./05-multi-ball-capstone.html">Next: Multi-Ball Capstone →</a>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    const FLOOR = H - 20;
+
+    // ── State ──────────────────────────────────────────────────────────────
+    let balls = [];
+    let nextId = 0;
+    let targetBallCount = 80;
+    let ballRadius = 8;
+    let gravity = 600;
+    let restitution = 0.7;
+    let useSpatialHash = true;
+    let paused = false;
+
+    // ── Performance tracking ───────────────────────────────────────────────
+    let pairsChecked = 0;
+    let collisionCount = 0;
+    let physicsMs = 0, drawMs = 0;
+    let fps = 0, fpsFrames = 0, fpsLast = performance.now();
+
+    // ── Spatial Hash (from Chapter 6) ──────────────────────────────────────
+    class SpatialHash {
+        constructor(cellSize) {
+            this.cs = cellSize;
+            this.cells = new Map();
+        }
+        _key(cx, cy) { return (cx * 73856093) ^ (cy * 19349663); }
+        clear() { this.cells.clear(); }
+        insert(b) {
+            const cx = Math.floor(b.x / this.cs);
+            const cy = Math.floor(b.y / this.cs);
+            const k = this._key(cx, cy);
+            if (!this.cells.has(k)) this.cells.set(k, []);
+            this.cells.get(k).push(b);
+        }
+        queryNeighbors(b) {
+            const cx = Math.floor(b.x / this.cs);
+            const cy = Math.floor(b.y / this.cs);
+            const result = [];
+            for (let dx = -1; dx <= 1; dx++) {
+                for (let dy = -1; dy <= 1; dy++) {
+                    const k = this._key(cx + dx, cy + dy);
+                    const cell = this.cells.get(k);
+                    if (cell) for (const o of cell) if (o !== b) result.push(o);
+                }
+            }
+            return result;
+        }
+    }
+
+    let hash = new SpatialHash(ballRadius * 2.5);
+
+    // ── Ball management ────────────────────────────────────────────────────
+    function spawnBall() {
+        const r = ballRadius;
+        const x = r + Math.random() * (W - 2 * r);
+        const y = r + Math.random() * (H * 0.4);
+        balls.push({
+            id: nextId++,
+            x, y,
+            vx: (Math.random() - 0.5) * 200,
+            vy: (Math.random() - 0.5) * 100,
+            r,
+            mass: r * r / 64, // Mass proportional to area
+            color: `hsl(${Math.random() * 360}, 65%, 60%)`
+        });
+    }
+
+    function syncBallCount() {
+        while (balls.length < targetBallCount) spawnBall();
+        while (balls.length > targetBallCount) balls.pop();
+    }
+
+    // ── Physics step ───────────────────────────────────────────────────────
+    function step(dt) {
+        dt = Math.min(dt, 0.025);
+
+        // Run 2 substeps for better stability at high ball counts
+        const subDt = dt / 2;
+        for (let sub = 0; sub < 2; sub++) {
+            // Integrate
+            for (const b of balls) {
+                b.vy += gravity * subDt;
+                b.x += b.vx * subDt;
+                b.y += b.vy * subDt;
+
+                // Walls
+                if (b.x - b.r < 0)    { b.x = b.r;     b.vx =  Math.abs(b.vx) * restitution; }
+                if (b.x + b.r > W)    { b.x = W - b.r; b.vx = -Math.abs(b.vx) * restitution; }
+                if (b.y - b.r < 0)    { b.y = b.r;     b.vy =  Math.abs(b.vy) * restitution; }
+                if (b.y + b.r > FLOOR){ b.y = FLOOR - b.r; b.vy = -Math.abs(b.vy) * restitution; b.vx *= 0.97; }
+            }
+
+            // Collision detection + response
+            pairsChecked = 0;
+            collisionCount = 0;
+
+            if (useSpatialHash) {
+                // O(N) broad phase via spatial hash
+                hash.cs = Math.max(...balls.map(b => b.r), 4) * 2.5;
+                hash.clear();
+                for (const b of balls) hash.insert(b);
+
+                const resolved = new Set();
+                for (const a of balls) {
+                    const neighbors = hash.queryNeighbors(a);
+                    for (const b of neighbors) {
+                        const pairKey = a.id < b.id ? (a.id << 16) | b.id : (b.id << 16) | a.id;
+                        if (resolved.has(pairKey)) continue;
+                        resolved.add(pairKey);
+                        pairsChecked++;
+                        resolveCollision(a, b);
+                    }
+                }
+            } else {
+                // Brute force O(N²)
+                for (let i = 0; i < balls.length; i++) {
+                    for (let j = i + 1; j < balls.length; j++) {
+                        pairsChecked++;
+                        resolveCollision(balls[i], balls[j]);
+                    }
+                }
+            }
+        }
+    }
+
+    function resolveCollision(a, b) {
+        const dx = a.x - b.x, dy = a.y - b.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        const minDist = a.r + b.r;
+        if (dist >= minDist || dist < 0.001) return;
+        collisionCount++;
+
+        const nx = dx / dist, ny = dy / dist;
+        const depth = minDist - dist;
+        const invTotal = 1 / (a.mass + b.mass);
+
+        // Position correction
+        a.x += nx * depth * b.mass * invTotal;
+        a.y += ny * depth * b.mass * invTotal;
+        b.x -= nx * depth * a.mass * invTotal;
+        b.y -= ny * depth * a.mass * invTotal;
+
+        // Impulse
+        const relVn = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
+        if (relVn < 0) {
+            const j = -(1 + restitution) * relVn / (1 / a.mass + 1 / b.mass);
+            a.vx += nx * j / a.mass; a.vy += ny * j / a.mass;
+            b.vx -= nx * j / b.mass; b.vy -= ny * j / b.mass;
+        }
+    }
+
+    // ── Rendering ──────────────────────────────────────────────────────────
+    function draw() {
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(0, 0, W, H);
+
+        // Floor
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(0, FLOOR, W, H - FLOOR);
+
+        // Spatial hash grid overlay
+        if (useSpatialHash && balls.length > 0) {
+            const cs = hash.cs;
+            ctx.strokeStyle = 'rgba(59, 130, 246, 0.12)';
+            ctx.lineWidth = 1;
+            for (let x = 0; x < W; x += cs) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, FLOOR); ctx.stroke();
+            }
+            for (let y = 0; y < FLOOR; y += cs) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+            }
+            // Highlight occupied cells
+            hash.cells.forEach((cellBalls) => {
+                if (cellBalls.length === 0) return;
+                // Find cell position from first ball
+                const b = cellBalls[0];
+                const cx = Math.floor(b.x / cs) * cs;
+                const cy = Math.floor(b.y / cs) * cs;
+                ctx.fillStyle = `rgba(59, 130, 246, ${Math.min(0.25, cellBalls.length * 0.08)})`;
+                ctx.fillRect(cx, cy, cs, cs);
+            });
+        }
+
+        // Balls
+        for (const b of balls) {
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+            ctx.fillStyle = b.color;
+            ctx.fill();
+        }
+
+        // Hash mode label
+        ctx.fillStyle = useSpatialHash ? '#22c55e' : '#ef4444';
+        ctx.font = 'bold 13px system-ui';
+        ctx.textAlign = 'right';
+        ctx.fillText(`Hash: ${useSpatialHash ? 'ON' : 'OFF'}`, W - 10, 24);
+
+        // Brute-force theoretical comparison
+        const n = balls.length;
+        const bruteForce = n * (n - 1) / 2;
+        ctx.fillStyle = '#64748b';
+        ctx.font = '11px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(`Brute force would check: ${bruteForce.toLocaleString()} pairs`, 8, H - 8 + (useSpatialHash ? 0 : -16));
+        if (useSpatialHash && bruteForce > 0) {
+            const saved = Math.round((1 - pairsChecked / bruteForce) * 100);
+            ctx.fillStyle = '#22c55e';
+            ctx.fillText(`Hash saves: ${saved}% of pair checks`, 8, H - 8);
+        }
+
+        // Readout update
+        const ro = document.getElementById('readout');
+        ro.children[0].textContent = `Balls: ${balls.length}`;
+        ro.children[1].textContent = `Pairs checked: ${pairsChecked.toLocaleString()}`;
+        ro.children[2].textContent = `Collisions: ${collisionCount}`;
+        ro.children[3].textContent = `Physics: ${physicsMs.toFixed(1)} ms`;
+        ro.children[4].textContent = `Draw: ${drawMs.toFixed(1)} ms`;
+        ro.children[5].textContent = `FPS: ${fps}`;
+    }
+
+    // ── Controls ───────────────────────────────────────────────────────────
+    const panel = document.getElementById('controls');
+
+    function mkSlider(label, min, max, value, step_v, decimals, onChange) {
+        const g = document.createElement('div'); g.className = 'control-group';
+        const lbl = document.createElement('label'); lbl.textContent = label;
+        const disp = document.createElement('span'); disp.className = 'value-display'; disp.textContent = value.toFixed(decimals);
+        const sl = document.createElement('input'); sl.type = 'range'; sl.min = min; sl.max = max; sl.step = step_v; sl.value = value;
+        sl.addEventListener('input', () => {
+            const v = parseFloat(sl.value);
+            disp.textContent = v.toFixed(decimals);
+            onChange(v);
+        });
+        g.append(lbl, disp, sl); panel.appendChild(g);
+    }
+
+    mkSlider('Ball Count', 10, 250, 80, 5, 0, v => { targetBallCount = Math.round(v); syncBallCount(); });
+    mkSlider('Ball Radius', 4, 20, 8, 1, 0, v => { ballRadius = v; balls.forEach(b => b.r = v); });
+    mkSlider('Gravity', 0, 1200, 600, 50, 0, v => { gravity = v; });
+    mkSlider('Restitution', 0, 1, 0.7, 0.05, 2, v => { restitution = v; });
+
+    const btnRow = document.createElement('div'); btnRow.className = 'control-group';
+
+    const hashBtn = document.createElement('button');
+    hashBtn.textContent = 'Hash: ON';
+    hashBtn.addEventListener('click', () => {
+        useSpatialHash = !useSpatialHash;
+        hashBtn.textContent = `Hash: ${useSpatialHash ? 'ON' : 'OFF'}`;
+        hashBtn.className = useSpatialHash ? '' : 'secondary';
+    });
+
+    const clearBtn = document.createElement('button');
+    clearBtn.textContent = 'Respawn'; clearBtn.className = 'secondary';
+    clearBtn.addEventListener('click', () => { balls = []; nextId = 0; syncBallCount(); });
+
+    const pauseBtn = document.createElement('button');
+    pauseBtn.textContent = 'Pause'; pauseBtn.className = 'secondary';
+    pauseBtn.addEventListener('click', () => { paused = !paused; pauseBtn.textContent = paused ? 'Resume' : 'Pause'; });
+
+    btnRow.append(hashBtn, clearBtn, pauseBtn);
+    panel.appendChild(btnRow);
+
+    // ── Main loop ──────────────────────────────────────────────────────────
+    syncBallCount();
+
+    let lastTime = performance.now();
+    function loop(now) {
+        const dt = (now - lastTime) / 1000;
+        lastTime = now;
+
+        fpsFrames++;
+        if (now - fpsLast > 1000) { fps = fpsFrames; fpsFrames = 0; fpsLast = now; }
+
+        if (!paused) {
+            const t0 = performance.now();
+            step(dt);
+            physicsMs = physicsMs * 0.9 + (performance.now() - t0) * 0.1; // Smoothed
+
+            const t1 = performance.now();
+            draw();
+            drawMs = drawMs * 0.9 + (performance.now() - t1) * 0.1;
+        } else {
+            draw();
+        }
+
+        requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+</script>
+</body>
+</html>

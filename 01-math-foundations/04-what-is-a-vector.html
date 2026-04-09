@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>1.4 — What is a Vector? | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸ <a href="./01-number-line.html">Chapter 1: Math Foundations</a> ▸ What is a Vector?
+    </div>
+
+    <h1>1.4 — What is a Vector?</h1>
+    <p class="subtitle">A vector is an arrow: it has direction and length. That's it.</p>
+
+    <!-- ───────────────────────────────────────────────
+         Section: Points vs Vectors
+         ─────────────────────────────────────────────── -->
+    <h2>Points vs Vectors</h2>
+    <p>
+        In the previous lessons we described <strong>positions</strong> using coordinates like
+        <code>(3, 2)</code>. That is a <strong>point</strong> — it answers the question
+        <em>"where am I?"</em>
+    </p>
+    <p>
+        A <strong>vector</strong> answers a completely different question:
+        <em>"how far, and in which direction?"</em>
+    </p>
+    <p>
+        Think of it this way: a point is a pin stuck in a map. A vector is the
+        instruction "walk 3 blocks east and 2 blocks north." The instruction doesn't
+        care <em>where</em> you start — it only describes a <strong>displacement</strong>.
+    </p>
+
+    <table>
+        <tr><th>Concept</th><th>What it describes</th><th>Example</th></tr>
+        <tr>
+            <td>Point / Coordinate</td>
+            <td>A fixed location in space</td>
+            <td>"The ball is at (3, 2)"</td>
+        </tr>
+        <tr>
+            <td>Vector</td>
+            <td>A direction and a distance (displacement)</td>
+            <td>"Move 3 right and 2 up"</td>
+        </tr>
+    </table>
+
+    <div class="key-idea">
+        <strong>Key Idea</strong>
+        A point says <em>where</em>. A vector says <em>how far and which way</em>.
+        Both use the same <code>{x, y}</code> notation, but they mean different things.
+    </div>
+
+    <!-- ───────────────────────────────────────────────
+         Section: Magnitude and Direction
+         ─────────────────────────────────────────────── -->
+    <h2>Magnitude (Length)</h2>
+    <p>
+        Every vector has a <strong>magnitude</strong> — the length of the arrow. If a
+        vector is <code>{x, y}</code>, its magnitude is given by the Pythagorean theorem:
+    </p>
+    <div class="formula">
+        magnitude = &radic;(x&sup2; + y&sup2;)
+    </div>
+    <p>
+        For example, the vector <code>{3, 4}</code> has magnitude
+        <code>&radic;(9 + 16) = &radic;25 = 5</code>. This tells you
+        "the arrow is 5 units long."
+    </p>
+
+    <h2>Direction</h2>
+    <p>
+        Direction is simply <em>where the arrow points</em>. Two vectors can have the
+        same magnitude but point in completely different directions — imagine two
+        5-unit arrows, one pointing north and one pointing east. Same length,
+        different direction.
+    </p>
+    <p>
+        Together, magnitude and direction fully define a vector. Change either one
+        and you have a different vector.
+    </p>
+
+    <!-- ───────────────────────────────────────────────
+         Section: Position vs Displacement Vectors
+         ─────────────────────────────────────────────── -->
+    <h2>Position Vectors vs Displacement Vectors</h2>
+    <p>
+        There are two common kinds of vectors you'll encounter:
+    </p>
+
+    <h3>Position vector</h3>
+    <p>
+        An arrow from the <strong>origin (0, 0)</strong> to a specific point. If a ball
+        is at <code>(3, 2)</code>, its <strong>position vector</strong> is
+        <code>{3, 2}</code>. It's just the point reinterpreted as an arrow
+        from the origin.
+    </p>
+
+    <h3>Displacement vector</h3>
+    <p>
+        An arrow from <strong>any point A</strong> to <strong>any point B</strong>.
+        If A is at <code>(1, 1)</code> and B is at <code>(4, 3)</code>, the
+        displacement from A to B is:
+    </p>
+    <div class="formula">
+        displacement = B - A = {4 - 1, 3 - 1} = {3, 2}
+    </div>
+    <p>
+        This tells you: "to get from A to B, move 3 right and 2 up."
+    </p>
+
+    <div class="note">
+        <strong>Notice</strong>
+        The position vector of <code>(3, 2)</code> and the displacement from
+        <code>(1, 1)</code> to <code>(4, 3)</code> are the <em>same</em> vector:
+        <code>{3, 2}</code>. Vectors don't care about where they start — only about
+        the direction and distance they represent.
+    </div>
+
+    <!-- ───────────────────────────────────────────────
+         Section: Interactive Demo
+         ─────────────────────────────────────────────── -->
+    <h2>Try It — Drag the Arrow Tip</h2>
+    <p>
+        Drag the blue tip of the arrow to change the vector. Watch the magnitude
+        update in real time. The arrow always starts from the origin.
+    </p>
+
+    <div class="demo-area">
+        <canvas id="vectorCanvas" width="700" height="400"></canvas>
+    </div>
+    <div class="readout" id="readout">
+        <span>vector: {0.00, 0.00}</span>
+        <span>magnitude: 0.00</span>
+        <span>angle: 0.0&deg;</span>
+    </div>
+
+    <!-- ───────────────────────────────────────────────
+         Section: Code Example
+         ─────────────────────────────────────────────── -->
+    <h2>The Code</h2>
+    <p>
+        In JavaScript, the simplest way to represent a 2D vector is as a plain object
+        with <code>x</code> and <code>y</code> properties:
+    </p>
+    <pre><code>// A vector represented as {x, y}
+const velocity = { x: 3, y: 4 };
+
+// Magnitude (length) of the vector
+function magnitude(v) {
+    return Math.sqrt(v.x * v.x + v.y * v.y);
+}
+
+console.log(magnitude(velocity));  // 5
+
+// Angle in degrees (measured from the positive x-axis)
+function angleDeg(v) {
+    return Math.atan2(v.y, v.x) * (180 / Math.PI);
+}
+
+console.log(angleDeg(velocity));   // 53.13...
+
+// Displacement from point A to point B
+function displacement(a, b) {
+    return { x: b.x - a.x, y: b.y - a.y };
+}
+
+const a = { x: 1, y: 1 };
+const b = { x: 4, y: 3 };
+console.log(displacement(a, b));   // { x: 3, y: 2 }</code></pre>
+
+    <h3>Breaking It Down</h3>
+    <ol>
+        <li>
+            <strong>Representation</strong>: A vector is just <code>{ x, y }</code> — two
+            numbers bundled together. In 3D we'll add a <code>z</code> component.
+        </li>
+        <li>
+            <strong>Magnitude</strong>: The Pythagorean theorem gives us the arrow's length.
+            <code>Math.sqrt</code> computes the square root.
+        </li>
+        <li>
+            <strong>Angle</strong>: <code>Math.atan2(y, x)</code> returns the angle in
+            radians. Multiply by <code>180 / Math.PI</code> to convert to degrees.
+        </li>
+        <li>
+            <strong>Displacement</strong>: Subtract component-wise to find "how to get
+            from A to B."
+        </li>
+    </ol>
+
+    <div class="key-idea">
+        <strong>Key Idea</strong>
+        A vector has two essential properties: <strong>magnitude</strong> (how long) and
+        <strong>direction</strong> (which way). In code, we store it as
+        <code>{x, y}</code> and compute the rest from those components.
+    </div>
+
+    <!-- ───────────────────────────────────────────────
+         Section: Why This Matters
+         ─────────────────────────────────────────────── -->
+    <h2>Why This Matters for Physics</h2>
+    <p>
+        In our 3D ball simulation, almost everything is a vector:
+    </p>
+    <ul>
+        <li><strong>Position</strong> — where the ball is (a position vector)</li>
+        <li><strong>Velocity</strong> — how fast and which direction it's moving</li>
+        <li><strong>Acceleration</strong> — how the velocity is changing (gravity pulls down)</li>
+        <li><strong>Forces</strong> — pushes and pulls applied to objects</li>
+    </ul>
+    <p>
+        Understanding vectors is the single most important math prerequisite for
+        physics simulation. Everything from here builds on it.
+    </p>
+
+    <!-- ───────────────────────────────────────────────
+         Section: Exercises
+         ─────────────────────────────────────────────── -->
+    <h2>Exercises</h2>
+    <ol>
+        <li>Drag the arrow to <code>{3, 4}</code>. Confirm the magnitude reads 5.</li>
+        <li>Drag the arrow so the magnitude is exactly 1. Notice it stays on a circle of radius 1 — this is a <strong>unit vector</strong> (we'll use these a lot).</li>
+        <li>What is the magnitude of the vector <code>{-5, 0}</code>? (Answer: 5 — magnitude is always positive.)</li>
+        <li>Point A is at <code>(2, 3)</code> and point B is at <code>(6, 1)</code>. What is the displacement vector from A to B? (Answer: <code>{4, -2}</code>)</li>
+        <li>What is the magnitude of that displacement? (Answer: <code>&radic;(16 + 4) = &radic;20 &approx; 4.47</code>)</li>
+    </ol>
+
+    <div class="nav-footer">
+        <a href="./03-3d-coordinates.html">&larr; Previous: 3D Coordinates</a>
+        <a href="./05-vector-operations.html">Next: Vector Operations &rarr;</a>
+    </div>
+</div>
+
+<script>
+    // ── Interactive Vector Demo ──
+    // A 2D canvas showing an arrow from the origin to a draggable tip.
+    // Displays magnitude and angle in real time.
+
+    const canvas = document.getElementById('vectorCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // Coordinate system settings
+    const scale = 40;                       // pixels per unit
+    const originX = canvas.width / 2;       // canvas center = origin
+    const originY = canvas.height / 2;
+
+    // Current vector components (start at a nice default)
+    let vx = 3;
+    let vy = 2;
+
+    // ── Coordinate Conversions ──
+
+    /** Convert math (x, y) to screen (px, py). Y-axis is flipped. */
+    function mathToScreen(mx, my) {
+        return {
+            px: originX + mx * scale,
+            py: originY - my * scale
+        };
+    }
+
+    /** Convert screen (px, py) to math (x, y). */
+    function screenToMath(px, py) {
+        return {
+            x: (px - originX) / scale,
+            y: -(py - originY) / scale
+        };
+    }
+
+    // ── Drawing ──
+
+    /** Draw an arrowhead at the tip of a line from (fx, fy) to (tx, ty). */
+    function drawArrowhead(fx, fy, tx, ty, size, color) {
+        const angle = Math.atan2(ty - fy, tx - fx);
+        ctx.save();
+        ctx.translate(tx, ty);
+        ctx.rotate(angle);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(-size, -size * 0.45);
+        ctx.lineTo(-size, size * 0.45);
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.restore();
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // --- Grid lines ---
+        ctx.strokeStyle = '#f1f5f9';
+        ctx.lineWidth = 1;
+        const maxUnitsX = Math.ceil(canvas.width / (2 * scale));
+        const maxUnitsY = Math.ceil(canvas.height / (2 * scale));
+        for (let i = -maxUnitsX; i <= maxUnitsX; i++) {
+            const x = originX + i * scale;
+            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+        }
+        for (let i = -maxUnitsY; i <= maxUnitsY; i++) {
+            const y = originY + i * scale;
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+        }
+
+        // --- Axes ---
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.5;
+        // X-axis
+        ctx.beginPath(); ctx.moveTo(0, originY); ctx.lineTo(canvas.width, originY); ctx.stroke();
+        // Y-axis
+        ctx.beginPath(); ctx.moveTo(originX, 0); ctx.lineTo(originX, canvas.height); ctx.stroke();
+
+        // Axis tick labels
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '11px system-ui';
+        ctx.textAlign = 'center';
+        for (let i = -maxUnitsX; i <= maxUnitsX; i++) {
+            if (i === 0) continue;
+            ctx.fillText(i.toString(), originX + i * scale, originY + 16);
+        }
+        ctx.textAlign = 'right';
+        for (let i = -maxUnitsY; i <= maxUnitsY; i++) {
+            if (i === 0) continue;
+            ctx.fillText((-i).toString(), originX - 6, originY + i * scale + 4);
+        }
+
+        // Origin label
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '11px system-ui';
+        ctx.textAlign = 'right';
+        ctx.fillText('0', originX - 6, originY + 16);
+
+        // --- Component dashed lines (projections onto axes) ---
+        const tip = mathToScreen(vx, vy);
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = 'rgba(59, 130, 246, 0.3)';
+        ctx.lineWidth = 1;
+        // Horizontal projection (y-component guide)
+        ctx.beginPath(); ctx.moveTo(tip.px, tip.py); ctx.lineTo(tip.px, originY); ctx.stroke();
+        // Vertical projection (x-component guide)
+        ctx.beginPath(); ctx.moveTo(tip.px, tip.py); ctx.lineTo(originX, tip.py); ctx.stroke();
+        ctx.setLineDash([]);
+
+        // --- Component labels along axes ---
+        ctx.fillStyle = '#3b82f6';
+        ctx.font = 'bold 12px system-ui';
+        ctx.textAlign = 'center';
+        if (Math.abs(vx) > 0.3) {
+            ctx.fillText('x = ' + vx.toFixed(1), originX + (vx * scale) / 2, originY + 30);
+        }
+        ctx.textAlign = 'right';
+        if (Math.abs(vy) > 0.3) {
+            ctx.fillText('y = ' + vy.toFixed(1), originX - 10, originY - (vy * scale) / 2 + 4);
+        }
+
+        // --- The vector arrow ---
+        ctx.beginPath();
+        ctx.moveTo(originX, originY);
+        ctx.lineTo(tip.px, tip.py);
+        ctx.strokeStyle = '#3b82f6';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // Arrowhead
+        drawArrowhead(originX, originY, tip.px, tip.py, 14, '#3b82f6');
+
+        // --- Draggable tip circle ---
+        // Glow
+        ctx.beginPath();
+        ctx.arc(tip.px, tip.py, 16, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(59, 130, 246, 0.12)';
+        ctx.fill();
+
+        // Solid circle
+        ctx.beginPath();
+        ctx.arc(tip.px, tip.py, 10, 0, Math.PI * 2);
+        ctx.fillStyle = '#3b82f6';
+        ctx.fill();
+        ctx.strokeStyle = '#1e40af';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Label near tip
+        ctx.fillStyle = '#1a1a2e';
+        ctx.font = '12px system-ui';
+        ctx.textAlign = 'left';
+        ctx.fillText(`(${vx.toFixed(1)}, ${vy.toFixed(1)})`, tip.px + 16, tip.py - 10);
+
+        // --- Origin dot ---
+        ctx.beginPath();
+        ctx.arc(originX, originY, 4, 0, Math.PI * 2);
+        ctx.fillStyle = '#1a1a2e';
+        ctx.fill();
+
+        // --- Update readout ---
+        const mag = Math.sqrt(vx * vx + vy * vy);
+        const angleDeg = Math.atan2(vy, vx) * (180 / Math.PI);
+        const readout = document.getElementById('readout');
+        readout.children[0].textContent = `vector: {${vx.toFixed(2)}, ${vy.toFixed(2)}}`;
+        readout.children[1].textContent = `magnitude: ${mag.toFixed(2)}`;
+        readout.children[2].textContent = `angle: ${angleDeg.toFixed(1)}\u00B0`;
+    }
+
+    // ── Interaction (mouse + touch) ──
+
+    let dragging = false;
+
+    /** Check if the cursor is near the arrow tip (within grab radius). */
+    function isNearTip(px, py) {
+        const tip = mathToScreen(vx, vy);
+        const dx = px - tip.px;
+        const dy = py - tip.py;
+        return (dx * dx + dy * dy) < 22 * 22; // 22px grab radius
+    }
+
+    /** Get canvas-local coordinates from a client-space event position. */
+    function eventToCanvas(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+            px: (clientX - rect.left) * (canvas.width / rect.width),
+            py: (clientY - rect.top) * (canvas.height / rect.height)
+        };
+    }
+
+    /** Snap a value to the nearest 0.5 increment. */
+    function snap(val) {
+        return Math.round(val * 2) / 2;
+    }
+
+    // Mouse events
+    canvas.addEventListener('mousedown', (e) => {
+        const { px, py } = eventToCanvas(e.clientX, e.clientY);
+        if (isNearTip(px, py)) {
+            dragging = true;
+            canvas.style.cursor = 'grabbing';
+        }
+    });
+
+    canvas.addEventListener('mousemove', (e) => {
+        const { px, py } = eventToCanvas(e.clientX, e.clientY);
+        if (dragging) {
+            const math = screenToMath(px, py);
+            vx = snap(math.x);
+            vy = snap(math.y);
+            draw();
+        } else {
+            // Change cursor when hovering over the tip
+            canvas.style.cursor = isNearTip(px, py) ? 'grab' : 'default';
+        }
+    });
+
+    window.addEventListener('mouseup', () => {
+        dragging = false;
+        canvas.style.cursor = 'default';
+    });
+
+    // Touch events (mobile support)
+    canvas.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        const touch = e.touches[0];
+        const { px, py } = eventToCanvas(touch.clientX, touch.clientY);
+        if (isNearTip(px, py)) {
+            dragging = true;
+        }
+    });
+
+    canvas.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        if (!dragging) return;
+        const touch = e.touches[0];
+        const { px, py } = eventToCanvas(touch.clientX, touch.clientY);
+        const math = screenToMath(px, py);
+        vx = snap(math.x);
+        vy = snap(math.y);
+        draw();
+    });
+
+    canvas.addEventListener('touchend', () => {
+        dragging = false;
+    });
+
+    // Initial draw
+    draw();
+</script>
+</body>
+</html>

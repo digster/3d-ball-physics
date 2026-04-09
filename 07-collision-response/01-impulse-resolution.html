@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>7.1 — Impulse Resolution | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸
+        <a href="./01-impulse-resolution.html">Chapter 7: Collision Response</a> ▸
+        Impulse Resolution
+    </div>
+
+    <h1>7.1 — Impulse-Based Collision Resolution</h1>
+    <p class="subtitle">An impulse is an instantaneous change in momentum — the cleanest way to handle collisions.</p>
+
+    <h2>What Is an Impulse?</h2>
+    <p>
+        In physics, <strong>impulse</strong> (J) is force applied over a very short time:
+        <code>J = F × Δt</code>. It equals the change in momentum: <code>J = Δ(mv) = m × Δv</code>.
+    </p>
+    <p>
+        Collisions happen over milliseconds — too fast to simulate step by step.
+        Instead, we apply an <strong>instantaneous impulse</strong>: jump straight to the post-collision
+        velocity in one calculation.
+    </p>
+
+    <h2>Deriving the Impulse Formula</h2>
+    <p>For two spheres A and B colliding along a contact normal n̂:</p>
+    <ol>
+        <li><strong>Relative velocity along normal</strong>: <code>v_rel_n = (vA − vB) · n̂</code></li>
+        <li>If <code>v_rel_n &gt; 0</code>, they're already separating — do nothing.</li>
+        <li><strong>Impulse magnitude</strong>: <code>j = −(1 + e) × v_rel_n / (1/mA + 1/mB)</code></li>
+        <li><strong>Apply impulse</strong>: <code>vA += (j / mA) × n̂</code>, <code>vB −= (j / mB) × n̂</code></li>
+    </ol>
+    <p>
+        Where <code>e</code> is the coefficient of restitution. The <code>(1 + e)</code> factor makes
+        the velocity change range from 0 (perfectly inelastic, e=0) to 2× (perfectly elastic, e=1).
+    </p>
+    <div class="formula">j = −(1 + e) × v_rel_n / (1/mA + 1/mB)</div>
+
+    <h2>Interactive Demo — Step Through a Collision</h2>
+    <p>Two balls approach each other. Press "Step" to advance the simulation frame by frame, or "Play" for real-time. Watch the velocity vectors.</p>
+
+    <div class="demo-area">
+        <canvas id="canvas" width="720" height="350"></canvas>
+    </div>
+    <div class="controls" id="controls"></div>
+    <div class="readout" id="readout">
+        <span>Ball A vx: 3.00</span>
+        <span>Ball B vx: -3.00</span>
+        <span>Rel vel: 6.00</span>
+        <span>Colliding: No</span>
+    </div>
+
+    <h2>The Code</h2>
+    <pre><code>/**
+ * Impulse-based collision resolution for two spheres.
+ * Handles separation, velocity exchange, and optional friction.
+ */
+function resolveSphereSphere(ballA, ballB, contact) {
+    const { normal, penetrationDepth } = contact;
+    const e = Math.min(ballA.restitution, ballB.restitution);
+
+    // 1. Separate (push apart based on mass ratio)
+    const invTotalMass = 1 / (ballA.mass + ballB.mass);
+    ballA.position.addScaledVector(normal,  penetrationDepth * ballB.mass * invTotalMass);
+    ballB.position.addScaledVector(normal, -penetrationDepth * ballA.mass * invTotalMass);
+
+    // 2. Relative velocity
+    const relVel = new THREE.Vector3().subVectors(ballA.velocity, ballB.velocity);
+    const relVelNormal = relVel.dot(normal); // Scalar: speed along collision axis
+
+    // 3. Don't resolve if already separating
+    if (relVelNormal > 0) return;
+
+    // 4. Impulse magnitude
+    const j = -(1 + e) * relVelNormal / (1/ballA.mass + 1/ballB.mass);
+
+    // 5. Apply impulse (equal and opposite, scaled by mass)
+    ballA.velocity.addScaledVector(normal,  j / ballA.mass);
+    ballB.velocity.addScaledVector(normal, -j / ballB.mass);
+}</code></pre>
+
+    <div class="key-idea">
+        <strong>Newton's Third Law in the Impulse</strong>
+        Ball A gets impulse +j/mA × n̂. Ball B gets −j/mB × n̂ (opposite direction).
+        The total change in momentum is zero — conservation of momentum is built in.
+    </div>
+
+    <h2>Exercises</h2>
+    <ol>
+        <li>Set e = 1.0 (elastic). Does Ball A stop completely when hitting an equal-mass stationary Ball B? (Yes — classic billiard ball result.)</li>
+        <li>Set Ball B mass to 10 (much heavier). Ball A bounces back; Ball B barely moves.</li>
+        <li>Use "Step" mode to trace through one collision frame by frame. Watch the velocity arrow flip.</li>
+    </ol>
+
+    <div class="nav-footer">
+        <a href="../06-collision-detection/05-spatial-hashing.html">← Previous: Spatial Hashing</a>
+        <a href="./02-elastic-vs-inelastic.html">Next: Elastic vs Inelastic →</a>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    const CY = H / 2;
+
+    let restitution = 0.8;
+    let massA = 1, massB = 1;
+    let playing = false;
+    let lastTime = null;
+
+    function resetBalls() {
+        return {
+            A: { x: 120, y: CY, vx: 180, vy: 0, r: 40, mass: massA, color: '#3b82f6' },
+            B: { x: W - 120, y: CY, vx: -180, vy: 0, r: 40, mass: massB, color: '#8b5cf6' }
+        };
+    }
+    let { A, B } = resetBalls();
+
+    function checkAndResolve() {
+        const dx = A.x - B.x;
+        const dist = Math.abs(dx);
+        const minDist = A.r + B.r;
+        if (dist < minDist && dist > 0.001) {
+            const nx = dx / dist;
+            // Separate
+            const depth = minDist - dist;
+            const invTotal = 1 / (A.mass + B.mass);
+            A.x += nx * depth * B.mass * invTotal;
+            B.x -= nx * depth * A.mass * invTotal;
+            // Relative velocity along normal
+            const relVn = (A.vx - B.vx) * nx;
+            if (relVn < 0) {
+                const j = -(1 + restitution) * relVn / (1 / A.mass + 1 / B.mass);
+                A.vx += nx * j / A.mass;
+                B.vx -= nx * j / B.mass;
+            }
+        }
+        // Wall bounce
+        if (A.x - A.r < 0) { A.x = A.r; A.vx = Math.abs(A.vx) * 0.9; }
+        if (B.x + B.r > W) { B.x = W - B.r; B.vx = -Math.abs(B.vx) * 0.9; }
+    }
+
+    function step(dt) {
+        A.x += A.vx * dt; B.x += B.vx * dt;
+        checkAndResolve();
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = '#f8fafc'; ctx.fillRect(0, 0, W, H);
+
+        // Track
+        ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(0, CY); ctx.lineTo(W, CY); ctx.stroke();
+
+        function drawBall(b, label) {
+            // Shadow
+            ctx.beginPath(); ctx.arc(b.x, b.y + b.r + 3, b.r, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(0,0,0,0.06)'; ctx.fill();
+
+            // Ball
+            const grad = ctx.createRadialGradient(b.x - b.r * 0.3, b.y - b.r * 0.3, b.r * 0.1, b.x, b.y, b.r);
+            grad.addColorStop(0, 'white');
+            grad.addColorStop(1, b.color);
+            ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+            ctx.fillStyle = grad; ctx.fill();
+            ctx.strokeStyle = b.color; ctx.lineWidth = 2; ctx.stroke();
+
+            // Label
+            ctx.fillStyle = 'white'; ctx.font = 'bold 18px system-ui'; ctx.textAlign = 'center';
+            ctx.fillText(label, b.x, b.y + 6);
+
+            // Velocity arrow
+            const arrowLen = b.vx * 0.25;
+            if (Math.abs(arrowLen) > 2) {
+                const endX = b.x + arrowLen;
+                ctx.beginPath(); ctx.moveTo(b.x, b.y - b.r - 12); ctx.lineTo(endX, b.y - b.r - 12);
+                ctx.strokeStyle = '#f97316'; ctx.lineWidth = 3; ctx.stroke();
+                // Arrowhead
+                const dir = Math.sign(arrowLen);
+                ctx.beginPath();
+                ctx.moveTo(endX, b.y - b.r - 12);
+                ctx.lineTo(endX - dir * 10, b.y - b.r - 18);
+                ctx.lineTo(endX - dir * 10, b.y - b.r - 6);
+                ctx.closePath();
+                ctx.fillStyle = '#f97316'; ctx.fill();
+            }
+            // Velocity label
+            ctx.fillStyle = '#64748b'; ctx.font = '12px monospace'; ctx.textAlign = 'center';
+            ctx.fillText(`vx = ${(b.vx / 60).toFixed(1)} m/s`, b.x, b.y + b.r + 22);
+            ctx.fillText(`mass = ${b.mass}kg`, b.x, b.y + b.r + 38);
+        }
+
+        drawBall(A, 'A');
+        drawBall(B, 'B');
+
+        // Contact visualization
+        const dx = A.x - B.x;
+        const dist = Math.abs(dx);
+        const colliding = dist < A.r + B.r;
+        if (colliding) {
+            ctx.fillStyle = 'rgba(239,68,68,0.15)';
+            ctx.beginPath(); ctx.arc((A.x + B.x) / 2, CY, Math.max(0, A.r + B.r - dist) / 2, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Update readout
+        const relVn = (A.vx - B.vx) / 60;
+        const ro = document.getElementById('readout');
+        ro.children[0].textContent = `Ball A vx: ${(A.vx / 60).toFixed(2)} m/s`;
+        ro.children[1].textContent = `Ball B vx: ${(B.vx / 60).toFixed(2)} m/s`;
+        ro.children[2].textContent = `Relative vel: ${relVn.toFixed(2)} m/s`;
+        ro.children[3].textContent = `Colliding: ${colliding ? 'YES ⚡' : 'No'}`;
+    }
+
+    // UI
+    const panel = document.getElementById('controls');
+    function mkSlider(label, min, max, value, step_v, onChange) {
+        const g = document.createElement('div'); g.className = 'control-group';
+        const lbl = document.createElement('label'); lbl.textContent = label;
+        const disp = document.createElement('span'); disp.className = 'value-display'; disp.textContent = value.toFixed(2);
+        const sl = document.createElement('input'); sl.type = 'range'; sl.min = min; sl.max = max; sl.step = step_v; sl.value = value;
+        sl.addEventListener('input', () => { const v = parseFloat(sl.value); disp.textContent = v.toFixed(2); onChange(v); });
+        g.append(lbl, disp, sl); panel.appendChild(g);
+    }
+    mkSlider('Restitution (e)', 0, 1, 0.8, 0.01, v => { restitution = v; });
+    mkSlider('Mass A (kg)', 0.5, 5, 1, 0.5, v => { massA = v; A.mass = v; });
+    mkSlider('Mass B (kg)', 0.5, 5, 1, 0.5, v => { massB = v; B.mass = v; });
+
+    const btnRow = document.createElement('div');
+    btnRow.className = 'control-group';
+    const resetBtn = document.createElement('button'); resetBtn.textContent = 'Reset';
+    resetBtn.addEventListener('click', () => { const balls = resetBalls(); A = balls.A; B = balls.B; A.mass = massA; B.mass = massB; playing = false; playBtn.textContent = 'Play'; draw(); });
+
+    const playBtn = document.createElement('button'); playBtn.textContent = 'Play'; playBtn.className = 'secondary';
+    playBtn.addEventListener('click', () => { playing = !playing; playBtn.textContent = playing ? 'Pause' : 'Play'; if (playing) lastTime = performance.now(); });
+
+    const stepBtn = document.createElement('button'); stepBtn.textContent = 'Step (1 frame)'; stepBtn.className = 'secondary';
+    stepBtn.addEventListener('click', () => { step(1 / 60); draw(); });
+
+    btnRow.append(resetBtn, playBtn, stepBtn); panel.appendChild(btnRow);
+
+    function loop(now) {
+        if (playing && lastTime) {
+            const dt = Math.min((now - lastTime) / 1000, 0.05);
+            step(dt);
+        }
+        lastTime = now;
+        draw();
+        requestAnimationFrame(loop);
+    }
+    draw();
+    requestAnimationFrame(loop);
+</script>
+</body>
+</html>

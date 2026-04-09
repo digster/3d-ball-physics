@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>7.5 — Stacking & Resting | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸
+        <a href="./01-impulse-resolution.html">Chapter 7: Collision Response</a> ▸
+        Stacking & Resting
+    </div>
+
+    <h1>7.5 — Stacking & Resting Contact</h1>
+    <p class="subtitle">When balls stop moving, we need "sleep states" to prevent simulation drift and save CPU.</p>
+
+    <h2>The Resting Contact Problem</h2>
+    <p>
+        A ball resting on the floor is in equilibrium: gravity pulls it down, the normal force pushes
+        up. In our simulation, without careful handling, the ball will "jitter" — bouncing tiny
+        amounts every frame because gravity adds downward velocity and the floor collision reverses it.
+    </p>
+    <p>
+        This is called <strong>simulation drift</strong> or <strong>jitter</strong>. With e &lt; 1,
+        each bounce reduces speed, so eventually the ball should stop. But floating point math
+        means "eventually" can take thousands of frames.
+    </p>
+
+    <h2>The Sleep State</h2>
+    <p>
+        The solution: when a ball's speed falls below a threshold for a sustained period,
+        put it to <strong>sleep</strong>. Sleeping balls skip the integration step entirely —
+        they don't move, don't waste CPU.
+    </p>
+    <pre><code>const SLEEP_VELOCITY_THRESHOLD = 2;  // pixels/second — below this, consider sleeping
+const SLEEP_TIME_THRESHOLD = 0.5;    // seconds — must be slow for this long to sleep
+
+function updateSleepState(ball, dt) {
+    const speed = Math.hypot(ball.vx, ball.vy);
+
+    if (speed < SLEEP_VELOCITY_THRESHOLD) {
+        ball.sleepTimer += dt;
+        if (ball.sleepTimer >= SLEEP_TIME_THRESHOLD) {
+            // Put to sleep!
+            ball.sleeping = true;
+            ball.vx = 0;
+            ball.vy = 0;
+        }
+    } else {
+        ball.sleepTimer = 0;
+        ball.sleeping = false; // Wake up if disturbed
+    }
+}
+
+function wakeBall(ball) {
+    ball.sleeping = false;
+    ball.sleepTimer = 0;
+}
+
+// When resolving collision, also wake the other ball:
+function resolveCollision(a, b, contact) {
+    if (a.sleeping || b.sleeping) {
+        wakeBall(a); wakeBall(b); // Impact wakes sleeping balls
+    }
+    // ... normal resolution ...
+}</code></pre>
+
+    <h2>Position Correction (Anti-Sinking)</h2>
+    <p>
+        Even with sleep states, balls can slowly sink into each other or the floor due to accumulated
+        floating point errors. <strong>Position correction</strong> pushes overlapping objects apart
+        by a small fraction of the penetration depth each frame:
+    </p>
+    <div class="formula">position_correction = max(depth − slop, 0) × percent × normal</div>
+    <p>
+        Where <code>slop</code> is a small allowed penetration (avoids jitter for tiny overlaps) and
+        <code>percent</code> is typically 0.2–0.8 (don't fully correct in one step to avoid explosion).
+    </p>
+
+    <h2>Interactive Demo</h2>
+    <p>
+        Drop balls and watch them stack up. Sleeping balls turn gray. Click a ball to wake it.
+    </p>
+
+    <div class="demo-area">
+        <canvas id="canvas" width="720" height="400"></canvas>
+    </div>
+    <div class="controls" id="controls"></div>
+    <div class="readout" id="readout">
+        <span>Balls: 0</span>
+        <span>Sleeping: 0</span>
+        <span>Active: 0</span>
+    </div>
+
+    <h2>Chapter 7 Summary</h2>
+    <p>
+        You now know the full collision pipeline:
+    </p>
+    <ol>
+        <li><strong>Detection</strong> (Chapter 6): Is there an overlap? What is the contact manifold?</li>
+        <li><strong>Impulse resolution</strong> (7.1): Instantaneous velocity change along the normal.</li>
+        <li><strong>Friction</strong> (7.3): Tangential impulse bounded by the Coulomb cone.</li>
+        <li><strong>Sleep states</strong> (7.5): Skip inactive objects to save computation.</li>
+        <li><strong>Position correction</strong> (7.5): Prevent slow sinking from floating point drift.</li>
+    </ol>
+
+    <div class="nav-footer">
+        <a href="./04-multiple-balls.html">← Previous: Multiple Balls</a>
+        <a href="../08-advanced-topics/01-angular-velocity.html">Next: Angular Velocity →</a>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    const FLOOR = H - 30;
+    const GRAVITY = 500;
+    const RESTITUTION = 0.5;
+    const SLEEP_VEL = 4;
+    const SLEEP_TIME = 0.4;
+    const SLOP = 0.5;
+    const CORRECTION_PCT = 0.4;
+
+    let balls = [];
+    let nextId = 0;
+
+    function addBall(x, y, r) {
+        const hue = 180 + Math.random() * 60;
+        balls.push({
+            id: nextId++, x, y, r,
+            vx: (Math.random() - 0.5) * 100, vy: 0,
+            mass: (r / 15) ** 2,
+            sleeping: false, sleepTimer: 0,
+            color: `hsl(${hue}, 70%, 55%)`
+        });
+    }
+
+    function step(dt) {
+        dt = Math.min(dt, 0.033);
+
+        for (const b of balls) {
+            if (b.sleeping) continue;
+
+            b.vy += GRAVITY * dt;
+            b.x += b.vx * dt;
+            b.y += b.vy * dt;
+
+            // Floor
+            if (b.y + b.r > FLOOR) {
+                b.y = FLOOR - b.r;
+                b.vy = -Math.abs(b.vy) * RESTITUTION;
+                b.vx *= 0.95; // Ground friction
+            }
+            // Walls
+            if (b.x - b.r < 0) { b.x = b.r; b.vx = Math.abs(b.vx) * 0.7; }
+            if (b.x + b.r > W) { b.x = W - b.r; b.vx = -Math.abs(b.vx) * 0.7; }
+        }
+
+        // Ball-ball collisions
+        for (let i = 0; i < balls.length; i++) {
+            for (let j = i + 1; j < balls.length; j++) {
+                const a = balls[i], b = balls[j];
+                const dx = a.x - b.x, dy = a.y - b.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                const minDist = a.r + b.r;
+                if (dist >= minDist || dist < 0.001) continue;
+
+                // Wake sleeping balls on collision
+                if (a.sleeping) { a.sleeping = false; a.sleepTimer = 0; }
+                if (b.sleeping) { b.sleeping = false; b.sleepTimer = 0; }
+
+                const nx = dx / dist, ny = dy / dist;
+                const depth = minDist - dist;
+
+                // Position correction (anti-sinking)
+                const correction = Math.max(depth - SLOP, 0) * CORRECTION_PCT;
+                const invTotal = 1 / (a.mass + b.mass);
+                a.x += nx * correction * b.mass * invTotal;
+                a.y += ny * correction * b.mass * invTotal;
+                b.x -= nx * correction * a.mass * invTotal;
+                b.y -= ny * correction * a.mass * invTotal;
+
+                // Impulse
+                const relVn = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
+                if (relVn < 0) {
+                    const jMag = -(1 + RESTITUTION) * relVn / (1 / a.mass + 1 / b.mass);
+                    a.vx += nx * jMag / a.mass; a.vy += ny * jMag / a.mass;
+                    b.vx -= nx * jMag / b.mass; b.vy -= ny * jMag / b.mass;
+                }
+            }
+        }
+
+        // Sleep detection
+        for (const b of balls) {
+            if (b.sleeping) continue;
+            const speed = Math.hypot(b.vx, b.vy);
+            if (speed < SLEEP_VEL) {
+                b.sleepTimer += dt;
+                if (b.sleepTimer >= SLEEP_TIME) {
+                    b.sleeping = true; b.vx = 0; b.vy = 0;
+                }
+            } else {
+                b.sleepTimer = 0;
+            }
+        }
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = '#f8fafc'; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#334155'; ctx.fillRect(0, FLOOR, W, H - FLOOR);
+
+        for (const b of balls) {
+            // Shadow
+            ctx.beginPath(); ctx.arc(b.x, b.y + 3, b.r * 0.9, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(0,0,0,0.1)'; ctx.fill();
+
+            // Ball (gray if sleeping)
+            ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+            ctx.fillStyle = b.sleeping ? '#94a3b8' : b.color;
+            ctx.fill();
+            ctx.strokeStyle = b.sleeping ? '#64748b' : 'rgba(255,255,255,0.4)';
+            ctx.lineWidth = b.sleeping ? 1 : 2; ctx.stroke();
+
+            // Sleep indicator
+            if (b.sleeping) {
+                ctx.fillStyle = '#64748b'; ctx.font = '12px system-ui'; ctx.textAlign = 'center';
+                ctx.fillText('z', b.x, b.y - b.r - 4);
+            }
+
+            // Sleep timer bar (while counting down)
+            if (!b.sleeping && b.sleepTimer > 0) {
+                const pct = b.sleepTimer / SLEEP_TIME;
+                ctx.fillStyle = `rgba(251, 191, 36, ${pct})`;
+                ctx.fillRect(b.x - b.r, b.y - b.r - 5, b.r * 2 * pct, 3);
+            }
+        }
+
+        // Drop hint
+        if (balls.length === 0) {
+            ctx.fillStyle = '#94a3b8'; ctx.font = '16px system-ui'; ctx.textAlign = 'center';
+            ctx.fillText('Click to drop balls — watch them stack and sleep!', W / 2, H / 2 - 20);
+        }
+
+        const sleeping = balls.filter(b => b.sleeping).length;
+        const ro = document.getElementById('readout');
+        ro.children[0].textContent = `Total balls: ${balls.length}`;
+        ro.children[1].textContent = `Sleeping (gray): ${sleeping}`;
+        ro.children[2].textContent = `Active: ${balls.length - sleeping}`;
+    }
+
+    // Click to drop ball
+    canvas.addEventListener('click', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const x = (e.clientX - rect.left) * (W / rect.width);
+        const y = (e.clientY - rect.top) * (H / rect.height);
+
+        // Click on sleeping ball to wake it
+        for (const b of balls) {
+            if (b.sleeping && Math.hypot(b.x - x, b.y - y) < b.r) {
+                b.sleeping = false; b.sleepTimer = 0;
+                b.vy = -200; // Give it a small kick
+                return;
+            }
+        }
+        addBall(x, Math.min(y, FLOOR - 60), 12 + Math.random() * 20);
+    });
+    canvas.style.cursor = 'crosshair';
+
+    // Controls
+    const panel = document.getElementById('controls');
+    const btnRow = document.createElement('div'); btnRow.className = 'control-group';
+    const clearBtn = document.createElement('button'); clearBtn.textContent = 'Clear'; clearBtn.className = 'secondary';
+    clearBtn.addEventListener('click', () => { balls = []; nextId = 0; });
+    const dropManyBtn = document.createElement('button'); dropManyBtn.textContent = 'Drop 15 Balls'; dropManyBtn.className = 'secondary';
+    dropManyBtn.addEventListener('click', () => {
+        for (let i = 0; i < 15; i++) setTimeout(() => addBall(100 + Math.random() * (W - 200), 50, 12 + Math.random() * 16), i * 100);
+    });
+    const wakeAllBtn = document.createElement('button'); wakeAllBtn.textContent = 'Wake All'; wakeAllBtn.className = 'secondary';
+    wakeAllBtn.addEventListener('click', () => { balls.forEach(b => { b.sleeping = false; b.sleepTimer = 0; b.vy = -100 - Math.random() * 200; }); });
+    btnRow.append(clearBtn, dropManyBtn, wakeAllBtn); panel.appendChild(btnRow);
+
+    let lastTime = performance.now();
+    function loop(now) {
+        const dt = (now - lastTime) / 1000; lastTime = now;
+        step(dt); draw();
+        requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+</script>
+</body>
+</html>

@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2.6 — Energy Conservation | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸ <a href="./01-what-is-simulation.html">Chapter 2: Physics Foundations</a> ▸ Energy Conservation
+    </div>
+
+    <h1>2.6 — Energy Conservation</h1>
+    <p class="subtitle">Energy can't be created or destroyed — it just changes form.</p>
+
+    <h2>Two Forms of Energy</h2>
+    <p>
+        In our ball simulation, energy exists in two main forms. Understanding the interplay
+        between them is essential for building realistic physics.
+    </p>
+
+    <h3>Kinetic Energy (KE): Energy of Motion</h3>
+    <p>
+        Any object in motion has kinetic energy. The faster it moves and the more massive it is,
+        the more kinetic energy it carries.
+    </p>
+    <div class="formula">
+        KE = ½ × m × v²
+    </div>
+    <p>
+        Notice that velocity is <em>squared</em>. This means a ball moving at 10 m/s has four
+        times the kinetic energy of a ball moving at 5 m/s (not just twice). This is why
+        car crashes at high speed are so much more destructive.
+    </p>
+
+    <h3>Potential Energy (PE): Energy of Position</h3>
+    <p>
+        An object high above the ground has <strong>gravitational potential energy</strong>. The
+        higher it is, the more potential energy it has. This energy is "stored" — it can be
+        converted into kinetic energy when the object falls.
+    </p>
+    <div class="formula">
+        PE = m × g × h
+    </div>
+    <p>
+        Where <code>h</code> is the height above some reference point (usually the ground).
+    </p>
+
+    <h2>Conservation of Energy</h2>
+    <p>
+        In an <strong>ideal system</strong> (no friction, no air resistance, perfectly elastic
+        bounces), the total energy never changes. It just transforms between forms:
+    </p>
+    <div class="formula">
+        Total Energy = KE + PE = constant (in an ideal system)
+    </div>
+
+    <p>
+        When a ball is at the top of its trajectory:
+    </p>
+    <ul>
+        <li>It's moving slowly (low KE) or momentarily stopped (KE = 0)</li>
+        <li>It's high up (high PE)</li>
+    </ul>
+    <p>
+        When a ball is at the bottom, about to hit the ground:
+    </p>
+    <ul>
+        <li>It's moving fastest (maximum KE)</li>
+        <li>It's at ground level (PE = 0)</li>
+    </ul>
+    <p>
+        Energy flows back and forth between KE and PE, but the total stays the same.
+    </p>
+
+    <div class="note">
+        <strong>The Pendulum Analogy</strong>
+        A pendulum is the perfect illustration: at the highest point of its swing, all energy
+        is PE. At the lowest point, all energy is KE. The total never changes (in an ideal
+        world).
+    </div>
+
+    <h2>Real Systems: Energy Loss</h2>
+    <p>
+        In the real world, energy <em>is</em> always conserved — but some of it transforms into
+        forms we can't easily recover:
+    </p>
+    <ul>
+        <li><strong>Heat:</strong> When a ball hits the ground, the impact deforms both surfaces slightly, generating heat.</li>
+        <li><strong>Sound:</strong> The "thud" of a bouncing ball is energy carried away as sound waves.</li>
+        <li><strong>Deformation:</strong> If the ball or surface deforms permanently, that energy is lost to the motion system.</li>
+    </ul>
+    <p>
+        We model this with the <strong>coefficient of restitution</strong> (e), which ranges from
+        0 to 1:
+    </p>
+    <ul>
+        <li><code>e = 1.0</code>: Perfectly elastic bounce. No energy lost. Ball bounces back to its original height.</li>
+        <li><code>e = 0.8</code>: Realistic bounce. Some energy lost. Ball bounces lower each time.</li>
+        <li><code>e = 0.0</code>: Perfectly inelastic. All energy absorbed. Ball sticks to the ground.</li>
+    </ul>
+
+    <div class="warning">
+        <strong>Restitution applies to velocity, not energy</strong>
+        When we say <code>vy = -vy * e</code>, we're reducing the velocity by factor e.
+        Since KE = ½mv², the energy after the bounce is e² times the energy before.
+        A restitution of 0.9 preserves 81% of kinetic energy (0.9² = 0.81), not 90%.
+    </div>
+
+    <h2>Watch Energy Transform</h2>
+    <p>
+        The ball bounces while the bar chart shows KE (red) and PE (blue) in real time. The
+        dashed line tracks total energy. With restitution = 1.0, total energy stays constant.
+        Lower the restitution to see energy dissipate with each bounce.
+    </p>
+
+    <div class="demo-area">
+        <canvas id="demoCanvas" width="740" height="450"></canvas>
+    </div>
+
+    <div class="controls">
+        <div class="control-group">
+            <label>Restitution (e)</label>
+            <input type="range" id="restitutionSlider" min="0.5" max="1.0" value="0.90" step="0.01">
+            <span class="value-display" id="restitutionValue">0.90</span>
+        </div>
+        <div class="control-group">
+            <label>Ball Mass</label>
+            <input type="range" id="massSlider" min="1" max="10" value="3" step="0.5">
+            <span class="value-display" id="massValue">3.0 kg</span>
+        </div>
+        <button id="resetBtn">Reset</button>
+    </div>
+
+    <div class="readout" id="readout">
+        <span>KE: 0</span> <span>PE: 0</span> <span>Total: 0</span>
+    </div>
+
+    <h2>The Code</h2>
+    <pre><code>// Computing energy each frame
+function computeEnergy(ball) {
+    const speed = Math.abs(ball.vy);  // 1D for simplicity
+
+    // Kinetic energy: energy of motion
+    const KE = 0.5 * ball.mass * speed * speed;
+
+    // Potential energy: energy of height
+    // h = distance above ground (floorY - ball.y)
+    const height = floorY - ball.y - ball.radius;
+    const PE = ball.mass * gravity * Math.max(0, height);
+
+    return { KE, PE, total: KE + PE };
+}
+
+// Bounce with restitution (energy loss)
+if (ball.y + ball.radius > floorY) {
+    ball.y = floorY - ball.radius;
+    ball.vy = -ball.vy * restitution;  // velocity × e
+    // Energy after bounce = e² × energy before bounce
+}</code></pre>
+
+    <div class="key-idea">
+        <strong>Key Idea</strong>
+        In an ideal system, total mechanical energy (KE + PE) is conserved. In reality, some
+        energy is lost to heat and sound on each bounce — we model this with the coefficient
+        of restitution. When e = 1.0, the ball bounces forever. When e &lt; 1.0, each bounce
+        is lower than the last.
+    </div>
+
+    <h2>Exercises</h2>
+    <ol>
+        <li>Set restitution to 1.0. Does the ball ever stop? Does the total energy line stay flat?</li>
+        <li>Set restitution to 0.5. How many bounces does it take for the ball to nearly stop?</li>
+        <li>What percentage of energy is retained per bounce at e = 0.8? (Answer: 64%, because 0.8² = 0.64)</li>
+        <li>Increase mass. Does the ball bounce higher or lower? Why? (Hint: both KE and PE scale with mass.)</li>
+    </ol>
+
+    <div class="nav-footer">
+        <a href="./05-forces.html">← Previous: Forces</a>
+        <a href="./07-momentum.html">Next: Momentum →</a>
+    </div>
+</div>
+
+<script>
+    // ── Energy Conservation Demo ──
+    const canvas = document.getElementById('demoCanvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width;
+    const H = canvas.height;
+
+    // --- Layout: simulation on the left, chart on the right ---
+    const simWidth = 460;     // Left portion for the ball
+    const chartX = simWidth + 30;
+    const chartWidth = W - chartX - 20;
+    const chartHeight = H - 80;
+    const chartY = 40;
+
+    // --- Physics state ---
+    const R = 18;
+    const floorY = H - 50;
+    const gravity = 500;     // px/s²
+    let restitution = 0.90;
+    let mass = 3;
+
+    const ball = {
+        x: simWidth / 2,
+        y: R + 20,
+        vy: 0
+    };
+
+    // --- Energy history for the chart ---
+    const energyHistory = [];
+    const maxHistory = 200;
+
+    // --- Controls ---
+    const restitutionSlider = document.getElementById('restitutionSlider');
+    const massSlider = document.getElementById('massSlider');
+    const readout = document.getElementById('readout');
+    const resetBtn = document.getElementById('resetBtn');
+
+    restitutionSlider.addEventListener('input', (e) => {
+        restitution = parseFloat(e.target.value);
+        document.getElementById('restitutionValue').textContent = restitution.toFixed(2);
+    });
+
+    massSlider.addEventListener('input', (e) => {
+        mass = parseFloat(e.target.value);
+        document.getElementById('massValue').textContent = mass.toFixed(1) + ' kg';
+    });
+
+    resetBtn.addEventListener('click', () => {
+        ball.y = R + 20;
+        ball.vy = 0;
+        energyHistory.length = 0;
+    });
+
+    // --- Energy computation ---
+    function computeEnergy() {
+        const speed = Math.abs(ball.vy);
+        const height = Math.max(0, floorY - ball.y - R);
+
+        const KE = 0.5 * mass * speed * speed;
+        const PE = mass * gravity * height;
+
+        return { KE, PE, total: KE + PE };
+    }
+
+    // --- Drawing helpers ---
+    function drawArrow(x1, y1, x2, y2, color) {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const len = Math.sqrt(dx * dx + dy * dy);
+        if (len < 3) return;
+
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        const headLen = Math.min(8, len * 0.3);
+        const angle = Math.atan2(dy, dx);
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - headLen * Math.cos(angle - 0.35), y2 - headLen * Math.sin(angle - 0.35));
+        ctx.lineTo(x2 - headLen * Math.cos(angle + 0.35), y2 - headLen * Math.sin(angle + 0.35));
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+    }
+
+    /** Draws the stacked energy bar chart */
+    function drawChart(energy) {
+        // Chart background
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(chartX, chartY, chartWidth, chartHeight);
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(chartX, chartY, chartWidth, chartHeight);
+
+        // Chart title
+        ctx.fillStyle = '#1a1a2e';
+        ctx.font = 'bold 13px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText('Energy over Time', chartX + chartWidth / 2, chartY - 8);
+
+        // Find max energy for scaling (use initial PE as reference)
+        const maxHeight = floorY - R - (R + 20);
+        const maxEnergy = Math.max(
+            mass * gravity * maxHeight * 1.1,
+            1  // Avoid division by zero
+        );
+
+        // Draw energy history as stacked area chart
+        if (energyHistory.length > 1) {
+            const step = chartWidth / maxHistory;
+
+            // Fill PE area (blue, bottom)
+            ctx.beginPath();
+            ctx.moveTo(chartX, chartY + chartHeight);
+            for (let i = 0; i < energyHistory.length; i++) {
+                const x = chartX + i * step;
+                const peHeight = (energyHistory[i].PE / maxEnergy) * chartHeight;
+                ctx.lineTo(x, chartY + chartHeight - peHeight);
+            }
+            ctx.lineTo(chartX + (energyHistory.length - 1) * step, chartY + chartHeight);
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(59, 130, 246, 0.3)';
+            ctx.fill();
+
+            // Fill KE area (red, stacked on top of PE)
+            ctx.beginPath();
+            for (let i = 0; i < energyHistory.length; i++) {
+                const x = chartX + i * step;
+                const peHeight = (energyHistory[i].PE / maxEnergy) * chartHeight;
+                const y = chartY + chartHeight - peHeight;
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            for (let i = energyHistory.length - 1; i >= 0; i--) {
+                const x = chartX + i * step;
+                const totalHeight = (energyHistory[i].total / maxEnergy) * chartHeight;
+                ctx.lineTo(x, chartY + chartHeight - totalHeight);
+            }
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(239, 68, 68, 0.3)';
+            ctx.fill();
+
+            // Total energy line (dashed)
+            ctx.beginPath();
+            ctx.setLineDash([4, 3]);
+            for (let i = 0; i < energyHistory.length; i++) {
+                const x = chartX + i * step;
+                const totalHeight = (energyHistory[i].total / maxEnergy) * chartHeight;
+                const y = chartY + chartHeight - totalHeight;
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.strokeStyle = '#1a1a2e';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+
+        // Legend
+        const legendY = chartY + chartHeight + 15;
+        const legendX = chartX + 10;
+
+        // KE swatch
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.5)';
+        ctx.fillRect(legendX, legendY, 12, 12);
+        ctx.fillStyle = '#64748b';
+        ctx.font = '11px system-ui';
+        ctx.textAlign = 'left';
+        ctx.fillText('KE', legendX + 16, legendY + 10);
+
+        // PE swatch
+        ctx.fillStyle = 'rgba(59, 130, 246, 0.5)';
+        ctx.fillRect(legendX + 50, legendY, 12, 12);
+        ctx.fillStyle = '#64748b';
+        ctx.fillText('PE', legendX + 66, legendY + 10);
+
+        // Total
+        ctx.beginPath();
+        ctx.setLineDash([4, 3]);
+        ctx.moveTo(legendX + 100, legendY + 6);
+        ctx.lineTo(legendX + 112, legendY + 6);
+        ctx.strokeStyle = '#1a1a2e';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#64748b';
+        ctx.fillText('Total', legendX + 116, legendY + 10);
+
+        // Current values bar (right side of chart)
+        const barX = chartX + chartWidth - 30;
+        const barW = 20;
+        const keBar = (energy.KE / maxEnergy) * chartHeight;
+        const peBar = (energy.PE / maxEnergy) * chartHeight;
+
+        // PE bar (bottom)
+        ctx.fillStyle = 'rgba(59, 130, 246, 0.6)';
+        ctx.fillRect(barX, chartY + chartHeight - peBar, barW, peBar);
+
+        // KE bar (stacked on top)
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.6)';
+        ctx.fillRect(barX, chartY + chartHeight - peBar - keBar, barW, keBar);
+
+        // Bar border
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(barX, chartY + chartHeight - peBar - keBar, barW, peBar + keBar);
+    }
+
+    // --- Main loop ---
+    let lastTime = performance.now();
+    let frameCount = 0;
+
+    function loop(now) {
+        const dt = Math.min((now - lastTime) / 1000, 0.05);
+        lastTime = now;
+
+        // --- Physics ---
+        ball.vy += gravity * dt;
+        ball.y += ball.vy * dt;
+
+        // Floor bounce
+        if (ball.y + R > floorY) {
+            ball.y = floorY - R;
+            ball.vy = -ball.vy * restitution;
+
+            // Stop tiny bounces
+            if (Math.abs(ball.vy) < 3) {
+                ball.vy = 0;
+                ball.y = floorY - R;
+            }
+        }
+
+        // Ceiling bounce
+        if (ball.y - R < 10) {
+            ball.y = R + 10;
+            ball.vy = Math.abs(ball.vy);
+        }
+
+        // Compute energy
+        const energy = computeEnergy();
+
+        // Record history (every other frame to smooth chart)
+        frameCount++;
+        if (frameCount % 2 === 0) {
+            energyHistory.push({ KE: energy.KE, PE: energy.PE, total: energy.total });
+            if (energyHistory.length > maxHistory) energyHistory.shift();
+        }
+
+        // --- Draw ---
+        ctx.clearRect(0, 0, W, H);
+
+        // Dividing line between simulation and chart
+        ctx.beginPath();
+        ctx.setLineDash([4, 4]);
+        ctx.moveTo(simWidth + 10, 10);
+        ctx.lineTo(simWidth + 10, H - 10);
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Floor
+        ctx.beginPath();
+        ctx.moveTo(20, floorY);
+        ctx.lineTo(simWidth - 10, floorY);
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Floor label
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '10px system-ui';
+        ctx.textAlign = 'left';
+        ctx.fillText('h = 0 (ground)', 22, floorY + 16);
+
+        // Height reference line (dashed)
+        ctx.beginPath();
+        ctx.setLineDash([3, 3]);
+        ctx.moveTo(ball.x + R + 10, ball.y);
+        ctx.lineTo(ball.x + R + 10, floorY);
+        ctx.strokeStyle = '#3b82f6';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Height label
+        const height = Math.max(0, floorY - ball.y - R);
+        if (height > 10) {
+            ctx.fillStyle = '#3b82f6';
+            ctx.font = '11px monospace';
+            ctx.textAlign = 'left';
+            ctx.fillText('h=' + height.toFixed(0), ball.x + R + 14, ball.y + height / 2);
+        }
+
+        // Ball shadow
+        const shadowScale = Math.max(0, 1 - height / (floorY - R - 20));
+        ctx.beginPath();
+        ctx.ellipse(ball.x, floorY + 2, R * (0.4 + shadowScale * 0.6), 3, 0, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(0, 0, 0, ${shadowScale * 0.15})`;
+        ctx.fill();
+
+        // Ball
+        ctx.beginPath();
+        ctx.arc(ball.x, ball.y, R, 0, Math.PI * 2);
+
+        // Color blend: more red when fast (KE high), more blue when high (PE high)
+        const totalE = energy.KE + energy.PE;
+        const keRatio = totalE > 0 ? energy.KE / totalE : 0;
+        const r = Math.round(59 + keRatio * 180);
+        const g2 = Math.round(130 - keRatio * 62);
+        const b = Math.round(246 - keRatio * 178);
+        ctx.fillStyle = `rgb(${r}, ${g2}, ${b})`;
+        ctx.fill();
+        ctx.strokeStyle = '#1e40af';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Highlight
+        ctx.beginPath();
+        ctx.arc(ball.x - 5, ball.y - 5, 5, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+        ctx.fill();
+
+        // Velocity arrow
+        if (Math.abs(ball.vy) > 5) {
+            drawArrow(ball.x, ball.y, ball.x, ball.y + ball.vy * 0.12, '#ef4444');
+        }
+
+        // Simulation labels
+        ctx.fillStyle = '#1a1a2e';
+        ctx.font = 'bold 13px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText('Bouncing Ball', simWidth / 2, 24);
+
+        ctx.fillStyle = '#64748b';
+        ctx.font = '11px system-ui';
+        ctx.fillText('e = ' + restitution.toFixed(2) + '  |  m = ' + mass.toFixed(1) + ' kg', simWidth / 2, 42);
+
+        // Draw the energy chart
+        drawChart(energy);
+
+        // Update readout
+        const spans = readout.querySelectorAll('span');
+        spans[0].textContent = 'KE: ' + energy.KE.toFixed(0);
+        spans[1].textContent = 'PE: ' + energy.PE.toFixed(0);
+        spans[2].textContent = 'Total: ' + energy.total.toFixed(0);
+
+        requestAnimationFrame(loop);
+    }
+
+    requestAnimationFrame(loop);
+</script>
+</body>
+</html>

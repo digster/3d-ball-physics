@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3.2 — The Animation Loop | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸ <a href="./01-html-canvas-basics.html">Chapter 3: Your First Simulation</a> ▸ The Animation Loop
+    </div>
+
+    <h1>3.2 — The Animation Loop</h1>
+    <p class="subtitle">Smooth motion needs a loop: clear, update, draw — 60 times per second.</p>
+
+    <h2>Why Do We Need a Loop?</h2>
+    <p>
+        Drawing a static shape is useful, but physics simulations need <em>motion</em>. To create
+        the illusion of movement, we redraw the entire scene many times per second — just like
+        frames in a movie. Each frame, we:
+    </p>
+    <ol>
+        <li><strong>Clear</strong> the canvas (erase the previous frame)</li>
+        <li><strong>Update</strong> positions, velocities, and other state</li>
+        <li><strong>Draw</strong> everything at its new position</li>
+        <li><strong>Request</strong> the next frame</li>
+    </ol>
+
+    <h2>requestAnimationFrame</h2>
+    <p>
+        The browser provides <code>requestAnimationFrame(callback)</code> — a function that tells
+        the browser to call your drawing function right before the next screen repaint. This
+        typically runs at 60 frames per second (60 FPS), matching most monitors' refresh rate.
+    </p>
+
+    <div class="key-idea">
+        <strong>Key Idea</strong>
+        <code>requestAnimationFrame</code> is better than <code>setInterval</code> because it
+        synchronizes with the display's refresh rate, pauses when the tab is hidden (saving CPU),
+        and produces smoother animations.
+    </div>
+
+    <pre><code>function animate() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height); // 1. Clear
+    update();                                          // 2. Update state
+    draw();                                            // 3. Draw everything
+    requestAnimationFrame(animate);                    // 4. Schedule next frame
+}
+
+requestAnimationFrame(animate); // Start the loop</code></pre>
+
+    <h2>Delta Time (dt)</h2>
+    <p>
+        Not all frames take the same amount of time. One frame might take 16ms, the next 20ms.
+        If we move our ball by a fixed amount each frame (<code>x += 5</code>), it will move
+        faster on a 144Hz monitor than a 60Hz one — not good.
+    </p>
+    <p>
+        The solution is <strong>delta time</strong> (<code>dt</code>): the elapsed time since the
+        last frame, measured in seconds. We multiply all movements by <code>dt</code> so physics
+        runs at the same <em>real-world speed</em> regardless of frame rate.
+    </p>
+
+    <div class="formula">
+        displacement = velocity &times; dt
+    </div>
+
+    <p>
+        We compute <code>dt</code> using <code>performance.now()</code>, which returns a
+        high-resolution timestamp in milliseconds:
+    </p>
+
+    <pre><code>let lastTime = performance.now();
+
+function animate(currentTime) {
+    const dt = (currentTime - lastTime) / 1000; // Convert ms to seconds
+    lastTime = currentTime;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Move the ball using dt for frame-rate independence
+    ball.x += ball.speed * dt;
+
+    drawBall();
+
+    requestAnimationFrame(animate);
+}
+
+requestAnimationFrame(animate);</code></pre>
+
+    <div class="warning">
+        <strong>Warning</strong>
+        Without <code>dt</code>, your simulation's speed depends on the user's hardware. A fast
+        gaming PC would simulate twice as fast as an older laptop. Always use delta time.
+    </div>
+
+    <h2>Try It — Animation Loop with FPS Counter</h2>
+    <p>
+        A ball moves to the right at a constant speed. Toggle between "With dt" and "Without dt"
+        to see the difference. The FPS counter shows the current frame rate. Use the speed
+        slider to adjust velocity.
+    </p>
+
+    <div class="demo-area">
+        <canvas id="animCanvas" width="760" height="350"></canvas>
+    </div>
+
+    <div class="controls">
+        <div class="control-group">
+            <label>Speed (px/s)</label>
+            <input type="range" id="speedSlider" min="50" max="500" value="200">
+            <span class="value-display" id="speedVal">200 px/s</span>
+        </div>
+        <div class="control-group">
+            <label>Delta Time Mode</label>
+            <button id="dtToggle">Using: dt (correct)</button>
+        </div>
+        <div class="control-group" style="justify-content: flex-end;">
+            <button id="resetBtn" class="secondary">Reset</button>
+        </div>
+    </div>
+
+    <div class="readout" id="readout">
+        <span>FPS: --</span>
+        <span>dt: -- ms</span>
+        <span>Ball X: 0</span>
+    </div>
+
+    <h2>The Difference dt Makes</h2>
+    <p>
+        When using <code>dt</code>, the ball's position is calculated as
+        <code>x += speed * dt</code>. This means the ball covers the same distance per
+        <em>second</em> regardless of how many frames occur. Without <code>dt</code>, the ball
+        moves a fixed number of pixels per <em>frame</em> — so more frames means more distance.
+    </p>
+
+    <div class="note">
+        <strong>Note</strong>
+        In the demo above, the "Without dt" mode simulates what happens when you write
+        <code>x += speed / 60</code> — it assumes a constant 60 FPS. If your actual FPS is
+        higher or lower, the ball moves at the wrong speed.
+    </div>
+
+    <h2>The Complete Animation Loop</h2>
+    <pre><code>const canvas = document.getElementById('myCanvas');
+const ctx = canvas.getContext('2d');
+
+// Ball state
+const ball = { x: 50, y: 175, radius: 20, speed: 200 };
+
+let lastTime = performance.now();
+
+function animate(currentTime) {
+    // --- Compute delta time in seconds ---
+    const dt = (currentTime - lastTime) / 1000;
+    lastTime = currentTime;
+
+    // --- Clear ---
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // --- Update ---
+    ball.x += ball.speed * dt;   // Frame-rate-independent movement
+
+    // Wrap around when ball goes off screen
+    if (ball.x - ball.radius > canvas.width) {
+        ball.x = -ball.radius;
+    }
+
+    // --- Draw ---
+    ctx.beginPath();
+    ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+    ctx.fillStyle = '#3b82f6';
+    ctx.fill();
+    ctx.strokeStyle = '#1e40af';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // --- Request next frame ---
+    requestAnimationFrame(animate);
+}
+
+// Kick off the loop
+requestAnimationFrame(animate);</code></pre>
+
+    <h2>Exercises</h2>
+    <ol>
+        <li>Set the speed to maximum and toggle dt mode. Does the ball move noticeably differently?</li>
+        <li>What would happen if <code>dt</code> were very large (e.g., if a frame took 1 full second)? The ball would jump a huge distance in one step.</li>
+        <li>Try opening this page on two devices (e.g., phone and laptop). With dt, the ball should cross the canvas in the same amount of real time on both.</li>
+    </ol>
+
+    <div class="nav-footer">
+        <a href="./01-html-canvas-basics.html">&larr; Prev: HTML Canvas Basics</a>
+        <a href="./03-ball-falling-2d.html">Next: A Ball Falling &rarr;</a>
+    </div>
+</div>
+
+<script>
+    // ── Animation Loop Demo ──
+    const canvas = document.getElementById('animCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const speedSlider = document.getElementById('speedSlider');
+    const speedVal = document.getElementById('speedVal');
+    const dtToggle = document.getElementById('dtToggle');
+    const resetBtn = document.getElementById('resetBtn');
+    const readout = document.getElementById('readout');
+
+    // Ball state
+    let ballX = 40;
+    const ballY = canvas.height / 2;
+    const ballRadius = 22;
+    let speed = 200;           // pixels per second (when using dt)
+    let useDt = true;
+
+    // Timing
+    let lastTime = performance.now();
+    let fpsFrames = 0;
+    let fpsTime = 0;
+    let currentFps = 0;
+
+    /**
+     * Main animation loop.
+     * Called by requestAnimationFrame with a high-resolution timestamp.
+     */
+    function animate(currentTime) {
+        // Calculate delta time in seconds
+        const dt = (currentTime - lastTime) / 1000;
+        lastTime = currentTime;
+
+        // Clamp dt to prevent huge jumps (e.g., after tab switch)
+        const clampedDt = Math.min(dt, 0.1);
+
+        // FPS counter: count frames over a 500ms window
+        fpsFrames++;
+        fpsTime += dt;
+        if (fpsTime >= 0.5) {
+            currentFps = Math.round(fpsFrames / fpsTime);
+            fpsFrames = 0;
+            fpsTime = 0;
+        }
+
+        // --- Clear ---
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Draw floor line for visual reference
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(0, ballY);
+        ctx.lineTo(canvas.width, ballY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // --- Update ---
+        speed = parseInt(speedSlider.value);
+        if (useDt) {
+            // Correct: frame-rate-independent
+            ballX += speed * clampedDt;
+        } else {
+            // Incorrect: assumes 60 FPS, moves wrong amount at other rates
+            ballX += speed / 60;
+        }
+
+        // Wrap around
+        if (ballX - ballRadius > canvas.width) {
+            ballX = -ballRadius;
+        }
+
+        // --- Draw ball ---
+        // Shadow
+        ctx.beginPath();
+        ctx.arc(ballX + 3, ballY + 3, ballRadius, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+        ctx.fill();
+
+        // Ball body
+        ctx.beginPath();
+        ctx.arc(ballX, ballY, ballRadius, 0, Math.PI * 2);
+        ctx.fillStyle = '#3b82f6';
+        ctx.fill();
+        ctx.strokeStyle = '#1e40af';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Highlight for 3D effect
+        ctx.beginPath();
+        ctx.arc(ballX - 6, ballY - 6, ballRadius * 0.35, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+        ctx.fill();
+
+        // --- Draw mode label on canvas ---
+        ctx.fillStyle = '#64748b';
+        ctx.font = '13px system-ui';
+        ctx.textAlign = 'left';
+        ctx.fillText(useDt ? 'Mode: x += speed * dt  (correct)' : 'Mode: x += speed / 60  (frame-dependent)', 10, 25);
+
+        // --- Update readout ---
+        const spans = readout.querySelectorAll('span');
+        spans[0].textContent = `FPS: ${currentFps}`;
+        spans[1].textContent = `dt: ${(clampedDt * 1000).toFixed(1)} ms`;
+        spans[2].textContent = `Ball X: ${Math.round(ballX)}`;
+
+        requestAnimationFrame(animate);
+    }
+
+    // --- Controls ---
+    speedSlider.addEventListener('input', () => {
+        speedVal.textContent = speedSlider.value + ' px/s';
+    });
+
+    dtToggle.addEventListener('click', () => {
+        useDt = !useDt;
+        dtToggle.textContent = useDt ? 'Using: dt (correct)' : 'Using: fixed (wrong)';
+        dtToggle.style.background = useDt ? '' : '#e11d48';
+    });
+
+    resetBtn.addEventListener('click', () => {
+        ballX = 40;
+        lastTime = performance.now();
+    });
+
+    // Start the animation loop
+    requestAnimationFrame(animate);
+</script>
+</body>
+</html>

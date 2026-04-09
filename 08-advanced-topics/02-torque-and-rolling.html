@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>8.2 — Torque & Rolling | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸
+        <a href="./01-angular-velocity.html">Chapter 8: Advanced Topics</a> ▸
+        Torque & Rolling
+    </div>
+
+    <h1>8.2 — Torque & Rolling</h1>
+    <p class="subtitle">Friction at the contact point creates torque — and torque makes balls roll instead of slide.</p>
+
+    <h2>What is Torque?</h2>
+    <p>
+        <strong>Torque</strong> (τ) is the rotational equivalent of force. A force applied at a distance
+        from a center of mass creates a tendency to rotate:
+    </p>
+    <div class="formula">τ = r × F</div>
+    <p>
+        Where r is the vector from the center of mass to the point where the force is applied,
+        and × is the cross product. The result is a torque vector — its direction is the spin axis,
+        its magnitude is the "turning force."
+    </p>
+
+    <h2>Moment of Inertia</h2>
+    <p>
+        Just as mass resists linear acceleration (F = ma), the <strong>moment of inertia</strong> (I)
+        resists angular acceleration:
+    </p>
+    <div class="formula">τ = I × α</div>
+    <p>
+        For a solid sphere: <code>I = 2/5 × m × r²</code>. This means angular acceleration is:
+        <code>α = τ / I = τ × 5 / (2mr²)</code>
+    </p>
+    <p>
+        Notice I depends on <strong>radius squared</strong> — larger balls are much harder to spin up.
+        A hollow sphere has I = 2/3 × m × r² (higher — mass is farther from center).
+    </p>
+
+    <h2>Rolling Without Slipping</h2>
+    <p>
+        A ball rolling without slipping satisfies: <code>v = ω × r</code>.
+        The linear speed equals the angular speed times radius. The contact point has zero velocity
+        relative to the ground.
+    </p>
+    <p>
+        Friction is what causes a sliding ball to start rolling. Friction acts at the contact point,
+        creating torque. As the ball spins up, its sliding velocity decreases. Once v = ω×r,
+        it rolls without slipping and (ideally) friction becomes zero.
+    </p>
+
+    <h2>Interactive Demo — Ball on a Slope</h2>
+    <p>
+        Left: ball slides (no rolling). Right: ball rolls (friction creates torque).
+        Watch how rolling is slower — some energy goes into rotation.
+    </p>
+
+    <div class="demo-area">
+        <canvas id="canvas" width="720" height="380"></canvas>
+    </div>
+    <div class="controls" id="controls"></div>
+    <div class="readout" id="readout">
+        <span>Sliding speed: 0.00</span>
+        <span>Rolling speed: 0.00</span>
+        <span>Rolling ω: 0.00 rad/s</span>
+    </div>
+
+    <h2>The Code</h2>
+    <pre><code>// Rolling ball physics step
+function rollStep(ball, slope_angle, dt) {
+    const g = 9.81;
+    const sin_a = Math.sin(slope_angle);
+    const cos_a = Math.cos(slope_angle);
+    const mu = 0.4;
+    const I = (2/5) * ball.mass * ball.radius * ball.radius;
+
+    // Gravity component along slope
+    const gForce = ball.mass * g * sin_a;
+
+    // Friction force that causes rolling
+    // Rolling condition: v = ω * r → friction adjusts until this is met
+    const vContact = ball.vel - ball.omega * ball.radius; // Slip velocity at contact
+    const frictionForce = Math.min(Math.abs(vContact) * ball.mass / dt,
+                                   mu * ball.mass * g * cos_a);
+
+    // Apply forces
+    const netForce = gForce - frictionForce * Math.sign(vContact);
+    ball.vel += (netForce / ball.mass) * dt;
+
+    // Torque from friction
+    const torque = frictionForce * ball.radius * Math.sign(vContact);
+    ball.omega += (torque / I) * dt;
+
+    // Move ball
+    ball.pos += ball.vel * dt;
+}</code></pre>
+
+    <div class="key-idea">
+        <strong>Rolling is slower than sliding</strong>
+        On a frictionless slope, all gravitational potential energy converts to linear KE:
+        a = g × sin(θ). With rolling, some energy goes to rotational KE, so:
+        a_rolling = g × sin(θ) / (1 + I/(mr²)) = g × sin(θ) × 5/7 for a solid sphere.
+        Rolling balls accelerate at 5/7 ≈ 71% the rate of sliding balls on the same slope.
+    </div>
+
+    <h2>Exercises</h2>
+    <ol>
+        <li>Set slope to 30°. The rolling ball is noticeably slower. What is 5/7 of the sliding ball's final speed?</li>
+        <li>Set friction to 0. Both balls should behave identically (sliding, no rotation).</li>
+        <li>Steepen the slope to 60°. Does rolling still converge before the bottom?</li>
+    </ol>
+
+    <div class="nav-footer">
+        <a href="./01-angular-velocity.html">← Previous: Angular Velocity</a>
+        <a href="./03-constraints.html">Next: Constraints →</a>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    const SCALE = 80;
+    const GRAVITY = 9.81 * SCALE;
+    const BALL_R = 22;
+    const BALL_MASS = 1;
+    const I = (2 / 5) * BALL_MASS * (BALL_R / SCALE) ** 2;
+
+    let slopeAngleDeg = 25;
+    let mu = 0.4;
+    let slidingBall = null, rollingBall = null;
+    let running = false;
+
+    function makeBalls() {
+        const angle = THREE_DEG_TO_RAD(slopeAngleDeg);
+        const slopeLength = 5.0; // meters
+        const startX = 0.3;
+        const floorY = H - 60;
+        const slopeTopX = W / 4 - slopeLength * SCALE * Math.cos(angle) / 2;
+        const slopeTopY = floorY - slopeLength * SCALE * Math.sin(angle);
+
+        slidingBall = {
+            s: 0, vs: 0,          // Position along slope, velocity along slope
+            omega: 0,              // Always 0 for slider
+            x: slopeTopX + BALL_R, y: slopeTopY + BALL_R,
+            angle
+        };
+        rollingBall = {
+            s: 0, vs: 0,
+            omega: 0,
+            x: slopeTopX + 3 * W / 4 / 2 + BALL_R, y: slopeTopY + BALL_R,
+            angle
+        };
+    }
+
+    function THREE_DEG_TO_RAD(deg) { return deg * Math.PI / 180; }
+
+    function slopeToScreen(s, slope_top_x, slope_top_y, angle) {
+        return {
+            x: slope_top_x + s * SCALE * Math.cos(angle),
+            y: slope_top_y + s * SCALE * Math.sin(angle)
+        };
+    }
+
+    function step(dt) {
+        if (!running) return;
+        dt = Math.min(dt, 0.033);
+        const angle = THREE_DEG_TO_RAD(slopeAngleDeg);
+        const g = GRAVITY / SCALE;
+        const sin_a = Math.sin(angle), cos_a = Math.cos(angle);
+        const slopeLength = 5.0;
+
+        // Sliding ball: no friction, no rotation
+        slidingBall.vs += g * sin_a * dt;
+        slidingBall.s += slidingBall.vs * dt;
+
+        // Rolling ball: friction causes rolling
+        const rMeters = BALL_R / SCALE;
+        const slipVel = rollingBall.vs - rollingBall.omega * rMeters;
+        const frictionMax = mu * BALL_MASS * g * cos_a;
+        const frictionNeeded = BALL_MASS * Math.abs(slipVel) / (dt * (1 + BALL_MASS * rMeters * rMeters / I));
+        const friction = Math.min(frictionNeeded, frictionMax) * Math.sign(slipVel);
+
+        rollingBall.vs += (g * sin_a - friction / BALL_MASS) * dt;
+        rollingBall.omega += (friction * rMeters / I) * dt;
+        rollingBall.s += rollingBall.vs * dt;
+
+        if (slidingBall.s > slopeLength && rollingBall.s > slopeLength) running = false;
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = '#f8fafc'; ctx.fillRect(0, 0, W, H);
+
+        const angle = THREE_DEG_TO_RAD(slopeAngleDeg);
+        const floorY = H - 60;
+        const slopeLength = 5 * SCALE;
+
+        // Draw two slopes side by side
+        function drawSlope(offsetX, label) {
+            const topX = offsetX + 20;
+            const topY = floorY - slopeLength * Math.sin(angle);
+            const botX = topX + slopeLength * Math.cos(angle);
+            const botY = floorY;
+
+            ctx.strokeStyle = '#334155'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(topX, topY); ctx.lineTo(botX, botY); ctx.stroke();
+            ctx.fillStyle = '#475569'; ctx.font = 'bold 13px system-ui'; ctx.textAlign = 'center';
+            ctx.fillText(label, (topX + botX) / 2, (topY + botY) / 2 - 15);
+            return { topX, topY };
+        }
+
+        const half = W / 2;
+        const { topX: tx1, topY: ty1 } = drawSlope(0, 'SLIDING (no friction)');
+        const { topX: tx2, topY: ty2 } = drawSlope(half, 'ROLLING (with friction)');
+
+        // Draw balls
+        function drawBall(ball, topX, topY, color, showOmega) {
+            const px = topX + ball.s * SCALE * Math.cos(angle) + BALL_R * Math.sin(angle) * -1;
+            const py = topY + ball.s * SCALE * Math.sin(angle) - BALL_R * Math.cos(angle) * -1;
+
+            // Shadow
+            ctx.beginPath(); ctx.arc(px + 3, py + 3, BALL_R, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.fill();
+
+            // Ball with rotation indicator
+            ctx.save();
+            ctx.translate(px, py);
+            ctx.rotate(angle + ball.omega * ball.s * 0.1); // visual rotation
+
+            ctx.beginPath(); ctx.arc(0, 0, BALL_R, 0, Math.PI * 2);
+            ctx.fillStyle = color; ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.lineWidth = 2; ctx.stroke();
+
+            // Rotation line
+            ctx.strokeStyle = 'white'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -BALL_R); ctx.stroke();
+            ctx.restore();
+
+            // Speed label
+            ctx.fillStyle = '#1e293b'; ctx.font = '11px monospace'; ctx.textAlign = 'center';
+            ctx.fillText(`v=${(ball.vs).toFixed(2)} m/s`, px, py + BALL_R + 16);
+            if (showOmega) ctx.fillText(`ω=${ball.omega.toFixed(2)} r/s`, px, py + BALL_R + 30);
+        }
+
+        if (slidingBall) {
+            drawBall(slidingBall, tx1, ty1, '#ef4444', false);
+            drawBall(rollingBall, tx2, ty2, '#3b82f6', true);
+        }
+
+        // Angle label
+        ctx.fillStyle = '#64748b'; ctx.font = '12px system-ui'; ctx.textAlign = 'left';
+        ctx.fillText(`Slope: ${slopeAngleDeg}°`, 8, H - 5);
+
+        // Readout
+        if (slidingBall) {
+            const ro = document.getElementById('readout');
+            ro.children[0].textContent = `Sliding speed: ${(slidingBall.vs).toFixed(2)} m/s`;
+            ro.children[1].textContent = `Rolling speed: ${(rollingBall.vs).toFixed(2)} m/s`;
+            ro.children[2].textContent = `Rolling ω: ${rollingBall.omega.toFixed(2)} rad/s`;
+        }
+    }
+
+    // Controls
+    const panel = document.getElementById('controls');
+    function mkSlider(label, min, max, value, step_v, onChange) {
+        const g = document.createElement('div'); g.className = 'control-group';
+        const lbl = document.createElement('label'); lbl.textContent = label;
+        const disp = document.createElement('span'); disp.className = 'value-display'; disp.textContent = value.toFixed(1);
+        const sl = document.createElement('input'); sl.type = 'range'; sl.min = min; sl.max = max; sl.step = step_v; sl.value = value;
+        sl.addEventListener('input', () => { const v = parseFloat(sl.value); disp.textContent = v.toFixed(1); onChange(v); makeBalls(); running = false; draw(); });
+        g.append(lbl, disp, sl); panel.appendChild(g);
+    }
+    mkSlider('Slope Angle (°)', 5, 70, 25, 1, v => { slopeAngleDeg = v; });
+    mkSlider('Friction (μ)', 0, 1, 0.4, 0.01, v => { mu = v; });
+
+    const startBtn = document.createElement('button');
+    startBtn.textContent = 'Start Race!';
+    startBtn.addEventListener('click', () => { makeBalls(); running = true; });
+    const resetBtn = document.createElement('button');
+    resetBtn.textContent = 'Reset'; resetBtn.className = 'secondary';
+    resetBtn.addEventListener('click', () => { makeBalls(); running = false; draw(); });
+    panel.append(startBtn, resetBtn);
+
+    makeBalls();
+    let lastTime = performance.now();
+    function loop(now) {
+        const dt = (now - lastTime) / 1000; lastTime = now;
+        step(dt); draw();
+        requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+</script>
+</body>
+</html>

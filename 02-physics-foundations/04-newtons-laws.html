@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2.4 — Newton's Three Laws | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸ <a href="./01-what-is-simulation.html">Chapter 2: Physics Foundations</a> ▸ Newton's Three Laws
+    </div>
+
+    <h1>2.4 — Newton's Three Laws</h1>
+    <p class="subtitle">Three rules that govern how everything moves — including our ball.</p>
+
+    <p>
+        Isaac Newton's three laws of motion are the foundation of classical mechanics. Everything
+        we simulate — balls bouncing, objects sliding, rockets launching — follows these three
+        simple rules. Let's explore each one with an interactive demo.
+    </p>
+
+    <!-- ═══════════════════════════════════════════════════
+         FIRST LAW: INERTIA
+         ═══════════════════════════════════════════════════ -->
+    <h2>First Law: Inertia</h2>
+    <p>
+        <em>"An object at rest stays at rest, and an object in motion stays in motion with the same
+        speed and direction, unless acted upon by an unbalanced force."</em>
+    </p>
+    <p>
+        This means: if nothing pushes or pulls on an object, it just keeps doing what it's already
+        doing. A ball sitting on a table stays there forever. A ball sliding on a perfectly
+        frictionless surface keeps sliding forever at the same speed.
+    </p>
+    <p>
+        In everyday life, things eventually stop because of friction and air resistance. But those
+        are <em>forces</em>. Remove them, and motion continues forever.
+    </p>
+
+    <h3>Demo: Frictionless Sliding</h3>
+    <p>
+        Click the "Push" button to give the ball a push. On this frictionless surface,
+        it never stops — it just keeps going. This is inertia in action.
+    </p>
+
+    <div class="demo-area">
+        <canvas id="law1Canvas" width="700" height="250"></canvas>
+    </div>
+    <div class="controls">
+        <button id="law1Push">Push →</button>
+        <button id="law1Stop" class="secondary">Apply Friction (Stop)</button>
+        <button id="law1Reset" class="secondary">Reset</button>
+    </div>
+
+    <div class="note">
+        <strong>In our simulation</strong>
+        Newton's first law is "free" — we don't have to code it. If we don't apply any forces,
+        the velocity never changes, and the ball keeps moving forever. Inertia is the default
+        behavior of our update loop.
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════
+         SECOND LAW: F = ma
+         ═══════════════════════════════════════════════════ -->
+    <h2>Second Law: F = ma</h2>
+    <p>
+        <em>"The acceleration of an object is directly proportional to the net force acting on it
+        and inversely proportional to its mass."</em>
+    </p>
+
+    <div class="formula">
+        F = m × a &nbsp;&nbsp;&nbsp;or equivalently:&nbsp;&nbsp;&nbsp; a = F / m
+    </div>
+
+    <p>
+        This law tells us two crucial things:
+    </p>
+    <ul>
+        <li><strong>More force = more acceleration.</strong> Push harder, and the ball speeds up faster.</li>
+        <li><strong>More mass = less acceleration.</strong> A heavier ball is harder to speed up with the same push.</li>
+    </ul>
+    <p>
+        This is why a golf ball flies far when you hit it, but a bowling ball barely moves with the
+        same swing. Same force, different mass, very different acceleration.
+    </p>
+
+    <h3>Demo: Force vs Mass</h3>
+    <p>
+        Both balls receive the same force. The light ball (blue) accelerates much faster than the
+        heavy ball (orange). Adjust the sliders to experiment.
+    </p>
+
+    <div class="demo-area">
+        <canvas id="law2Canvas" width="700" height="250"></canvas>
+    </div>
+    <div class="controls">
+        <div class="control-group">
+            <label>Force Applied</label>
+            <input type="range" id="forceSlider" min="50" max="1000" value="400" step="25">
+            <span class="value-display" id="forceValue">400 N</span>
+        </div>
+        <div class="control-group">
+            <label>Light Ball Mass</label>
+            <input type="range" id="mass1Slider" min="1" max="20" value="2" step="0.5">
+            <span class="value-display" id="mass1Value">2 kg</span>
+        </div>
+        <div class="control-group">
+            <label>Heavy Ball Mass</label>
+            <input type="range" id="mass2Slider" min="1" max="20" value="10" step="0.5">
+            <span class="value-display" id="mass2Value">10 kg</span>
+        </div>
+        <button id="law2Apply">Apply Force →</button>
+        <button id="law2Reset" class="secondary">Reset</button>
+    </div>
+
+    <div class="readout" id="law2Readout">
+        <span>a₁: 0</span> <span>a₂: 0</span>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════
+         THIRD LAW: ACTION-REACTION
+         ═══════════════════════════════════════════════════ -->
+    <h2>Third Law: Action-Reaction</h2>
+    <p>
+        <em>"For every action, there is an equal and opposite reaction."</em>
+    </p>
+    <p>
+        When a ball hits a wall, it exerts a force on the wall. The wall exerts an equal force
+        back on the ball — in the opposite direction. That's why the ball bounces back.
+    </p>
+    <p>
+        The key word is <strong>equal and opposite</strong>. If the ball pushes the wall with
+        100 Newtons to the right, the wall pushes the ball with 100 Newtons to the left.
+    </p>
+
+    <h3>Demo: Bouncing off a Wall</h3>
+    <p>
+        Click "Launch" to send the ball toward the wall. On impact, watch the force arrows —
+        the ball's force on the wall (red, pointing right) and the wall's force on the ball
+        (green, pointing left) are equal in magnitude.
+    </p>
+
+    <div class="demo-area">
+        <canvas id="law3Canvas" width="700" height="250"></canvas>
+    </div>
+    <div class="controls">
+        <button id="law3Launch">Launch →</button>
+        <button id="law3Reset" class="secondary">Reset</button>
+    </div>
+
+    <div class="key-idea">
+        <strong>Key Idea</strong>
+        Newton's three laws are the complete foundation of our simulation engine:<br>
+        <strong>1st:</strong> Objects keep their velocity unless a force acts.<br>
+        <strong>2nd:</strong> F = ma determines how forces change motion.<br>
+        <strong>3rd:</strong> Collisions produce equal and opposite forces.
+    </div>
+
+    <h2>How These Laws Appear in Code</h2>
+    <pre><code>// Newton's Second Law is the heart of simulation:
+// acceleration = net_force / mass
+function computeAcceleration(forces, mass) {
+    let netForceX = 0;
+    let netForceY = 0;
+    for (const f of forces) {
+        netForceX += f.x;
+        netForceY += f.y;
+    }
+    return {
+        ax: netForceX / mass,  // a = F/m
+        ay: netForceY / mass
+    };
+}
+
+// Newton's First Law is implicit — if forces is empty,
+// acceleration is 0, and velocity doesn't change.
+
+// Newton's Third Law appears in collision handling:
+function handleWallBounce(ball, wallX) {
+    if (ball.x + ball.radius > wallX) {
+        ball.vx = -ball.vx;  // Equal and opposite velocity change
+        ball.x = wallX - ball.radius;
+    }
+}</code></pre>
+
+    <h2>Exercises</h2>
+    <ol>
+        <li>In the First Law demo, push the ball and watch it. Why doesn't it slow down? What would you need to add to make it slow down?</li>
+        <li>In the Second Law demo, set both masses to the same value. What happens? Why?</li>
+        <li>If you apply a force of 500 N to a 5 kg ball, what is its acceleration? (Answer: 100 m/s²)</li>
+        <li>Can you think of a real-world example of Newton's Third Law besides bouncing?</li>
+    </ol>
+
+    <div class="nav-footer">
+        <a href="./03-acceleration-gravity.html">← Previous: Acceleration & Gravity</a>
+        <a href="./05-forces.html">Next: Forces →</a>
+    </div>
+</div>
+
+<script>
+    // ═══════════════════════════════════════════════════
+    // FIRST LAW DEMO: Inertia / Frictionless sliding
+    // ═══════════════════════════════════════════════════
+    (function() {
+        const canvas = document.getElementById('law1Canvas');
+        const ctx = canvas.getContext('2d');
+        const R = 18;
+        const floorY = canvas.height - 40;
+
+        const ball = { x: 60, y: floorY - R, vx: 0 };
+        let applyFriction = false;
+
+        document.getElementById('law1Push').addEventListener('click', () => {
+            ball.vx += 200;
+        });
+        document.getElementById('law1Stop').addEventListener('click', () => {
+            applyFriction = true;
+        });
+        document.getElementById('law1Reset').addEventListener('click', () => {
+            ball.x = 60;
+            ball.vx = 0;
+            applyFriction = false;
+        });
+
+        let lastTime = performance.now();
+        function loop(now) {
+            const dt = Math.min((now - lastTime) / 1000, 0.05);
+            lastTime = now;
+
+            // Apply friction if toggled (decelerates the ball)
+            if (applyFriction && Math.abs(ball.vx) > 0.5) {
+                const frictionForce = -Math.sign(ball.vx) * 300;
+                ball.vx += frictionForce * dt;
+                if (Math.abs(ball.vx) < 2) ball.vx = 0;
+            }
+
+            // First Law: velocity stays constant if no force
+            ball.x += ball.vx * dt;
+
+            // Wraparound
+            if (ball.x > canvas.width + R) ball.x = -R;
+            if (ball.x < -R) ball.x = canvas.width + R;
+
+            // --- Draw ---
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Title
+            ctx.fillStyle = '#1a1a2e';
+            ctx.font = 'bold 14px system-ui';
+            ctx.textAlign = 'center';
+            ctx.fillText('1st Law: An object in motion stays in motion (no friction)', canvas.width / 2, 22);
+
+            // Floor
+            ctx.beginPath();
+            ctx.moveTo(10, floorY);
+            ctx.lineTo(canvas.width - 10, floorY);
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // "Frictionless" label
+            ctx.fillStyle = applyFriction ? '#ef4444' : '#22c55e';
+            ctx.font = '11px system-ui';
+            ctx.textAlign = 'left';
+            ctx.fillText(applyFriction ? 'Friction ON' : 'Frictionless surface', 12, floorY + 20);
+
+            // Ball
+            ctx.beginPath();
+            ctx.arc(ball.x, ball.y, R, 0, Math.PI * 2);
+            ctx.fillStyle = '#3b82f6';
+            ctx.fill();
+            ctx.strokeStyle = '#1e40af';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Velocity label
+            if (Math.abs(ball.vx) > 1) {
+                ctx.fillStyle = '#1e40af';
+                ctx.font = 'bold 11px monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText('v = ' + ball.vx.toFixed(0) + ' px/s', ball.x, ball.y - R - 10);
+
+                // Velocity arrow
+                const arrowEnd = ball.x + ball.vx * 0.15;
+                ctx.beginPath();
+                ctx.moveTo(ball.x + R + 4, ball.y);
+                ctx.lineTo(arrowEnd, ball.y);
+                ctx.strokeStyle = '#ef4444';
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+
+                // Arrowhead
+                const dir = Math.sign(ball.vx);
+                ctx.beginPath();
+                ctx.moveTo(arrowEnd, ball.y);
+                ctx.lineTo(arrowEnd - dir * 8, ball.y - 5);
+                ctx.lineTo(arrowEnd - dir * 8, ball.y + 5);
+                ctx.closePath();
+                ctx.fillStyle = '#ef4444';
+                ctx.fill();
+            } else {
+                ctx.fillStyle = '#64748b';
+                ctx.font = '12px system-ui';
+                ctx.textAlign = 'center';
+                ctx.fillText('At rest', ball.x, ball.y - R - 10);
+            }
+
+            requestAnimationFrame(loop);
+        }
+        requestAnimationFrame(loop);
+    })();
+
+
+    // ═══════════════════════════════════════════════════
+    // SECOND LAW DEMO: F = ma
+    // ═══════════════════════════════════════════════════
+    (function() {
+        const canvas = document.getElementById('law2Canvas');
+        const ctx = canvas.getContext('2d');
+        const floorY = canvas.height - 40;
+
+        let force = 400;
+        let mass1 = 2;
+        let mass2 = 10;
+
+        // Two balls: light (top track) and heavy (bottom track)
+        const track1Y = 80;
+        const track2Y = 170;
+
+        const ball1 = { x: 60, vx: 0, radius: 16 };
+        const ball2 = { x: 60, vx: 0, radius: 22 };
+
+        let applyingForce = false;
+        let forceTimer = 0;
+        const forceDuration = 0.5; // seconds
+
+        // Controls
+        const forceSlider = document.getElementById('forceSlider');
+        const mass1Slider = document.getElementById('mass1Slider');
+        const mass2Slider = document.getElementById('mass2Slider');
+
+        forceSlider.addEventListener('input', () => {
+            force = parseFloat(forceSlider.value);
+            document.getElementById('forceValue').textContent = force + ' N';
+        });
+        mass1Slider.addEventListener('input', () => {
+            mass1 = parseFloat(mass1Slider.value);
+            document.getElementById('mass1Value').textContent = mass1 + ' kg';
+            ball1.radius = 10 + mass1 * 0.8;
+        });
+        mass2Slider.addEventListener('input', () => {
+            mass2 = parseFloat(mass2Slider.value);
+            document.getElementById('mass2Value').textContent = mass2 + ' kg';
+            ball2.radius = 10 + mass2 * 0.8;
+        });
+
+        document.getElementById('law2Apply').addEventListener('click', () => {
+            // Reset positions and apply force
+            ball1.x = 60;
+            ball1.vx = 0;
+            ball2.x = 60;
+            ball2.vx = 0;
+            applyingForce = true;
+            forceTimer = 0;
+        });
+        document.getElementById('law2Reset').addEventListener('click', () => {
+            ball1.x = 60; ball1.vx = 0;
+            ball2.x = 60; ball2.vx = 0;
+            applyingForce = false;
+            forceTimer = 0;
+        });
+
+        let lastTime = performance.now();
+        function loop(now) {
+            const dt = Math.min((now - lastTime) / 1000, 0.05);
+            lastTime = now;
+
+            let a1 = 0, a2 = 0;
+
+            // Apply force for a short duration
+            if (applyingForce) {
+                forceTimer += dt;
+                if (forceTimer < forceDuration) {
+                    // F = ma → a = F/m
+                    a1 = force / mass1;
+                    a2 = force / mass2;
+                    ball1.vx += a1 * dt;
+                    ball2.vx += a2 * dt;
+                } else {
+                    applyingForce = false;
+                }
+            }
+
+            // Update positions (inertia keeps them moving)
+            ball1.x += ball1.vx * dt;
+            ball2.x += ball2.vx * dt;
+
+            // Wraparound
+            if (ball1.x > canvas.width + 30) ball1.x = -30;
+            if (ball2.x > canvas.width + 30) ball2.x = -30;
+
+            // --- Draw ---
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Title
+            ctx.fillStyle = '#1a1a2e';
+            ctx.font = 'bold 14px system-ui';
+            ctx.textAlign = 'center';
+            ctx.fillText('2nd Law: F = m × a (same force, different masses)', canvas.width / 2, 22);
+
+            // Track lines
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 1;
+            [track1Y, track2Y].forEach(ty => {
+                ctx.beginPath();
+                ctx.moveTo(10, ty);
+                ctx.lineTo(canvas.width - 10, ty);
+                ctx.stroke();
+            });
+
+            // Labels for tracks
+            ctx.fillStyle = '#64748b';
+            ctx.font = '11px system-ui';
+            ctx.textAlign = 'left';
+            ctx.fillText('Light ball (m = ' + mass1.toFixed(1) + ' kg)', 10, track1Y - 24);
+            ctx.fillText('Heavy ball (m = ' + mass2.toFixed(1) + ' kg)', 10, track2Y - 24);
+
+            // Ball 1 (light)
+            ctx.beginPath();
+            ctx.arc(ball1.x, track1Y, ball1.radius, 0, Math.PI * 2);
+            ctx.fillStyle = '#3b82f6';
+            ctx.fill();
+            ctx.strokeStyle = '#1e40af';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Ball 2 (heavy)
+            ctx.beginPath();
+            ctx.arc(ball2.x, track2Y, ball2.radius, 0, Math.PI * 2);
+            ctx.fillStyle = '#f59e0b';
+            ctx.fill();
+            ctx.strokeStyle = '#b45309';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Force arrows (shown during force application)
+            if (applyingForce && forceTimer < forceDuration) {
+                const arrowLen = force * 0.08;
+
+                // Force arrow on ball 1
+                ctx.beginPath();
+                ctx.moveTo(ball1.x + ball1.radius + 5, track1Y);
+                ctx.lineTo(ball1.x + ball1.radius + 5 + arrowLen, track1Y);
+                ctx.strokeStyle = '#ef4444';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+                ctx.fillStyle = '#ef4444';
+                ctx.font = 'bold 11px monospace';
+                ctx.textAlign = 'left';
+                ctx.fillText('F=' + force + 'N', ball1.x + ball1.radius + arrowLen + 10, track1Y + 4);
+
+                // Force arrow on ball 2
+                ctx.beginPath();
+                ctx.moveTo(ball2.x + ball2.radius + 5, track2Y);
+                ctx.lineTo(ball2.x + ball2.radius + 5 + arrowLen, track2Y);
+                ctx.strokeStyle = '#ef4444';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+                ctx.fillStyle = '#ef4444';
+                ctx.fillText('F=' + force + 'N', ball2.x + ball2.radius + arrowLen + 10, track2Y + 4);
+            }
+
+            // Velocity labels
+            ctx.textAlign = 'center';
+            ctx.font = '11px monospace';
+            ctx.fillStyle = '#1e40af';
+            ctx.fillText('v=' + ball1.vx.toFixed(0) + ' px/s', ball1.x, track1Y + ball1.radius + 16);
+            ctx.fillStyle = '#b45309';
+            ctx.fillText('v=' + ball2.vx.toFixed(0) + ' px/s', ball2.x, track2Y + ball2.radius + 16);
+
+            // Update readout
+            const readout = document.getElementById('law2Readout');
+            const spans = readout.querySelectorAll('span');
+            spans[0].textContent = 'a₁: ' + a1.toFixed(1) + ' px/s²';
+            spans[1].textContent = 'a₂: ' + a2.toFixed(1) + ' px/s²';
+
+            requestAnimationFrame(loop);
+        }
+        requestAnimationFrame(loop);
+    })();
+
+
+    // ═══════════════════════════════════════════════════
+    // THIRD LAW DEMO: Action-Reaction (wall bounce)
+    // ═══════════════════════════════════════════════════
+    (function() {
+        const canvas = document.getElementById('law3Canvas');
+        const ctx = canvas.getContext('2d');
+        const R = 18;
+        const trackY = canvas.height / 2;
+        const wallX = canvas.width - 80;
+        const wallWidth = 10;
+
+        const ball = { x: 80, vx: 0 };
+        let impactTime = 0;  // Timer for showing impact forces
+        let impactForce = 0;
+        const impactShowDuration = 0.8; // seconds to show force arrows
+
+        document.getElementById('law3Launch').addEventListener('click', () => {
+            ball.x = 80;
+            ball.vx = 350;
+            impactTime = 0;
+        });
+        document.getElementById('law3Reset').addEventListener('click', () => {
+            ball.x = 80;
+            ball.vx = 0;
+            impactTime = 0;
+        });
+
+        let lastTime = performance.now();
+        function loop(now) {
+            const dt = Math.min((now - lastTime) / 1000, 0.05);
+            lastTime = now;
+
+            // Update position
+            ball.x += ball.vx * dt;
+
+            // Wall collision
+            if (ball.x + R > wallX) {
+                impactForce = Math.abs(ball.vx) * 2; // Proportional to velocity
+                ball.x = wallX - R;
+                ball.vx = -ball.vx * 0.9;
+                impactTime = impactShowDuration;
+            }
+
+            // Left wall
+            if (ball.x - R < 10) {
+                ball.x = 10 + R;
+                ball.vx = -ball.vx * 0.9;
+            }
+
+            // Decay impact timer
+            if (impactTime > 0) impactTime -= dt;
+
+            // Friction to eventually stop
+            if (Math.abs(ball.vx) > 0) {
+                ball.vx *= (1 - 0.3 * dt);
+                if (Math.abs(ball.vx) < 1) ball.vx = 0;
+            }
+
+            // --- Draw ---
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Title
+            ctx.fillStyle = '#1a1a2e';
+            ctx.font = 'bold 14px system-ui';
+            ctx.textAlign = 'center';
+            ctx.fillText('3rd Law: Every action has an equal and opposite reaction', canvas.width / 2, 22);
+
+            // Track line
+            ctx.beginPath();
+            ctx.moveTo(10, trackY + R + 5);
+            ctx.lineTo(canvas.width - 10, trackY + R + 5);
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            // Wall
+            const wallShake = impactTime > 0.5 ? (Math.random() - 0.5) * 4 : 0;
+            ctx.fillStyle = '#475569';
+            ctx.fillRect(wallX + wallShake, trackY - 50, wallWidth, 100);
+
+            // Wall label
+            ctx.fillStyle = '#64748b';
+            ctx.font = '11px system-ui';
+            ctx.textAlign = 'center';
+            ctx.fillText('Wall', wallX + wallWidth / 2, trackY - 58);
+
+            // Ball
+            ctx.beginPath();
+            ctx.arc(ball.x, trackY, R, 0, Math.PI * 2);
+            ctx.fillStyle = '#3b82f6';
+            ctx.fill();
+            ctx.strokeStyle = '#1e40af';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Impact force arrows (shown briefly after collision)
+            if (impactTime > 0) {
+                const alpha = impactTime / impactShowDuration;
+                const arrowLen = Math.min(100, impactForce * 0.15);
+
+                // Ball's force on wall (red, pointing right at the wall)
+                ctx.globalAlpha = alpha;
+                ctx.beginPath();
+                ctx.moveTo(wallX - 10, trackY - 25);
+                ctx.lineTo(wallX - 10 - arrowLen, trackY - 25);
+                ctx.strokeStyle = '#ef4444';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+                // Arrowhead
+                ctx.beginPath();
+                ctx.moveTo(wallX - 10, trackY - 25);
+                ctx.lineTo(wallX - 18, trackY - 30);
+                ctx.lineTo(wallX - 18, trackY - 20);
+                ctx.closePath();
+                ctx.fillStyle = '#ef4444';
+                ctx.fill();
+                // Label — fixed to show correct direction
+                ctx.fillStyle = '#ef4444';
+                ctx.font = 'bold 11px system-ui';
+                ctx.textAlign = 'right';
+                ctx.fillText('Ball → Wall', wallX - arrowLen - 15, trackY - 21);
+
+                // Wall's force on ball (green, pointing left away from wall)
+                ctx.beginPath();
+                ctx.moveTo(wallX - 10, trackY + 25);
+                ctx.lineTo(wallX - 10 - arrowLen, trackY + 25);
+                ctx.strokeStyle = '#22c55e';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+                // Arrowhead pointing left
+                ctx.beginPath();
+                ctx.moveTo(wallX - 10 - arrowLen, trackY + 25);
+                ctx.lineTo(wallX - 10 - arrowLen + 8, trackY + 20);
+                ctx.lineTo(wallX - 10 - arrowLen + 8, trackY + 30);
+                ctx.closePath();
+                ctx.fillStyle = '#22c55e';
+                ctx.fill();
+                ctx.fillStyle = '#22c55e';
+                ctx.font = 'bold 11px system-ui';
+                ctx.textAlign = 'right';
+                ctx.fillText('Wall → Ball (reaction)', wallX - arrowLen - 15, trackY + 29);
+
+                // Equal magnitude label
+                ctx.fillStyle = '#64748b';
+                ctx.font = 'bold 12px system-ui';
+                ctx.textAlign = 'center';
+                ctx.fillText('Equal & Opposite!', wallX - arrowLen / 2 - 10, trackY + 55);
+
+                ctx.globalAlpha = 1;
+            }
+
+            // Velocity label
+            ctx.fillStyle = '#1e40af';
+            ctx.font = '11px monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('v = ' + ball.vx.toFixed(0) + ' px/s', ball.x, trackY - R - 12);
+
+            requestAnimationFrame(loop);
+        }
+        requestAnimationFrame(loop);
+    })();
+</script>
+</body>
+</html>

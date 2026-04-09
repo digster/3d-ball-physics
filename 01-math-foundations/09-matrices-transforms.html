@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>1.9 — Matrices &amp; Transforms | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸ <a href="./01-number-line.html">Chapter 1: Math Foundations</a> ▸ Matrices &amp; Transforms
+    </div>
+
+    <h1>1.9 — Matrices &amp; Transforms</h1>
+    <p class="subtitle">A matrix is a grid of numbers that moves, rotates, or resizes things.</p>
+
+    <!-- ============================================================
+         Section: What Is a Matrix?
+         ============================================================ -->
+    <h2>What Is a Matrix?</h2>
+    <p>
+        A <strong>matrix</strong> is a rectangular grid of numbers arranged in rows and columns.
+        A 2&times;2 matrix has 2 rows and 2 columns; a 3&times;3 matrix has 3 of each, and so on.
+    </p>
+    <div class="formula">
+        2&times;2 matrix: &nbsp;
+        | a &nbsp; b |<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+        | c &nbsp; d |
+    </div>
+    <p>
+        On its own, a matrix is just a grid. But when you <strong>multiply</strong> a matrix by a
+        vector, you get a <em>new</em> vector — and the matrix determines <em>how</em> the vector
+        changes. This is the foundation of all geometric transformations.
+    </p>
+
+    <!-- ============================================================
+         Section: How Matrix Multiplication Works
+         ============================================================ -->
+    <h2>Multiplying a Matrix by a Vector</h2>
+    <p>
+        To transform a 2D vector <code>(x, y)</code> with a 2&times;2 matrix, you compute:
+    </p>
+    <div class="formula">
+        | a &nbsp; b | &nbsp;&times;&nbsp; | x | &nbsp;=&nbsp; | a&middot;x + b&middot;y |<br>
+        | c &nbsp; d | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | y | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | c&middot;x + d&middot;y |
+    </div>
+    <p>
+        Each row of the matrix "dots" with the input vector to produce one component of the output.
+        If you know the dot product from earlier lessons, this is the same operation — each row
+        is dotted with the column vector.
+    </p>
+
+    <!-- ============================================================
+         Section: Transformation Types
+         ============================================================ -->
+    <h2>Types of 2D Transformations</h2>
+
+    <h3>Rotation</h3>
+    <p>
+        Rotating a point by angle &theta; around the origin uses the rotation matrix built from
+        the sine and cosine you learned in the previous lesson:
+    </p>
+    <div class="formula">
+        R(&theta;) = | cos(&theta;) &nbsp; &minus;sin(&theta;) |<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+        | sin(&theta;) &nbsp;&nbsp; cos(&theta;) &nbsp;|
+    </div>
+    <p>
+        Multiply this matrix by any point <code>(x, y)</code> and you get the rotated point.
+        At &theta; = 0 the matrix is the identity (nothing changes); at &theta; = 90&deg; the
+        point swings a quarter turn counter-clockwise.
+    </p>
+
+    <h3>Scaling</h3>
+    <p>
+        Stretching or shrinking along each axis independently:
+    </p>
+    <div class="formula">
+        S = | s<sub>x</sub> &nbsp; 0 &nbsp;&nbsp;|<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+        | 0 &nbsp;&nbsp; s<sub>y</sub> |
+    </div>
+    <p>
+        <code>s<sub>x</sub></code> scales the x-component, <code>s<sub>y</sub></code> scales the y-component.
+        Values greater than 1 enlarge, values between 0 and 1 shrink, and negative values flip (mirror).
+    </p>
+
+    <h3>Translation (Moving)</h3>
+    <p>
+        Translation — sliding an object to a new position — is simply <strong>adding</strong> to
+        the coordinates: <code>(x + t<sub>x</sub>, y + t<sub>y</sub>)</code>.
+        This cannot be done with a 2&times;2 matrix multiplication alone.
+        To include translation in the same framework, we use a trick:
+        <strong>homogeneous coordinates</strong>, which extend our 2D point to a 3-component
+        vector <code>(x, y, 1)</code> and use a 3&times;3 matrix:
+    </p>
+    <div class="formula">
+        | 1 &nbsp; 0 &nbsp; t<sub>x</sub> | &nbsp;&times;&nbsp; | x | &nbsp;=&nbsp; | x + t<sub>x</sub> |<br>
+        | 0 &nbsp; 1 &nbsp; t<sub>y</sub> | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | y | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | y + t<sub>y</sub> |<br>
+        | 0 &nbsp; 0 &nbsp; 1 &nbsp;&nbsp;| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | 1 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | 1 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;|
+    </div>
+
+    <div class="note">
+        <strong>Why 3&times;3 for 2D?</strong>
+        Homogeneous coordinates let us express rotation, scaling, <em>and</em> translation as
+        a single matrix multiplication. This means we can combine (compose) multiple transforms
+        by simply multiplying their matrices together.
+    </div>
+
+    <!-- ============================================================
+         Section: 4x4 Matrices in 3D
+         ============================================================ -->
+    <h2>4&times;4 Matrices in 3D</h2>
+    <p>
+        The same trick scales up to 3D. A 3D point <code>(x, y, z)</code> becomes
+        <code>(x, y, z, 1)</code>, and we use <strong>4&times;4 matrices</strong> to handle rotation,
+        scaling, and translation all at once. This is called <em>homogeneous coordinates</em> in 3D.
+    </p>
+    <p>
+        You don't need to memorize 4&times;4 matrices right now. The important thing to know is that
+        <strong>Three.js does this automatically</strong>. Every object's
+        <code>position</code>, <code>rotation</code>, and <code>scale</code> properties are backed
+        by a 4&times;4 matrix internally (accessible via <code>object.matrix</code>). When you set
+        <code>mesh.position.x = 3</code>, Three.js updates the translation column of that matrix
+        for you.
+    </p>
+
+    <div class="key-idea">
+        <strong>Key Idea</strong>
+        A matrix is a machine that transforms vectors. Rotation, scaling, and translation can all
+        be represented as matrix multiplications. Three.js handles the 4&times;4 math behind the
+        scenes — but understanding <em>what</em> it is doing helps you debug and control your 3D
+        world.
+    </div>
+
+    <!-- ============================================================
+         Interactive Demo: 2D Transform Playground
+         ============================================================ -->
+    <h2>Try It — 2D Transform Playground</h2>
+    <p>
+        Use the sliders to rotate, scale, and translate a shape. Watch the matrix values update
+        live. The <strong style="color:#94a3b8;">grey shape</strong> shows the original position;
+        the <strong style="color:#3b82f6;">blue shape</strong> shows the result after the
+        transformation.
+    </p>
+
+    <div class="demo-area">
+        <canvas id="transform-canvas" width="700" height="440"></canvas>
+    </div>
+
+    <div class="controls">
+        <div class="control-group">
+            <label>Rotation</label>
+            <span class="value-display" id="rot-val">0&deg;</span>
+            <input type="range" id="rot-slider" min="-180" max="180" step="1" value="0">
+        </div>
+        <div class="control-group">
+            <label>Scale X</label>
+            <span class="value-display" id="sx-val">1.00</span>
+            <input type="range" id="sx-slider" min="-2" max="3" step="0.05" value="1">
+        </div>
+        <div class="control-group">
+            <label>Scale Y</label>
+            <span class="value-display" id="sy-val">1.00</span>
+            <input type="range" id="sy-slider" min="-2" max="3" step="0.05" value="1">
+        </div>
+        <div class="control-group">
+            <label>Translate X</label>
+            <span class="value-display" id="tx-val">0</span>
+            <input type="range" id="tx-slider" min="-150" max="150" step="1" value="0">
+        </div>
+        <div class="control-group">
+            <label>Translate Y</label>
+            <span class="value-display" id="ty-val">0</span>
+            <input type="range" id="ty-slider" min="-150" max="150" step="1" value="0">
+        </div>
+    </div>
+
+    <!-- Live matrix readout -->
+    <p style="margin-top: 1rem; font-weight: 600; font-size: 0.95rem;">
+        Current 3&times;3 transform matrix (rotation + scale + translation):
+    </p>
+    <div class="readout" id="matrix-readout" style="display:block; white-space:pre; line-height:1.8; font-size: 0.85rem;">
+| 1.000   0.000   0 |
+| 0.000   1.000   0 |
+| 0.000   0.000   1 |
+    </div>
+
+    <!-- ============================================================
+         Code Example
+         ============================================================ -->
+    <h2>The Code — 2D Rotation Matrix</h2>
+    <pre><code>/**
+ * Apply a 2D rotation to an array of points around the origin.
+ *
+ * @param {Array<{x: number, y: number}>} points - The points to rotate.
+ * @param {number} angleDeg - Rotation angle in degrees.
+ * @returns {Array<{x: number, y: number}>} - The rotated points.
+ */
+function rotatePoints(points, angleDeg) {
+    // Convert to radians (JavaScript trig functions use radians)
+    const rad = angleDeg * (Math.PI / 180);
+
+    // Build the 2x2 rotation matrix components
+    const cosA = Math.cos(rad);
+    const sinA = Math.sin(rad);
+
+    // Multiply each point by the rotation matrix
+    return points.map(p => ({
+        x: cosA * p.x - sinA * p.y,
+        y: sinA * p.x + cosA * p.y
+    }));
+}
+
+// Example: rotate a unit square by 45 degrees
+const square = [
+    { x:  1, y:  1 },
+    { x: -1, y:  1 },
+    { x: -1, y: -1 },
+    { x:  1, y: -1 }
+];
+
+const rotated = rotatePoints(square, 45);
+console.log(rotated);
+// Each point has been rotated 45° counter-clockwise around the origin.
+// (1,1) becomes approximately (0, 1.414) — the diagonal now points straight up.</code></pre>
+
+    <div class="note">
+        <strong>Combining transforms</strong>
+        To apply rotation <em>then</em> scaling <em>then</em> translation, you can either apply
+        each step one at a time, or multiply the three matrices together to get a single combined
+        matrix. GPU-based renderers (including Three.js and WebGL) always use the combined-matrix
+        approach because it is much faster.
+    </div>
+
+    <!-- ============================================================
+         Exercises
+         ============================================================ -->
+    <h2>Exercises</h2>
+    <ol>
+        <li>
+            Set rotation to 90&deg; with scale 1. Where does the shape end up? Compare the matrix
+            values to the rotation matrix formula above.
+        </li>
+        <li>
+            Set Scale X to 2, Scale Y to 1. The shape stretches horizontally. Now rotate by 45&deg;
+            — the stretch follows the rotation. Why?
+        </li>
+        <li>
+            Set Scale X to &minus;1, everything else to default. The shape mirrors (flips). Which axis
+            did it flip across?
+        </li>
+        <li>
+            By hand, multiply the rotation matrix for 90&deg; by the point (1, 0). What do you get?
+            (You should get (0, 1) — the point moved from the right to the top.)
+        </li>
+        <li>
+            <strong>Challenge:</strong> Write a function that builds the full 3&times;3 combined
+            matrix (rotation + scale + translation) and applies it to a list of points in a single
+            step.
+        </li>
+    </ol>
+
+    <div class="nav-footer">
+        <a href="./08-trigonometry-basics.html">&larr; Previous: Trigonometry Basics</a>
+        <a href="../02-physics-foundations/01-what-is-simulation.html">Next: What Is a Simulation? &rarr;</a>
+    </div>
+</div>
+
+<!-- ================================================================
+     2D Canvas Demo — Transform Playground
+     ================================================================ -->
+<script>
+(function () {
+    'use strict';
+
+    const canvas = document.getElementById('transform-canvas');
+    const ctx    = canvas.getContext('2d');
+
+    // --- Slider references ---
+    const rotSlider = document.getElementById('rot-slider');
+    const sxSlider  = document.getElementById('sx-slider');
+    const sySlider  = document.getElementById('sy-slider');
+    const txSlider  = document.getElementById('tx-slider');
+    const tySlider  = document.getElementById('ty-slider');
+
+    const rotVal = document.getElementById('rot-val');
+    const sxVal  = document.getElementById('sx-val');
+    const syVal  = document.getElementById('sy-val');
+    const txVal  = document.getElementById('tx-val');
+    const tyVal  = document.getElementById('ty-val');
+
+    const matrixReadout = document.getElementById('matrix-readout');
+
+    // --- Original shape: an arrow-like polygon so rotation direction is visible ---
+    // Defined in local coordinates (centered at origin, roughly unit-sized)
+    const baseShape = [
+        { x:  0,  y: -50 },   // top (tip)
+        { x:  30, y:  20 },   // right wing
+        { x:  10, y:  10 },   // right notch
+        { x:  10, y:  50 },   // right base
+        { x: -10, y:  50 },   // left base
+        { x: -10, y:  10 },   // left notch
+        { x: -30, y:  20 }    // left wing
+    ];
+
+    // Center of the canvas (the origin of our coordinate system)
+    const originX = canvas.width / 2;
+    const originY = canvas.height / 2;
+
+    // --- Transform helpers ---
+
+    /**
+     * Build a 3x3 combined transform matrix:
+     *   T(tx, ty) * R(angle) * S(sx, sy)
+     *
+     * Applied in order: scale first, then rotate, then translate.
+     * Returns a flat array [a, b, tx, c, d, ty, 0, 0, 1] in row-major order.
+     */
+    function buildMatrix(angleDeg, sx, sy, tx, ty) {
+        const rad  = angleDeg * (Math.PI / 180);
+        const cosA = Math.cos(rad);
+        const sinA = Math.sin(rad);
+
+        // Combined: T * R * S
+        // Row 0: cosA*sx,  -sinA*sy,  tx
+        // Row 1: sinA*sx,   cosA*sy,  ty
+        // Row 2: 0,         0,         1
+        return [
+            cosA * sx,  -sinA * sy,  tx,
+            sinA * sx,   cosA * sy,  ty,
+            0,           0,           1
+        ];
+    }
+
+    /**
+     * Apply a 3x3 matrix (row-major) to a 2D point, returning the transformed point.
+     */
+    function applyMatrix(m, p) {
+        return {
+            x: m[0] * p.x + m[1] * p.y + m[2],
+            y: m[3] * p.x + m[4] * p.y + m[5]
+        };
+    }
+
+    // --- Drawing ---
+    function draw() {
+        const w = canvas.width;
+        const h = canvas.height;
+
+        const angleDeg = parseFloat(rotSlider.value);
+        const sx       = parseFloat(sxSlider.value);
+        const sy       = parseFloat(sySlider.value);
+        const tx       = parseFloat(txSlider.value);
+        const ty       = parseFloat(tySlider.value);
+
+        // Update display values
+        rotVal.textContent = `${angleDeg}\u00B0`;
+        sxVal.textContent  = sx.toFixed(2);
+        syVal.textContent  = sy.toFixed(2);
+        txVal.textContent  = tx;
+        tyVal.textContent  = ty;
+
+        // Build the combined matrix
+        const m = buildMatrix(angleDeg, sx, sy, tx, ty);
+
+        // Update matrix readout
+        matrixReadout.textContent =
+            `| ${m[0].toFixed(3).padStart(7)}  ${m[1].toFixed(3).padStart(7)}  ${m[2].toFixed(0).padStart(4)} |\n` +
+            `| ${m[3].toFixed(3).padStart(7)}  ${m[4].toFixed(3).padStart(7)}  ${m[5].toFixed(0).padStart(4)} |\n` +
+            `| ${m[6].toFixed(3).padStart(7)}  ${m[7].toFixed(3).padStart(7)}  ${m[8].toFixed(0).padStart(4)} |`;
+
+        // --- Clear ---
+        ctx.clearRect(0, 0, w, h);
+
+        // --- Grid ---
+        ctx.strokeStyle = '#f1f5f9';
+        ctx.lineWidth = 1;
+        const gridStep = 50;
+        for (let gx = gridStep; gx < w; gx += gridStep) {
+            ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
+        }
+        for (let gy = gridStep; gy < h; gy += gridStep) {
+            ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+        }
+
+        // --- Axes through origin ---
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(0, originY); ctx.lineTo(w, originY); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(originX, 0); ctx.lineTo(originX, h); ctx.stroke();
+
+        // Axis labels
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '12px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText('x', w - 12, originY - 8);
+        ctx.fillText('y', originX + 12, 14);
+
+        // Origin dot
+        ctx.fillStyle = '#94a3b8';
+        ctx.beginPath();
+        ctx.arc(originX, originY, 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // --- Draw original shape (ghost) ---
+        drawPolygon(baseShape, originX, originY, '#cbd5e1', '#f1f5f9');
+
+        // --- Transform each point and draw the result ---
+        const transformed = baseShape.map(p => applyMatrix(m, p));
+        drawPolygon(transformed, originX, originY, '#3b82f6', 'rgba(59, 130, 246, 0.12)');
+
+        // --- Draw the local axes of the transformed frame (small arrows) ---
+        // This helps the user see how the coordinate system itself has been rotated/scaled.
+        const axisLen = 40;
+        // Transformed x-axis direction (apply matrix to (1,0) without translation)
+        const xAxisEnd = { x: m[0] * axisLen, y: m[3] * axisLen };
+        const yAxisEnd = { x: m[1] * axisLen, y: m[4] * axisLen };
+        const tOriginX = originX + m[2];
+        const tOriginY = originY + m[5];
+
+        // X axis (red)
+        drawSmallArrow(tOriginX, tOriginY, tOriginX + xAxisEnd.x, tOriginY + xAxisEnd.y, '#ef4444');
+        // Y axis (green)
+        drawSmallArrow(tOriginX, tOriginY, tOriginX + yAxisEnd.x, tOriginY + yAxisEnd.y, '#22c55e');
+    }
+
+    /**
+     * Draw a filled polygon on the canvas.
+     * Points are in local coords; ox/oy is the origin offset on the canvas.
+     */
+    function drawPolygon(points, ox, oy, strokeColor, fillColor) {
+        ctx.beginPath();
+        points.forEach((p, i) => {
+            // Canvas y-axis is inverted: subtract y to get "up = negative canvas y"
+            const sx = ox + p.x;
+            const sy = oy - p.y;
+            if (i === 0) ctx.moveTo(sx, sy);
+            else ctx.lineTo(sx, sy);
+        });
+        ctx.closePath();
+        ctx.fillStyle = fillColor;
+        ctx.fill();
+        ctx.strokeStyle = strokeColor;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+    }
+
+    /**
+     * Draw a small directional arrow line.
+     */
+    function drawSmallArrow(x1, y1, x2, y2, color) {
+        // Canvas y is inverted for our coordinate system
+        const cx2 = x2;
+        const cy2 = 2 * y1 - y2; // invert y relative to start
+        const cy1 = y1;
+
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(x1, cy1);
+        ctx.lineTo(cx2, cy2);
+        ctx.stroke();
+
+        // Arrowhead
+        const angle = Math.atan2(cy2 - cy1, cx2 - x1);
+        const headLen = 8;
+        ctx.beginPath();
+        ctx.moveTo(cx2, cy2);
+        ctx.lineTo(
+            cx2 - headLen * Math.cos(angle - 0.4),
+            cy2 - headLen * Math.sin(angle - 0.4)
+        );
+        ctx.moveTo(cx2, cy2);
+        ctx.lineTo(
+            cx2 - headLen * Math.cos(angle + 0.4),
+            cy2 - headLen * Math.sin(angle + 0.4)
+        );
+        ctx.stroke();
+    }
+
+    // --- Hook up sliders ---
+    [rotSlider, sxSlider, sySlider, txSlider, tySlider].forEach(s => {
+        s.addEventListener('input', draw);
+    });
+
+    // --- Touch / mouse: allow dragging on canvas to set translation ---
+    let dragging = false;
+
+    function setTranslationFromPointer(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        const mx = (clientX - rect.left) * scaleX;
+        const my = (clientY - rect.top) * scaleY;
+
+        // Translation = pointer position relative to canvas center
+        const newTx = mx - originX;
+        const newTy = -(my - originY); // invert y
+
+        // Clamp to slider range
+        const clampedTx = Math.max(-150, Math.min(150, Math.round(newTx)));
+        const clampedTy = Math.max(-150, Math.min(150, Math.round(newTy)));
+
+        txSlider.value = clampedTx;
+        tySlider.value = clampedTy;
+        draw();
+    }
+
+    canvas.addEventListener('mousedown', (e) => {
+        dragging = true;
+        setTranslationFromPointer(e.clientX, e.clientY);
+    });
+    canvas.addEventListener('mousemove', (e) => {
+        if (!dragging) return;
+        setTranslationFromPointer(e.clientX, e.clientY);
+    });
+    canvas.addEventListener('mouseup', () => { dragging = false; });
+    canvas.addEventListener('mouseleave', () => { dragging = false; });
+
+    // Touch events
+    canvas.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        dragging = true;
+        const t = e.touches[0];
+        setTranslationFromPointer(t.clientX, t.clientY);
+    }, { passive: false });
+    canvas.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        if (!dragging) return;
+        const t = e.touches[0];
+        setTranslationFromPointer(t.clientX, t.clientY);
+    }, { passive: false });
+    canvas.addEventListener('touchend', () => { dragging = false; });
+
+    // --- Initial draw ---
+    draw();
+})();
+</script>
+</body>
+</html>

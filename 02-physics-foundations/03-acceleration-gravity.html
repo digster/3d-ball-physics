@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2.3 — Acceleration & Gravity | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸ <a href="./01-what-is-simulation.html">Chapter 2: Physics Foundations</a> ▸ Acceleration & Gravity
+    </div>
+
+    <h1>2.3 — Acceleration & Gravity</h1>
+    <p class="subtitle">Acceleration is change in velocity. Gravity is a constant acceleration pulling everything down.</p>
+
+    <h2>What is Acceleration?</h2>
+    <p>
+        In the previous lesson, velocity told us how <em>position</em> changes over time.
+        <strong>Acceleration</strong> tells us how <em>velocity</em> changes over time.
+    </p>
+    <p>
+        If velocity is "how fast you're moving," then acceleration is "how fast your speed
+        is changing." A car going from 0 to 60 mph is accelerating. A ball getting faster
+        as it falls is accelerating.
+    </p>
+
+    <div class="formula">
+        acceleration = change in velocity / change in time &nbsp;&nbsp;|&nbsp;&nbsp; units: m/s²
+    </div>
+
+    <p>
+        The unit <strong>m/s²</strong> (meters per second squared) means "meters per second,
+        per second." Each second, the velocity increases by that many meters per second.
+        If acceleration is 10 m/s², then after 1 second you're going 10 m/s, after 2 seconds
+        you're going 20 m/s, after 3 seconds you're going 30 m/s, and so on.
+    </p>
+
+    <h2>Gravity: The Most Familiar Acceleration</h2>
+    <p>
+        <strong>Gravity</strong> is a constant acceleration that pulls everything toward the
+        ground. On Earth, its value is approximately:
+    </p>
+
+    <div class="formula">
+        g ≈ 9.81 m/s² &nbsp;&nbsp;(downward)
+    </div>
+
+    <p>
+        This means that every second, a falling object's downward velocity increases by about
+        9.81 m/s. After 1 second of free fall, it's moving at ~9.8 m/s. After 2 seconds,
+        ~19.6 m/s. After 3 seconds, ~29.4 m/s.
+    </p>
+    <p>
+        For simplicity in our simulations, we'll often round to <code>9.8</code> or even
+        <code>10 m/s²</code>. In pixel-based demos like the ones in this course, we'll scale
+        this up (e.g., to 400-800 px/s²) so the motion is clearly visible.
+    </p>
+
+    <div class="note">
+        <strong>Why everything falls at the same rate</strong>
+        A feather and a bowling ball experience the same gravitational acceleration (9.81 m/s²).
+        The only reason a feather falls slower in real life is air resistance, not gravity.
+        In a vacuum, they fall at exactly the same speed. Our simulation will show this by
+        default — we'll add air drag later as a separate force.
+    </div>
+
+    <h2>The Two-Step Update</h2>
+    <p>
+        With acceleration, our simulation update becomes two steps instead of one:
+    </p>
+
+    <pre><code>// Step 1: Acceleration changes velocity
+velocity += acceleration * dt;
+
+// Step 2: Velocity changes position
+position += velocity * dt;</code></pre>
+
+    <p>
+        This is the heart of almost every physics simulation. The order matters:
+        we update velocity first, <em>then</em> use the new velocity to update position.
+    </p>
+
+    <div class="warning">
+        <strong>Order Matters!</strong>
+        Always update velocity before position. If you do it the other way around, the
+        simulation will behave slightly differently (it'll be less accurate). This particular
+        ordering is called <strong>Semi-Implicit Euler</strong> integration, and it's more
+        stable than the naive approach.
+    </div>
+
+    <h2>Watch It Fall</h2>
+    <p>
+        The ball below falls under gravity. Watch the velocity arrow grow as the ball
+        accelerates. Use the slider to change the strength of gravity — try setting it to
+        zero (no gravity) or cranking it up high.
+    </p>
+
+    <div class="demo-area">
+        <canvas id="demoCanvas" width="740" height="420"></canvas>
+    </div>
+
+    <div class="controls">
+        <div class="control-group">
+            <label>Gravity Strength</label>
+            <input type="range" id="gravitySlider" min="0" max="2000" value="600" step="50">
+            <span class="value-display" id="gravityValue">600 px/s²</span>
+        </div>
+        <button id="resetBtn">Reset</button>
+    </div>
+
+    <div class="readout" id="readout">
+        <span>y: 30</span> <span>vy: 0.0</span> <span>time: 0.00s</span>
+    </div>
+
+    <h2>The Code</h2>
+    <p>Here's the simulation loop for a ball falling under gravity:</p>
+    <pre><code>const gravity = 600;  // px/s² (scaled for screen visibility)
+let y = 30;           // Start near the top
+let vy = 0;           // Start at rest
+
+function update(dt) {
+    // Step 1: Gravity accelerates the ball downward
+    vy += gravity * dt;
+
+    // Step 2: Velocity moves the ball
+    y += vy * dt;
+
+    // Bounce off the floor
+    if (y + radius > floorY) {
+        y = floorY - radius;       // Snap to floor
+        vy = -vy * 0.8;            // Reverse velocity, lose some energy
+    }
+}
+
+// Notice: we never set y directly (like y = some_formula).
+// The position *emerges* from the accumulation of velocity over time.</code></pre>
+
+    <h2>Acceleration vs. Constant Speed</h2>
+    <p>
+        A common misconception is that falling objects move at a constant speed. They don't.
+        They <strong>accelerate</strong> — they get faster and faster. That's why the velocity
+        arrow in the demo grows longer as the ball falls.
+    </p>
+    <p>
+        Without air resistance, there's no limit to how fast a falling object can go. In reality,
+        air drag eventually balances gravity, creating a "terminal velocity." We'll cover
+        that when we learn about forces.
+    </p>
+
+    <div class="key-idea">
+        <strong>Key Idea</strong>
+        Acceleration is the rate of change of velocity. Gravity is just a constant
+        acceleration of ~9.81 m/s² pointing downward. The two-step update
+        (velocity += acceleration * dt, then position += velocity * dt) is the
+        fundamental building block of physics simulation.
+    </div>
+
+    <h2>Exercises</h2>
+    <ol>
+        <li>Set gravity to 0. What happens? Why doesn't the ball move? (Hint: what's its initial velocity?)</li>
+        <li>Set gravity very high (2000). How does the bounce behavior change?</li>
+        <li>If gravity is 600 px/s² and the ball starts at rest, what will its velocity be after 0.5 seconds? (Answer: 300 px/s)</li>
+        <li>Why does the ball eventually stop bouncing? (Hint: look at the restitution in the code.)</li>
+    </ol>
+
+    <div class="nav-footer">
+        <a href="./02-position-velocity.html">← Previous: Position & Velocity</a>
+        <a href="./04-newtons-laws.html">Next: Newton's Three Laws →</a>
+    </div>
+</div>
+
+<script>
+    // ── Acceleration & Gravity Demo ──
+    const canvas = document.getElementById('demoCanvas');
+    const ctx = canvas.getContext('2d');
+    const radius = 20;
+    const floorY = canvas.height - 50;
+    const startY = radius + 20;
+
+    // Ball state
+    let y = startY;
+    let vy = 0;
+    let gravity = 600;
+    let elapsed = 0;
+
+    // --- Controls ---
+    const gravitySlider = document.getElementById('gravitySlider');
+    const gravityDisplay = document.getElementById('gravityValue');
+    const readout = document.getElementById('readout');
+    const resetBtn = document.getElementById('resetBtn');
+
+    gravitySlider.addEventListener('input', () => {
+        gravity = parseFloat(gravitySlider.value);
+        gravityDisplay.textContent = gravity + ' px/s²';
+    });
+
+    resetBtn.addEventListener('click', () => {
+        y = startY;
+        vy = 0;
+        elapsed = 0;
+        trail.length = 0;
+    });
+
+    // --- Trail for showing the path ---
+    const trail = [];
+    const ballX = canvas.width / 2;
+
+    // --- Velocity history for the mini chart ---
+    const velocityHistory = [];
+    const maxHistory = 200;
+
+    // --- Drawing helpers ---
+    function drawArrow(x1, y1, x2, y2, color) {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const len = Math.sqrt(dx * dx + dy * dy);
+        if (len < 2) return;
+
+        const headLen = Math.min(10, len * 0.3);
+        const angle = Math.atan2(dy, dx);
+
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - headLen * Math.cos(angle - 0.4), y2 - headLen * Math.sin(angle - 0.4));
+        ctx.lineTo(x2 - headLen * Math.cos(angle + 0.4), y2 - headLen * Math.sin(angle + 0.4));
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+    }
+
+    /** Draws a small velocity-over-time chart in the corner */
+    function drawVelocityChart() {
+        const chartX = 30;
+        const chartY = 30;
+        const chartW = 160;
+        const chartH = 80;
+
+        // Background
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+        ctx.fillRect(chartX, chartY, chartW, chartH);
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(chartX, chartY, chartW, chartH);
+
+        // Label
+        ctx.fillStyle = '#64748b';
+        ctx.font = '10px system-ui';
+        ctx.textAlign = 'left';
+        ctx.fillText('Velocity over time', chartX + 5, chartY + 12);
+
+        // Zero line
+        const midY = chartY + chartH / 2;
+        ctx.beginPath();
+        ctx.setLineDash([3, 3]);
+        ctx.moveTo(chartX, midY);
+        ctx.lineTo(chartX + chartW, midY);
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 0.5;
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Draw velocity curve
+        if (velocityHistory.length > 1) {
+            ctx.beginPath();
+            const maxVel = 800; // Scale factor for display
+            for (let i = 0; i < velocityHistory.length; i++) {
+                const px = chartX + (i / maxHistory) * chartW;
+                const py = midY - (velocityHistory[i] / maxVel) * (chartH / 2 - 5);
+                if (i === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+            }
+            ctx.strokeStyle = '#ef4444';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+        }
+    }
+
+    // --- Main loop ---
+    let lastTime = performance.now();
+
+    function loop(now) {
+        const dt = Math.min((now - lastTime) / 1000, 0.05);
+        lastTime = now;
+        elapsed += dt;
+
+        // --- Physics update ---
+        // Step 1: gravity accelerates the ball
+        vy += gravity * dt;
+
+        // Step 2: velocity moves the ball
+        y += vy * dt;
+
+        // Bounce off floor
+        if (y + radius > floorY) {
+            y = floorY - radius;
+            vy = -vy * 0.8;
+
+            // Stop tiny bounces
+            if (Math.abs(vy) < 8) {
+                vy = 0;
+                y = floorY - radius;
+            }
+        }
+
+        // Bounce off ceiling
+        if (y - radius < 0) {
+            y = radius;
+            vy = Math.abs(vy) * 0.8;
+        }
+
+        // Record trail and velocity
+        trail.push(y);
+        if (trail.length > 400) trail.shift();
+
+        velocityHistory.push(vy);
+        if (velocityHistory.length > maxHistory) velocityHistory.shift();
+
+        // --- Draw ---
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Floor
+        ctx.beginPath();
+        ctx.moveTo(20, floorY);
+        ctx.lineTo(canvas.width - 20, floorY);
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Floor hatching
+        for (let x = 30; x < canvas.width - 20; x += 15) {
+            ctx.beginPath();
+            ctx.moveTo(x, floorY);
+            ctx.lineTo(x - 8, floorY + 12);
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+        }
+
+        // Trail on the right side — shows vertical position over time
+        const trailX = canvas.width - 40;
+        for (let i = 1; i < trail.length; i++) {
+            const alpha = i / trail.length * 0.5;
+            const tx = trailX - (trail.length - i) * 0.8;
+            ctx.beginPath();
+            ctx.arc(tx, trail[i], 1.5, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(59, 130, 246, ${alpha})`;
+            ctx.fill();
+        }
+
+        // Ball shadow on floor
+        const shadowScale = 1 - (floorY - y) / (floorY - radius);
+        const shadowAlpha = Math.max(0, Math.min(0.2, shadowScale * 0.2));
+        ctx.beginPath();
+        ctx.ellipse(ballX, floorY + 2, radius * (0.5 + shadowScale * 0.5), 4, 0, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(0, 0, 0, ${shadowAlpha})`;
+        ctx.fill();
+
+        // Ball
+        ctx.beginPath();
+        ctx.arc(ballX, y, radius, 0, Math.PI * 2);
+        ctx.fillStyle = '#3b82f6';
+        ctx.fill();
+        ctx.strokeStyle = '#1e40af';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Highlight
+        ctx.beginPath();
+        ctx.arc(ballX - 6, y - 6, 5, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+        ctx.fill();
+
+        // Velocity arrow — points in the direction of motion
+        const arrowLen = vy * 0.15;  // Scale for visibility
+        if (Math.abs(vy) > 5) {
+            drawArrow(ballX, y, ballX, y + arrowLen, '#ef4444');
+
+            // Label the velocity value next to the arrow
+            ctx.fillStyle = '#ef4444';
+            ctx.font = 'bold 12px monospace';
+            ctx.textAlign = 'left';
+            ctx.fillText(vy.toFixed(0) + ' px/s', ballX + radius + 10, y + arrowLen / 2);
+        }
+
+        // Gravity arrow (always pointing down, constant length)
+        if (gravity > 0) {
+            const gArrowLen = Math.min(60, gravity * 0.05);
+            drawArrow(ballX - 40, y, ballX - 40, y + gArrowLen, '#22c55e');
+            ctx.fillStyle = '#22c55e';
+            ctx.font = '11px system-ui';
+            ctx.textAlign = 'right';
+            ctx.fillText('g', ballX - 48, y + gArrowLen / 2 + 4);
+        }
+
+        // Velocity chart
+        drawVelocityChart();
+
+        // --- Update readout ---
+        const spans = readout.querySelectorAll('span');
+        spans[0].textContent = 'y: ' + y.toFixed(0);
+        spans[1].textContent = 'vy: ' + vy.toFixed(1);
+        spans[2].textContent = 'time: ' + elapsed.toFixed(2) + 's';
+
+        requestAnimationFrame(loop);
+    }
+
+    requestAnimationFrame(loop);
+</script>
+</body>
+</html>

@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>1.3 — 3D Coordinates | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸ <a href="./01-number-line.html">Chapter 1: Math Foundations</a> ▸ 3D Coordinates
+    </div>
+
+    <h1>1.3 — 3D Coordinates</h1>
+    <p class="subtitle">Add one more axis, and you can describe any point in space.</p>
+
+    <h2>Adding Depth: The Z-Axis</h2>
+    <p>
+        In 2D, we had two axes (x and y) that let us describe positions on a flat surface.
+        But the real world has <strong>depth</strong> — things can be in front of or behind other things.
+        To capture this, we add a third axis: the <strong>z-axis</strong>.
+    </p>
+    <p>
+        Now every point in space is described by three numbers: <code>(x, y, z)</code>.
+    </p>
+    <ul>
+        <li><strong>x</strong> — left/right</li>
+        <li><strong>y</strong> — up/down</li>
+        <li><strong>z</strong> — forward/backward (toward/away from you)</li>
+    </ul>
+
+    <h2>The Right-Hand Rule</h2>
+    <p>
+        Different 3D systems arrange their axes differently. Three.js (the library we'll use) follows
+        the <strong>right-hand convention</strong>:
+    </p>
+    <ol>
+        <li>Point your right hand's fingers along the <strong>x-axis</strong> (right).</li>
+        <li>Curl them toward the <strong>y-axis</strong> (up).</li>
+        <li>Your thumb points along the <strong>z-axis</strong> (toward you / out of the screen).</li>
+    </ol>
+
+    <div class="note">
+        <strong>Convention</strong>
+        Three.js uses <strong>Y-up</strong>: the y-axis points upward. Some other engines (like Unity)
+        also use Y-up, while others (like Blender's default) use Z-up. It doesn't matter which you use
+        as long as you're consistent — but we'll stick with Y-up throughout this guide.
+    </div>
+
+    <h2>Try It — Move the Point in 3D</h2>
+    <p>Use the sliders to move a point through 3D space. Drag the scene to rotate the camera.</p>
+
+    <div class="demo-area" id="demo-container" style="height: 450px; position: relative;">
+    </div>
+    <div class="controls" id="controls"></div>
+    <div class="readout" id="readout">
+        <span>x: 0.00</span>
+        <span>y: 0.00</span>
+        <span>z: 0.00</span>
+    </div>
+
+    <h2>How Colors Map to Axes</h2>
+    <p>
+        In 3D graphics, there's a universal color convention for axes:
+    </p>
+    <table>
+        <tr><th>Axis</th><th>Color</th><th>Direction</th></tr>
+        <tr><td>X</td><td style="color: #ef4444; font-weight: bold;">Red</td><td>Left / Right</td></tr>
+        <tr><td>Y</td><td style="color: #22c55e; font-weight: bold;">Green</td><td>Down / Up</td></tr>
+        <tr><td>Z</td><td style="color: #3b82f6; font-weight: bold;">Blue</td><td>Away / Toward you</td></tr>
+    </table>
+    <p>
+        Remember: <strong>RGB = XYZ</strong>. Red is X, Green is Y, Blue is Z. You'll see this in every 3D
+        application — Blender, Unity, Unreal, Three.js, everywhere.
+    </p>
+
+    <h2>The Code — Your First Three.js Scene</h2>
+    <pre><code>import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// 1. Create the scene (the world)
+const scene = new THREE.Scene();
+
+// 2. Create a camera (your eyes)
+const camera = new THREE.PerspectiveCamera(50, width / height, 0.1, 100);
+camera.position.set(6, 5, 6);
+camera.lookAt(0, 0, 0);
+
+// 3. Create the renderer (draws pixels)
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(width, height);
+container.appendChild(renderer.domElement);
+
+// 4. Add axis lines (R=X, G=Y, B=Z)
+scene.add(new THREE.AxesHelper(5));
+
+// 5. Add a sphere that we can move
+const sphere = new THREE.Mesh(
+    new THREE.SphereGeometry(0.3, 24, 24),
+    new THREE.MeshStandardMaterial({ color: 0x3b82f6 })
+);
+scene.add(sphere);
+
+// 6. Add light so we can see
+scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+dirLight.position.set(5, 10, 5);
+scene.add(dirLight);
+
+// 7. Add grid on the floor
+scene.add(new THREE.GridHelper(10, 10, 0xcccccc, 0xe5e5e5));
+
+// 8. OrbitControls let you drag to rotate the view
+const controls = new OrbitControls(camera, renderer.domElement);
+
+// 9. Animation loop
+function animate() {
+    controls.update();
+    renderer.render(scene, camera);
+}
+renderer.setAnimationLoop(animate);
+
+// 10. Move the sphere with slider values
+function updatePosition(x, y, z) {
+    sphere.position.set(x, y, z);
+}</code></pre>
+
+    <div class="key-idea">
+        <strong>Key Idea</strong>
+        A Three.js scene needs three things: a <strong>Scene</strong> (the world), a <strong>Camera</strong>
+        (your viewpoint), and a <strong>Renderer</strong> (draws it to the screen). Everything else —
+        objects, lights, controls — is added on top.
+    </div>
+
+    <h2>Exercises</h2>
+    <ol>
+        <li>Set all sliders to 0. Where is the point? (At the origin — where all axes meet.)</li>
+        <li>Move only the Y slider to 3. The point moves straight up.</li>
+        <li>Drag the scene to look at it from the top. Can you see that XZ forms the "floor"?</li>
+        <li>Set X=2, Y=0, Z=2. The point is on the floor, diagonally away from origin.</li>
+    </ol>
+
+    <div class="nav-footer">
+        <a href="./02-2d-coordinates.html">← Previous: 2D Coordinates</a>
+        <a href="./04-what-is-a-vector.html">Next: What is a Vector? →</a>
+    </div>
+</div>
+
+<!-- Three.js via CDN importmap -->
+<script type="importmap">
+{
+    "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.174.0/examples/jsm/"
+    }
+}
+</script>
+
+<script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // --- Setup ---
+    const container = document.getElementById('demo-container');
+    const width = container.clientWidth;
+    const height = container.clientHeight;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xf8fafc);
+
+    const camera = new THREE.PerspectiveCamera(50, width / height, 0.1, 100);
+    camera.position.set(6, 5, 6);
+    camera.lookAt(0, 0, 0);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(width, height);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    container.appendChild(renderer.domElement);
+
+    // --- Scene Contents ---
+
+    // Grid on the XZ plane (floor)
+    scene.add(new THREE.GridHelper(10, 10, 0xcccccc, 0xe8e8e8));
+
+    // Axis lines
+    const axesHelper = new THREE.AxesHelper(5);
+    scene.add(axesHelper);
+
+    // Axis labels (using sprites for text)
+    function makeLabel(text, color, pos) {
+        const canvas2d = document.createElement('canvas');
+        canvas2d.width = 64; canvas2d.height = 64;
+        const ctx2d = canvas2d.getContext('2d');
+        ctx2d.font = 'bold 48px system-ui';
+        ctx2d.fillStyle = color;
+        ctx2d.textAlign = 'center';
+        ctx2d.textBaseline = 'middle';
+        ctx2d.fillText(text, 32, 32);
+        const texture = new THREE.CanvasTexture(canvas2d);
+        const material = new THREE.SpriteMaterial({ map: texture });
+        const sprite = new THREE.Sprite(material);
+        sprite.position.copy(pos);
+        sprite.scale.set(0.5, 0.5, 1);
+        scene.add(sprite);
+    }
+    makeLabel('X', '#ef4444', new THREE.Vector3(5.5, 0, 0));
+    makeLabel('Y', '#22c55e', new THREE.Vector3(0, 5.5, 0));
+    makeLabel('Z', '#3b82f6', new THREE.Vector3(0, 0, 5.5));
+
+    // The movable point (sphere)
+    const sphereGeom = new THREE.SphereGeometry(0.25, 24, 24);
+    const sphereMat = new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.3, metalness: 0.1 });
+    const sphere = new THREE.Mesh(sphereGeom, sphereMat);
+    scene.add(sphere);
+
+    // Trail line from origin to point
+    const trailMat = new THREE.LineBasicMaterial({ color: 0x3b82f6, opacity: 0.4, transparent: true });
+    const trailGeom = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, 0)
+    ]);
+    const trail = new THREE.Line(trailGeom, trailMat);
+    scene.add(trail);
+
+    // Projection lines (dashed lines to each axis plane)
+    const dashMat = new THREE.LineDashedMaterial({ color: 0x94a3b8, dashSize: 0.15, gapSize: 0.1, opacity: 0.5, transparent: true });
+
+    function makeDashLine() {
+        const geom = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+        const line = new THREE.Line(geom, dashMat.clone());
+        line.computeLineDistances();
+        scene.add(line);
+        return line;
+    }
+    const projX = makeDashLine();
+    const projY = makeDashLine();
+    const projZ = makeDashLine();
+
+    // Lights
+    scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+    dirLight.position.set(5, 10, 5);
+    scene.add(dirLight);
+
+    // Controls
+    const orbitControls = new OrbitControls(camera, renderer.domElement);
+    orbitControls.enableDamping = true;
+    orbitControls.dampingFactor = 0.08;
+
+    // --- Sliders ---
+    const controlsPanel = document.getElementById('controls');
+
+    let px = 0, py = 0, pz = 0;
+
+    function makeSlider(label, color, onChange) {
+        const group = document.createElement('div');
+        group.className = 'control-group';
+        const lbl = document.createElement('label');
+        lbl.textContent = label;
+        lbl.style.color = color;
+        const display = document.createElement('span');
+        display.className = 'value-display';
+        display.style.color = color;
+        display.textContent = '0.00';
+        const slider = document.createElement('input');
+        slider.type = 'range'; slider.min = -4; slider.max = 4;
+        slider.step = 0.1; slider.value = 0;
+        slider.style.accentColor = color;
+        slider.addEventListener('input', () => {
+            const v = parseFloat(slider.value);
+            display.textContent = v.toFixed(2);
+            onChange(v);
+            updatePoint();
+        });
+        group.append(lbl, display, slider);
+        controlsPanel.appendChild(group);
+    }
+
+    makeSlider('X Axis', '#ef4444', v => { px = v; });
+    makeSlider('Y Axis', '#22c55e', v => { py = v; });
+    makeSlider('Z Axis', '#3b82f6', v => { pz = v; });
+
+    function updatePoint() {
+        sphere.position.set(px, py, pz);
+
+        // Update trail line
+        const positions = trail.geometry.attributes.position.array;
+        positions[3] = px; positions[4] = py; positions[5] = pz;
+        trail.geometry.attributes.position.needsUpdate = true;
+
+        // Update projection lines
+        function updateLine(line, from, to) {
+            const pos = line.geometry.attributes.position.array;
+            pos[0] = from.x; pos[1] = from.y; pos[2] = from.z;
+            pos[3] = to.x; pos[4] = to.y; pos[5] = to.z;
+            line.geometry.attributes.position.needsUpdate = true;
+            line.computeLineDistances();
+        }
+        updateLine(projX, new THREE.Vector3(px, py, pz), new THREE.Vector3(0, py, pz));
+        updateLine(projY, new THREE.Vector3(px, py, pz), new THREE.Vector3(px, 0, pz));
+        updateLine(projZ, new THREE.Vector3(px, py, pz), new THREE.Vector3(px, py, 0));
+
+        // Update readout
+        const readout = document.getElementById('readout');
+        readout.children[0].textContent = `x: ${px.toFixed(2)}`;
+        readout.children[1].textContent = `y: ${py.toFixed(2)}`;
+        readout.children[2].textContent = `z: ${pz.toFixed(2)}`;
+    }
+
+    // --- Animation Loop ---
+    function animate() {
+        orbitControls.update();
+        renderer.render(scene, camera);
+    }
+    renderer.setAnimationLoop(animate);
+
+    // --- Resize ---
+    window.addEventListener('resize', () => {
+        const w = container.clientWidth;
+        const h = container.clientHeight;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+    });
+</script>
+</body>
+</html>

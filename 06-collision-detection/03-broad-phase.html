@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>6.3 — Broad Phase | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸
+        <a href="./01-sphere-plane.html">Chapter 6: Collision Detection</a> ▸
+        Broad Phase
+    </div>
+
+    <h1>6.3 — Broad Phase Collision Detection</h1>
+    <p class="subtitle">With many balls, checking every pair is too slow. The broad phase quickly eliminates pairs that can't possibly collide.</p>
+
+    <h2>The N² Problem</h2>
+    <p>
+        If you have 10 balls, you need to check <code>10 × 9 / 2 = 45</code> pairs. That's manageable.
+        But with 100 balls: <code>4,950</code> pairs. With 1,000 balls: <code>499,500</code> pairs.
+        The number of checks grows as <strong>N²</strong> — squaring the number of balls.
+    </p>
+    <p>
+        This is called the <strong>N² problem</strong>. At 60 fps, 1000 balls would require
+        ~30 million collision checks per second. That's too slow.
+    </p>
+
+    <div class="key-idea">
+        <strong>The Solution: Two Phases</strong>
+        <ol>
+            <li><strong>Broad phase</strong> — fast, approximate. "These pairs <em>might</em> collide."</li>
+            <li><strong>Narrow phase</strong> — slow, precise. "These pairs <em>actually</em> collide."</li>
+        </ol>
+        The broad phase eliminates 90%+ of pairs, leaving only a tiny set for expensive narrow phase testing.
+    </div>
+
+    <h2>Uniform Grid (Spatial Hashing)</h2>
+    <p>
+        The simplest broad phase: divide space into a grid of cells. Each ball is placed into
+        the cell(s) it overlaps. You only need to check pairs within the <em>same or neighboring cells</em>.
+    </p>
+    <p>
+        Steps:
+    </p>
+    <ol>
+        <li>Choose cell size ≥ (2 × maximum ball radius)</li>
+        <li>For each ball, compute which cell it's in: <code>cell = floor(position / cellSize)</code></li>
+        <li>Group balls by cell</li>
+        <li>For each ball, only test pairs in its own cell and the 8 neighboring cells (2D) or 26 neighbors (3D)</li>
+    </ol>
+
+    <h2>Interactive Demo</h2>
+    <p>
+        A 2D top-down view. Blue dots are balls. The grid overlay shows cells. Green cells are
+        queried for the selected ball (pink). Only balls in those cells need narrow phase testing.
+    </p>
+
+    <div class="demo-area">
+        <canvas id="canvas" width="720" height="400"></canvas>
+    </div>
+    <div class="controls" id="controls"></div>
+    <div class="readout" id="readout">
+        <span>Balls: 50</span>
+        <span>Brute force checks: 1225</span>
+        <span>Grid checks: 0</span>
+        <span>Saved: 0%</span>
+    </div>
+
+    <h2>The Code</h2>
+    <pre><code>class SpatialHash2D {
+    constructor(cellSize) {
+        this.cellSize = cellSize;
+        this.cells = new Map();
+    }
+
+    _key(cx, cy) { return `${cx},${cy}`; }
+
+    _cell(x, y) {
+        return {
+            cx: Math.floor(x / this.cellSize),
+            cy: Math.floor(y / this.cellSize)
+        };
+    }
+
+    clear() { this.cells.clear(); }
+
+    insert(ball) {
+        const { cx, cy } = this._cell(ball.x, ball.y);
+        const key = this._key(cx, cy);
+        if (!this.cells.has(key)) this.cells.set(key, []);
+        this.cells.get(key).push(ball);
+    }
+
+    // Returns all balls in neighboring cells (potential collision candidates)
+    query(ball) {
+        const { cx, cy } = this._cell(ball.x, ball.y);
+        const nearby = [];
+        for (let dx = -1; dx <= 1; dx++) {
+            for (let dy = -1; dy <= 1; dy++) {
+                const key = this._key(cx + dx, cy + dy);
+                const cell = this.cells.get(key);
+                if (cell) {
+                    for (const other of cell) {
+                        if (other !== ball) nearby.push(other);
+                    }
+                }
+            }
+        }
+        return nearby;
+    }
+}
+
+// Usage each frame:
+const grid = new SpatialHash2D(cellSize);
+grid.clear();
+for (const ball of balls) grid.insert(ball);
+
+for (const ballA of balls) {
+    const candidates = grid.query(ballA); // Only nearby balls
+    for (const ballB of candidates) {
+        narrowPhaseCheck(ballA, ballB);  // Expensive check, done rarely
+    }
+}</code></pre>
+
+    <h2>Exercises</h2>
+    <ol>
+        <li>Increase the ball count. How fast does the grid's advantage grow compared to brute force?</li>
+        <li>Change the cell size to very small (close to ball radius). Does efficiency improve or worsen? Why?</li>
+        <li>Change the cell size to very large. What happens?</li>
+    </ol>
+
+    <div class="nav-footer">
+        <a href="./02-sphere-sphere.html">← Previous: Sphere vs Sphere</a>
+        <a href="./04-narrow-phase.html">Next: Narrow Phase →</a>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+
+    let numBalls = 50;
+    let cellSize = 60;
+    let selectedIdx = 0;
+
+    // Generate random balls
+    let balls = [];
+    function initBalls() {
+        balls = Array.from({ length: numBalls }, (_, i) => ({
+            x: 10 + Math.random() * (W - 20),
+            y: 10 + Math.random() * (H - 20),
+            r: 8 + Math.random() * 6,
+            id: i
+        }));
+        selectedIdx = 0;
+    }
+
+    // Spatial hash
+    class SpatialHash2D {
+        constructor(cs) { this.cellSize = cs; this.cells = new Map(); }
+        _key(cx, cy) { return `${cx},${cy}`; }
+        _cell(x, y) { return { cx: Math.floor(x / this.cellSize), cy: Math.floor(y / this.cellSize) }; }
+        clear() { this.cells.clear(); }
+        insert(ball) {
+            const { cx, cy } = this._cell(ball.x, ball.y);
+            const k = this._key(cx, cy);
+            if (!this.cells.has(k)) this.cells.set(k, []);
+            this.cells.get(k).push(ball);
+        }
+        query(ball) {
+            const { cx, cy } = this._cell(ball.x, ball.y);
+            const nearby = [];
+            for (let dx = -1; dx <= 1; dx++) {
+                for (let dy = -1; dy <= 1; dy++) {
+                    const cell = this.cells.get(this._key(cx + dx, cy + dy));
+                    if (cell) for (const b of cell) { if (b !== ball) nearby.push(b); }
+                }
+            }
+            return nearby;
+        }
+        getQueriedCells(ball) {
+            const { cx, cy } = this._cell(ball.x, ball.y);
+            const cells = [];
+            for (let dx = -1; dx <= 1; dx++)
+                for (let dy = -1; dy <= 1; dy++)
+                    cells.push({ cx: cx + dx, cy: cy + dy });
+            return cells;
+        }
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, W, H);
+
+        // Background
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(0, 0, W, H);
+
+        const grid = new SpatialHash2D(cellSize);
+        grid.clear();
+        for (const b of balls) grid.insert(b);
+
+        const selected = balls[selectedIdx];
+        const candidates = grid.query(selected);
+        const candidateIds = new Set(candidates.map(b => b.id));
+        const queriedCells = grid.getQueriedCells(selected);
+        const queriedSet = new Set(queriedCells.map(c => `${c.cx},${c.cy}`));
+
+        // Draw queried cells (highlighted)
+        for (const { cx, cy } of queriedCells) {
+            const px = cx * cellSize, py = cy * cellSize;
+            ctx.fillStyle = 'rgba(59, 130, 246, 0.1)';
+            ctx.fillRect(px, py, cellSize, cellSize);
+        }
+
+        // Draw all grid cells (outline)
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 0.5;
+        const colsN = Math.ceil(W / cellSize), rowsN = Math.ceil(H / cellSize);
+        for (let c = 0; c <= colsN; c++) {
+            ctx.beginPath(); ctx.moveTo(c * cellSize, 0); ctx.lineTo(c * cellSize, H); ctx.stroke();
+        }
+        for (let r = 0; r <= rowsN; r++) {
+            ctx.beginPath(); ctx.moveTo(0, r * cellSize); ctx.lineTo(W, r * cellSize); ctx.stroke();
+        }
+
+        // Draw queried cell borders (stronger)
+        ctx.strokeStyle = 'rgba(59, 130, 246, 0.5)';
+        ctx.lineWidth = 1.5;
+        for (const { cx, cy } of queriedCells) {
+            ctx.strokeRect(cx * cellSize, cy * cellSize, cellSize, cellSize);
+        }
+
+        // Draw balls
+        for (const b of balls) {
+            const isSelected = b.id === selectedIdx;
+            const isCandidate = candidateIds.has(b.id);
+
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+
+            if (isSelected) {
+                ctx.fillStyle = '#ec4899';
+                ctx.strokeStyle = '#be185d';
+            } else if (isCandidate) {
+                ctx.fillStyle = '#f97316';
+                ctx.strokeStyle = '#c2410c';
+            } else {
+                ctx.fillStyle = 'rgba(59, 130, 246, 0.6)';
+                ctx.strokeStyle = '#1d4ed8';
+            }
+            ctx.lineWidth = 1.5;
+            ctx.fill();
+            ctx.stroke();
+        }
+
+        // Count stats
+        const bruteForce = numBalls * (numBalls - 1) / 2;
+        const gridChecks = candidates.length;
+        const saved = bruteForce > 0 ? Math.round((1 - gridChecks / bruteForce) * 100) : 0;
+
+        const ro = document.getElementById('readout');
+        ro.children[0].textContent = `Balls: ${numBalls}`;
+        ro.children[1].textContent = `Brute force pairs: ${bruteForce.toLocaleString()}`;
+        ro.children[2].textContent = `Grid candidates: ${gridChecks}`;
+        ro.children[3].textContent = `Saved: ~${saved}%`;
+    }
+
+    // Click to select different ball
+    canvas.addEventListener('click', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const mx = (e.clientX - rect.left) * (W / rect.width);
+        const my = (e.clientY - rect.top) * (H / rect.height);
+        let closest = 0, closestDist = Infinity;
+        balls.forEach((b, i) => {
+            const d = Math.hypot(b.x - mx, b.y - my);
+            if (d < closestDist) { closestDist = d; closest = i; }
+        });
+        selectedIdx = closest;
+        draw();
+    });
+    canvas.style.cursor = 'pointer';
+
+    // UI
+    const panel = document.getElementById('controls');
+    function mkSlider(label, min, max, value, step, onChange) {
+        const g = document.createElement('div'); g.className = 'control-group';
+        const lbl = document.createElement('label'); lbl.textContent = label;
+        const disp = document.createElement('span'); disp.className = 'value-display'; disp.textContent = value;
+        const sl = document.createElement('input'); sl.type = 'range'; sl.min = min; sl.max = max; sl.step = step; sl.value = value;
+        sl.addEventListener('input', () => { const v = parseInt(sl.value); disp.textContent = v; onChange(v); draw(); });
+        g.append(lbl, disp, sl); panel.appendChild(g);
+    }
+    mkSlider('Number of Balls', 5, 150, 50, 5, v => { numBalls = v; initBalls(); });
+    mkSlider('Cell Size (px)', 20, 200, 60, 5, v => { cellSize = v; });
+
+    const reshuffleBtn = document.createElement('button');
+    reshuffleBtn.textContent = 'Reshuffle Balls';
+    reshuffleBtn.className = 'secondary';
+    reshuffleBtn.addEventListener('click', () => { initBalls(); draw(); });
+    panel.appendChild(reshuffleBtn);
+
+    initBalls();
+    draw();
+</script>
+</body>
+</html>

@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>9.5 — Wind &amp; Environment | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸
+        <a href="./01-air-resistance-deep-dive.html">Chapter 9: Aerodynamics</a> ▸
+        Wind &amp; Environment
+    </div>
+
+    <h1>9.5 — Wind &amp; Environment</h1>
+    <p class="subtitle">Wind, altitude, and temperature change air density — and that changes everything about how far and how fast a ball flies.</p>
+
+    <h2>Wind as a Relative Velocity Problem</h2>
+    <p>
+        Aerodynamic forces depend on how fast the ball moves <em>relative to the air</em>, not
+        relative to the ground. If the wind is blowing at 10 m/s in the same direction the ball is
+        flying, the ball "feels" less airflow — less drag, less lift.
+    </p>
+    <div class="formula">v⃗<sub>relative</sub> = v⃗<sub>ball</sub> − v⃗<sub>wind</sub></div>
+    <p>
+        We simply replace all uses of <code>ball.vel</code> in drag and Magnus calculations with
+        <code>ball.vel − wind</code>. The physics equations don't change — only the input velocity does.
+    </p>
+    <pre><code>function step(ball, wind, dt) {
+    // Velocity relative to air
+    const relVel = {
+        x: ball.vel.x - wind.x,
+        y: ball.vel.y - wind.y,
+        z: ball.vel.z - wind.z
+    };
+
+    // All aerodynamic forces use relVel, not ball.vel
+    const drag   = dragForce(relVel, rho, Cd, radius);
+    const magnus = magnusForce(relVel, ball.omega, radius, rho, Cl);
+
+    // Gravity is independent of air
+    const gravity = { x: 0, y: -9.81 * ball.mass, z: 0 };
+
+    // Integrate
+    const ax = (drag.x + magnus.x + gravity.x) / ball.mass;
+    const ay = (drag.y + magnus.y + gravity.y) / ball.mass;
+    const az = (drag.z + magnus.z + gravity.z) / ball.mass;
+
+    ball.vel.x += ax * dt;
+    ball.vel.y += ay * dt;
+    ball.vel.z += az * dt;
+}</code></pre>
+
+    <h2>Tailwind vs Headwind</h2>
+    <p>
+        A <strong>tailwind</strong> (wind blowing with the ball) reduces effective drag, extending
+        range. A <strong>headwind</strong> increases relative speed, dramatically increasing drag
+        and shortening range. Headwinds affect fast-moving balls more than slow ones because
+        drag scales with v².
+    </p>
+    <p>
+        World record projectile ranges (javelin, shot put) are only valid in calm conditions
+        for this reason.
+    </p>
+
+    <h2>Air Density with Altitude</h2>
+    <p>
+        Air density decreases with altitude following the barometric formula. Approximately:
+    </p>
+    <div class="formula">ρ(h) ≈ 1.225 × e<sup>−h/8500</sup> kg/m³</div>
+    <p>
+        At Mexico City (2,240 m), ρ ≈ 0.96 kg/m³ — about 79% of sea level density.
+        The 1968 Olympics in Mexico City produced a wave of world records in throwing events
+        because the thinner air provided less resistance. Bob Beamon's long jump record stood
+        for 23 years partly because of this.
+    </p>
+    <pre><code>/**
+ * Air density at altitude using simplified barometric formula.
+ * @param {number} altitudeM - altitude in meters above sea level
+ * @param {number} tempC     - temperature in Celsius (default 15°C = ISA standard)
+ * @returns {number} density in kg/m³
+ */
+function airDensity(altitudeM, tempC = 15) {
+    const T = 273.15 + tempC;           // Kelvin
+    const T0 = 288.15;                  // Sea level standard temp (K)
+    const L = 0.0065;                   // Lapse rate (K/m)
+    const p0 = 101325;                  // Sea level pressure (Pa)
+    const R = 287.05;                   // Specific gas constant (J/(kg·K))
+    const g = 9.80665;                  // Gravity (m/s²)
+
+    // Pressure from hypsometric formula
+    const pressure = p0 * Math.pow(1 - L * altitudeM / T0, g / (L * R));
+    return pressure / (R * T);
+}</code></pre>
+
+    <h2>Temperature and Humidity</h2>
+    <p>
+        Warmer air is less dense (same pressure, higher temperature → gas expands). Cold night games
+        have slightly more drag than hot afternoon games. Humid air is actually <em>less</em> dense than
+        dry air at the same conditions (water vapor ~18 g/mol is lighter than the air mixture ~29 g/mol).
+        These effects are second-order (1–3% changes) but matter for precision analysis.
+    </p>
+
+    <h2>Interactive Demo — Wind and Altitude</h2>
+    <p>
+        Set wind direction and speed, altitude, and temperature. Compare trajectories in different
+        environmental conditions side by side.
+    </p>
+
+    <div class="demo-area">
+        <canvas id="canvas" width="720" height="400"></canvas>
+    </div>
+    <div class="controls" id="controls"></div>
+    <div class="readout" id="readout">
+        <span>Air density: 1.225 kg/m³</span>
+        <span>Wind: 0 m/s</span>
+        <span>Tailwind range: 0 m</span>
+        <span>No-wind range: 0 m</span>
+        <span>Headwind range: 0 m</span>
+    </div>
+
+    <h2>Exercises</h2>
+    <ol>
+        <li>Set altitude to 2240 m (Mexico City). Notice the ball flies farther — lower drag.</li>
+        <li>Set headwind to 10 m/s. At high launch speed, this significantly shortens range.</li>
+        <li>Set tailwind to 10 m/s. The ball feels lighter — range increases noticeably.</li>
+        <li>Temperature: go from 0°C (cold winter match) to 35°C (summer afternoon). How much does range change?</li>
+    </ol>
+
+    <div class="key-idea">
+        <strong>Denver Broncos "Mile High" Effect</strong>
+        At 1,609 m elevation, Denver's air density is ~83% of sea level. Football kickers at
+        Mile High Stadium kick the ball about 10–15% farther than at sea level — a significant
+        advantage when attempting long field goals. The 2020–21 NFL punting average in Denver
+        was measurably higher than any other stadium. The physics of altitude is not just for
+        track and field — it matters in any sport involving projectiles.
+    </div>
+
+    <div class="nav-footer">
+        <a href="./04-magnus-effect.html">← Previous: Magnus Effect</a>
+        <a href="./06-trajectory-prediction.html">Next: Trajectory Prediction →</a>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+
+    // ── Physical constants ─────────────────────────────────────────────────
+    const G = 9.81;
+    const BALL_R = 0.11, BALL_MASS = 0.43;
+    const CD = 0.47, CL = 0.30;
+    const A = Math.PI * BALL_R * BALL_R;
+
+    // ── Parameters ─────────────────────────────────────────────────────────
+    let launchSpeed = 28;   // m/s
+    let launchAngle = 32;   // degrees
+    let windSpeed = 0;      // m/s (+= tailwind, -= headwind)
+    let windZ = 0;          // m/s lateral wind
+    let altitudeM = 0;      // meters
+    let tempC = 15;         // Celsius
+    let spinRate = 0;       // rad/s (sidespin — +Y axis)
+
+    // ── Air density model ──────────────────────────────────────────────────
+    function airDensity(h, t) {
+        const T = 273.15 + t;
+        const T0 = 288.15;
+        const L = 0.0065;
+        const p0 = 101325;
+        const Rc = 287.05;
+        const pressure = p0 * Math.pow(Math.max(0, 1 - L * h / T0), G / (L * Rc));
+        return pressure / (Rc * T);
+    }
+
+    // ── Trajectory simulation ──────────────────────────────────────────────
+    function simulate(windX, windZcomp, rho) {
+        const angle = launchAngle * Math.PI / 180;
+        let x = 0, y = 0.5, z = 0;
+        let vx = launchSpeed * Math.cos(angle), vy = launchSpeed * Math.sin(angle), vz = 0;
+        const omega = { x: 0, y: spinRate, z: 0 }; // sidespin
+        const S = 0.5 * rho * CL * A * BALL_R;
+        const dt = 0.005;
+        const path = [{ x, y, z }];
+
+        for (let t = 0; t < 30; t += dt) {
+            // Relative velocity
+            const rx = vx - windX, ry = vy, rz = vz - windZcomp;
+            const rspeed = Math.sqrt(rx*rx + ry*ry + rz*rz);
+            if (rspeed < 0.001) break;
+
+            // Drag (opposes relative velocity)
+            const dragMag = 0.5 * rho * CD * A * rspeed * rspeed;
+            const dax = -(dragMag / BALL_MASS) * (rx / rspeed);
+            const day = -(dragMag / BALL_MASS) * (ry / rspeed);
+            const daz = -(dragMag / BALL_MASS) * (rz / rspeed);
+
+            // Magnus: F = S * (omega × relVel)
+            const mx = S * (omega.y * rz - omega.z * ry);
+            const my = S * (omega.z * rx - omega.x * rz);
+            const mz = S * (omega.x * ry - omega.y * rx);
+
+            // Accelerate
+            vx += (dax + mx / BALL_MASS) * dt;
+            vy += (-G + day + my / BALL_MASS) * dt;
+            vz += (daz + mz / BALL_MASS) * dt;
+
+            x += vx * dt; y += vy * dt; z += vz * dt;
+            path.push({ x, y: Math.max(0, y), z });
+            if (y <= 0) break;
+        }
+        return path;
+    }
+
+    // ── Scale / drawing ────────────────────────────────────────────────────
+    const FIELD_W = 80, FIELD_H = 25;
+    const ML = 45, MB = 40;
+    const SX = (W - ML - 10) / FIELD_W;
+    const SY = (H - MB - 20) / FIELD_H;
+
+    function world2s(x, y) {
+        return { sx: ML + x * SX, sy: H - MB - y * SY };
+    }
+
+    function drawPath(path, color, label, dashed = false) {
+        if (path.length < 2) return;
+        ctx.beginPath();
+        const p0 = world2s(path[0].x, path[0].y);
+        ctx.moveTo(p0.sx, p0.sy);
+        for (const p of path) {
+            const { sx, sy } = world2s(p.x, p.y);
+            ctx.lineTo(sx, sy);
+        }
+        ctx.strokeStyle = color;
+        ctx.lineWidth = dashed ? 1.5 : 2.5;
+        ctx.setLineDash(dashed ? [6, 4] : []);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const last = path[path.length - 1];
+        const { sx } = world2s(last.x, 0);
+        const { sy: gsy } = world2s(0, 0);
+        ctx.fillStyle = color;
+        ctx.font = '11px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${last.x.toFixed(1)}m`, Math.min(sx, W - 20), gsy + 18);
+
+        // Label near peak
+        const peak = path.reduce((m, p) => p.y > m.y ? p : m, path[0]);
+        const { sx: psx, sy: psy } = world2s(peak.x, peak.y);
+        ctx.fillText(label, psx, psy - 10);
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = '#f8fafc'; ctx.fillRect(0, 0, W, H);
+
+        const { sy: gsy } = world2s(0, 0);
+        ctx.fillStyle = '#86efac'; ctx.fillRect(ML, gsy, W - ML - 10, H - gsy);
+        ctx.strokeStyle = '#16a34a'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(ML, gsy); ctx.lineTo(W - 10, gsy); ctx.stroke();
+
+        // Grid
+        ctx.fillStyle = '#64748b'; ctx.font = '10px monospace'; ctx.textAlign = 'right';
+        for (let h = 5; h <= 25; h += 5) {
+            const { sy } = world2s(0, h);
+            if (sy < 10) break;
+            ctx.fillText(`${h}m`, ML - 3, sy + 3);
+            ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 0.5;
+            ctx.beginPath(); ctx.moveTo(ML, sy); ctx.lineTo(W - 10, sy); ctx.stroke();
+        }
+        ctx.textAlign = 'center';
+        for (let x = 10; x <= 80; x += 10) {
+            const { sx, sy } = world2s(x, 0);
+            ctx.fillText(`${x}m`, sx, sy + 16);
+        }
+
+        const rho = airDensity(altitudeM, tempC);
+
+        // Three trajectories: headwind, no wind, tailwind
+        const pathHead = simulate(-Math.abs(windSpeed) - 3, windZ, rho); // headwind of +3
+        const pathNone = simulate(0, windZ, rho);                         // no x-wind
+        const pathTail = simulate(Math.abs(windSpeed) + 3, windZ, rho);  // tailwind of +3
+
+        drawPath(pathHead, '#ef4444', 'Headwind', true);
+        drawPath(pathNone, '#64748b', 'No wind');
+        drawPath(pathTail, '#22c55e', 'Tailwind', true);
+
+        // Legend
+        ctx.font = '11px system-ui'; ctx.textAlign = 'left';
+        ctx.fillStyle = '#ef4444'; ctx.fillRect(W - 200, 24, 16, 3); ctx.fillText('Headwind (−3 m/s)', W - 180, 28);
+        ctx.fillStyle = '#64748b'; ctx.fillRect(W - 200, 40, 16, 3); ctx.fillText('No wind', W - 180, 44);
+        ctx.fillStyle = '#22c55e'; ctx.fillRect(W - 200, 56, 16, 3); ctx.fillText('Tailwind (+3 m/s)', W - 180, 60);
+
+        // Wind arrow in corner
+        if (windSpeed !== 0 || windZ !== 0) {
+            const wl = Math.sqrt(windSpeed * windSpeed + windZ * windZ);
+            const wx = windSpeed / wl, wz = windZ / wl;
+            ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 2;
+            const ax = 50, ay = 60;
+            ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ax + wx * 30, ay - wz * 20); ctx.stroke();
+            ctx.fillStyle = '#3b82f6'; ctx.font = 'bold 11px system-ui'; ctx.textAlign = 'center';
+            ctx.fillText(`Wind ${wl.toFixed(0)} m/s`, ax + wx * 15, ay + 16);
+        }
+
+        // Readout
+        const rangeHead = pathHead[pathHead.length - 1].x;
+        const rangeNone = pathNone[pathNone.length - 1].x;
+        const rangeTail = pathTail[pathTail.length - 1].x;
+        const ro = document.getElementById('readout');
+        ro.children[0].textContent = `Air density: ${rho.toFixed(4)} kg/m³ (sea level: 1.2250)`;
+        ro.children[1].textContent = `Wind: ${windSpeed > 0 ? '+' : ''}${windSpeed.toFixed(1)} m/s longitudinal, ${windZ.toFixed(1)} m/s lateral`;
+        ro.children[2].textContent = `Headwind range: ${rangeHead.toFixed(1)} m`;
+        ro.children[3].textContent = `No-wind range: ${rangeNone.toFixed(1)} m`;
+        ro.children[4].textContent = `Tailwind range: ${rangeTail.toFixed(1)} m`;
+    }
+
+    // ── Controls ───────────────────────────────────────────────────────────
+    const panel = document.getElementById('controls');
+
+    function mkSlider(label, min, max, value, step_v, decimals, onChange) {
+        const g = document.createElement('div'); g.className = 'control-group';
+        const lbl = document.createElement('label'); lbl.textContent = label;
+        const disp = document.createElement('span'); disp.className = 'value-display'; disp.textContent = value.toFixed(decimals);
+        const sl = document.createElement('input'); sl.type = 'range'; sl.min = min; sl.max = max; sl.step = step_v; sl.value = value;
+        sl.addEventListener('input', () => {
+            const v = parseFloat(sl.value);
+            disp.textContent = v.toFixed(decimals);
+            onChange(v);
+        });
+        g.append(lbl, disp, sl); panel.appendChild(g);
+    }
+
+    mkSlider('Launch Speed (m/s)', 10, 40, 28, 1, 0, v => { launchSpeed = v; });
+    mkSlider('Launch Angle (°)', 15, 65, 32, 1, 0, v => { launchAngle = v; });
+    mkSlider('Longitudinal Wind (m/s) + = tailwind', -15, 15, 0, 0.5, 1, v => { windSpeed = v; });
+    mkSlider('Lateral Wind (m/s)', -10, 10, 0, 0.5, 1, v => { windZ = v; });
+    mkSlider('Altitude (m)', 0, 4000, 0, 50, 0, v => { altitudeM = v; });
+    mkSlider('Temperature (°C)', -10, 45, 15, 1, 0, v => { tempC = v; });
+    mkSlider('Sidespin (rad/s)', -30, 30, 0, 1, 0, v => { spinRate = v; });
+
+    // City presets
+    const presetRow = document.createElement('div'); presetRow.className = 'control-group';
+    const cityPresets = [
+        { label: 'Sea level (London)', alt: 11, temp: 12 },
+        { label: 'Mexico City', alt: 2240, temp: 20 },
+        { label: 'Denver', alt: 1609, temp: 15 },
+        { label: 'Quito', alt: 2850, temp: 13 },
+    ];
+    cityPresets.forEach(c => {
+        const btn = document.createElement('button');
+        btn.textContent = c.label; btn.className = 'secondary';
+        btn.addEventListener('click', () => { altitudeM = c.alt; tempC = c.temp; });
+        presetRow.appendChild(btn);
+    });
+    panel.appendChild(presetRow);
+
+    // ── Animation loop ─────────────────────────────────────────────────────
+    function loop() { draw(); requestAnimationFrame(loop); }
+    requestAnimationFrame(loop);
+</script>
+</body>
+</html>

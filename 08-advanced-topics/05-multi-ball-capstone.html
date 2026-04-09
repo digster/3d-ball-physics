@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>8.5 — Multi-Ball Capstone | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸
+        <a href="./01-angular-velocity.html">Chapter 8: Advanced Topics</a> ▸
+        Multi-Ball Capstone
+    </div>
+
+    <h1>8.5 — Multi-Ball Capstone</h1>
+    <p class="subtitle">Everything from Chapters 5–8 in one scene: 3D physics, spatial hashing, sleep states, rotation, and constraints.</p>
+
+    <h2>What This Brings Together</h2>
+    <p>
+        This capstone integrates all the techniques from the last four chapters:
+    </p>
+    <ul>
+        <li><strong>3D physics</strong> — gravity, drag, bouncing off all six walls of a box</li>
+        <li><strong>Impulse-based collision response</strong> — with restitution and friction</li>
+        <li><strong>Spatial hashing</strong> — O(N) broad phase, not O(N²)</li>
+        <li><strong>Sleep states</strong> — balls that come to rest stop consuming CPU</li>
+        <li><strong>Angular velocity</strong> — visible spin on each ball</li>
+        <li><strong>InstancedMesh</strong> — all balls in a single draw call</li>
+        <li><strong>Slow motion</strong> — time scale slider lets you observe individual collisions</li>
+    </ul>
+
+    <div class="demo-area" id="demo-container" style="height: 500px; position: relative;"></div>
+    <div class="controls" id="controls"></div>
+    <div class="readout" id="readout">
+        <span>Balls: 0</span>
+        <span>Sleeping: 0</span>
+        <span>Collisions/frame: 0</span>
+        <span>Time scale: 1.00×</span>
+        <span>FPS: --</span>
+    </div>
+
+    <h2>Architecture Notes</h2>
+    <p>
+        The physics state is kept completely separate from the Three.js mesh. Each ball is a
+        plain JavaScript object with position, velocity, and angular velocity. The
+        <code>InstancedMesh</code> is updated each frame by writing transformation matrices from
+        the physics state. This "data-oriented" design means you can swap the renderer without
+        touching the physics, and vice versa.
+    </p>
+    <pre><code>// Each frame:
+// 1. Physics step (no Three.js involved at all)
+stepPhysics(dt);
+
+// 2. Upload matrices to GPU
+const matrix = new THREE.Matrix4();
+const color = new THREE.Color();
+for (let i = 0; i &lt; balls.length; i++) {
+    const b = balls[i];
+    // Build transform: translation * rotation * scale
+    matrix.compose(
+        new THREE.Vector3(b.x, b.y, b.z),
+        new THREE.Quaternion().setFromEuler(new THREE.Euler(b.rx, b.ry, b.rz)),
+        new THREE.Vector3(b.r, b.r, b.r)
+    );
+    instancedMesh.setMatrixAt(i, matrix);
+    color.setHSL(b.hue, 0.7, b.sleeping ? 0.35 : 0.55);
+    instancedMesh.setColorAt(i, color);
+}
+instancedMesh.instanceMatrix.needsUpdate = true;
+instancedMesh.instanceColor.needsUpdate = true;</code></pre>
+
+    <div class="key-idea">
+        <strong>Chapter 8 Summary</strong>
+        You now understand the full suite of advanced rigid-body simulation techniques:
+        angular velocity as a vector, torque creating spin via moment of inertia,
+        Jakobsen-style position-based constraints for rigid connections,
+        and the three performance pillars (spatial hashing, instanced rendering, object pooling).
+        The next chapter applies this foundation to a specific real-world physics domain:
+        aerodynamics and the Magnus effect — the science behind curved ball flight.
+    </div>
+
+    <div class="nav-footer">
+        <a href="./04-performance.html">← Previous: Performance</a>
+        <a href="../09-aerodynamics/01-air-resistance-deep-dive.html">Next: Air Resistance →</a>
+    </div>
+</div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.174.0/examples/jsm/"}}
+</script>
+<script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // ── Scene setup ────────────────────────────────────────────────────────
+    const container = document.getElementById('demo-container');
+    const W = container.clientWidth, H = container.clientHeight;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0d1117);
+    scene.fog = new THREE.Fog(0x0d1117, 18, 40);
+
+    const camera = new THREE.PerspectiveCamera(55, W / H, 0.1, 100);
+    camera.position.set(0, 6, 16);
+    camera.lookAt(0, 0, 0);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(W, H);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.2;
+    container.appendChild(renderer.domElement);
+
+    // ── Lighting ───────────────────────────────────────────────────────────
+    scene.add(new THREE.AmbientLight(0x6688cc, 0.4));
+
+    const sun = new THREE.DirectionalLight(0xffeedd, 1.5);
+    sun.position.set(6, 12, 8);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.camera.near = 1;
+    sun.shadow.camera.far = 40;
+    sun.shadow.camera.left = sun.shadow.camera.bottom = -10;
+    sun.shadow.camera.right = sun.shadow.camera.top = 10;
+    scene.add(sun);
+
+    // Rim light for depth
+    const rim = new THREE.DirectionalLight(0x4488ff, 0.5);
+    rim.position.set(-8, 4, -6);
+    scene.add(rim);
+
+    // ── Box (glass walls) ─────────────────────────────────────────────────
+    const BOX = 5.0; // half-extent in meters
+
+    // Floor with grid
+    const floorGeo = new THREE.PlaneGeometry(BOX * 2, BOX * 2, 20, 20);
+    const floorMat = new THREE.MeshStandardMaterial({ color: 0x1e2d3d, roughness: 0.9, metalness: 0.1 });
+    const floor = new THREE.Mesh(floorGeo, floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -BOX;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    // Grid helper on floor
+    const grid = new THREE.GridHelper(BOX * 2, 20, 0x334155, 0x1e293b);
+    grid.position.y = -BOX + 0.01;
+    scene.add(grid);
+
+    // Glass walls (4 sides + ceiling, no floor since we have the grid)
+    const wallMat = new THREE.MeshPhysicalMaterial({
+        color: 0x4488cc, transparent: true, opacity: 0.06,
+        roughness: 0, metalness: 0, side: THREE.BackSide
+    });
+    const boxGeo = new THREE.BoxGeometry(BOX * 2, BOX * 2, BOX * 2);
+    const boxMesh = new THREE.Mesh(boxGeo, wallMat);
+    scene.add(boxMesh);
+
+    // Wireframe box edges
+    const edges = new THREE.LineSegments(
+        new THREE.EdgesGeometry(boxGeo),
+        new THREE.LineBasicMaterial({ color: 0x334155, transparent: true, opacity: 0.4 })
+    );
+    scene.add(edges);
+
+    // ── Instanced Ball Mesh ───────────────────────────────────────────────
+    const MAX_BALLS = 60;
+    // Low-poly sphere (16 segments is plenty at this size)
+    const sphereGeo = new THREE.SphereGeometry(1, 16, 12);
+    const sphereMat = new THREE.MeshStandardMaterial({ roughness: 0.45, metalness: 0.1 });
+    const instancedMesh = new THREE.InstancedMesh(sphereGeo, sphereMat, MAX_BALLS);
+    instancedMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    instancedMesh.castShadow = true;
+    instancedMesh.receiveShadow = true;
+    scene.add(instancedMesh);
+
+    // ── Orbit controls ────────────────────────────────────────────────────
+    const orbit = new OrbitControls(camera, renderer.domElement);
+    orbit.enableDamping = true;
+    orbit.dampingFactor = 0.08;
+    orbit.minDistance = 5;
+    orbit.maxDistance = 35;
+
+    // ── Physics state ──────────────────────────────────────────────────────
+    // Each ball is a plain object — no Three.js classes in physics state!
+    let balls = [];
+    let nextId = 0;
+
+    // Parameters (mutable by controls)
+    let targetCount = 25;
+    let gravity = 9.81;
+    let restitution = 0.6;
+    let friction = 0.15;
+    let drag = 0.02;
+    let timeScale = 1.0;
+
+    // Sleep thresholds
+    const SLEEP_VEL = 0.15;
+    const SLEEP_TIME = 0.8;
+
+    // Spatial hash (3D)
+    class SH3 {
+        constructor(cs) { this.cs = cs; this.cells = new Map(); }
+        _key(cx, cy, cz) { return cx * 73856093 ^ cy * 19349663 ^ cz * 83492791; }
+        clear() { this.cells.clear(); }
+        insert(b) {
+            const cx = Math.floor(b.x / this.cs);
+            const cy = Math.floor(b.y / this.cs);
+            const cz = Math.floor(b.z / this.cs);
+            const k = this._key(cx, cy, cz);
+            if (!this.cells.has(k)) this.cells.set(k, []);
+            this.cells.get(k).push(b);
+        }
+        queryNeighbors(b) {
+            const cx = Math.floor(b.x / this.cs);
+            const cy = Math.floor(b.y / this.cs);
+            const cz = Math.floor(b.z / this.cs);
+            const r = [];
+            for (let dx = -1; dx <= 1; dx++)
+            for (let dy = -1; dy <= 1; dy++)
+            for (let dz = -1; dz <= 1; dz++) {
+                const cell = this.cells.get(this._key(cx+dx, cy+dy, cz+dz));
+                if (cell) for (const o of cell) if (o !== b) r.push(o);
+            }
+            return r;
+        }
+    }
+
+    let hash = new SH3(0.8);
+    let collisionsPerFrame = 0;
+
+    function spawnBall(x, y, z) {
+        const r = 0.35 + Math.random() * 0.3;
+        balls.push({
+            id: nextId++,
+            x: x ?? (Math.random() - 0.5) * BOX * 1.6,
+            y: y ?? BOX * 0.4 + Math.random() * BOX * 1.2,
+            z: z ?? (Math.random() - 0.5) * BOX * 1.6,
+            vx: (Math.random() - 0.5) * 4,
+            vy: (Math.random() - 0.5) * 2,
+            vz: (Math.random() - 0.5) * 4,
+            // Angular velocity (rad/s)
+            wx: (Math.random() - 0.5) * 8,
+            wy: (Math.random() - 0.5) * 8,
+            wz: (Math.random() - 0.5) * 8,
+            // Orientation (accumulated rotation — stored as Euler angles for simplicity)
+            rx: 0, ry: 0, rz: 0,
+            r,
+            mass: (4/3) * Math.PI * r * r * r, // Volume-proportional mass
+            hue: Math.random(),
+            sleeping: false,
+            sleepTimer: 0
+        });
+    }
+
+    function syncBallCount() {
+        while (balls.length < targetCount) spawnBall();
+        while (balls.length > targetCount) balls.pop();
+        instancedMesh.count = balls.length;
+    }
+
+    // ── Physics step ───────────────────────────────────────────────────────
+    function stepPhysics(dt) {
+        // dt is already scaled by timeScale in the caller
+        dt = Math.min(dt, 0.033);
+
+        // Integrate each awake ball
+        for (const b of balls) {
+            if (b.sleeping) continue;
+
+            // Gravity + drag
+            b.vy -= gravity * dt;
+            const speed = Math.sqrt(b.vx*b.vx + b.vy*b.vy + b.vz*b.vz);
+            if (speed > 0.001) {
+                const dragMag = drag * speed * speed;
+                b.vx -= (b.vx / speed) * dragMag * dt;
+                b.vy -= (b.vy / speed) * dragMag * dt;
+                b.vz -= (b.vz / speed) * dragMag * dt;
+            }
+
+            // Position
+            b.x += b.vx * dt;
+            b.y += b.vy * dt;
+            b.z += b.vz * dt;
+
+            // Rotation: integrate angular velocity into Euler angles
+            // (Simple Euler; for a capstone this is fine)
+            b.rx += b.wx * dt;
+            b.ry += b.wy * dt;
+            b.rz += b.wz * dt;
+
+            // Spin decay (air resistance on spin)
+            const spinDecay = Math.pow(0.995, dt * 60);
+            b.wx *= spinDecay; b.wy *= spinDecay; b.wz *= spinDecay;
+
+            // Wall collisions (AABB box ±BOX)
+            const walls = [
+                { axis: 'x', pos: BOX - b.r, vel: 'vx', sign: -1 },
+                { axis: 'x', pos: -(BOX - b.r), vel: 'vx', sign: 1 },
+                { axis: 'y', pos: BOX - b.r, vel: 'vy', sign: -1 },
+                { axis: 'y', pos: -(BOX - b.r), vel: 'vy', sign: 1 },
+                { axis: 'z', pos: BOX - b.r, vel: 'vz', sign: -1 },
+                { axis: 'z', pos: -(BOX - b.r), vel: 'vz', sign: 1 },
+            ];
+            for (const w of walls) {
+                const overshoot = (w.sign > 0 ? w.pos - b[w.axis] : b[w.axis] - w.pos);
+                if (overshoot > 0) {
+                    b[w.axis] = w.sign > 0 ? w.pos : -w.pos;
+                    b[w.vel] *= -restitution;
+                    // Tangential friction on bounce
+                    if (w.axis === 'y') { b.vx *= (1 - friction); b.vz *= (1 - friction); }
+                    if (w.axis === 'x') { b.vy *= (1 - friction); b.vz *= (1 - friction); }
+                    if (w.axis === 'z') { b.vx *= (1 - friction); b.vy *= (1 - friction); }
+                }
+            }
+        }
+
+        // Ball-ball collisions via spatial hash
+        hash.cs = Math.max(...balls.map(b => b.r), 0.3) * 2.5;
+        hash.clear();
+        for (const b of balls) hash.insert(b);
+
+        collisionsPerFrame = 0;
+        const resolved = new Set();
+        for (const a of balls) {
+            if (a.sleeping) continue;
+            for (const b of hash.queryNeighbors(a)) {
+                const pairKey = a.id < b.id ? (a.id << 20) | b.id : (b.id << 20) | a.id;
+                if (resolved.has(pairKey)) continue;
+                resolved.add(pairKey);
+
+                const dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
+                const distSq = dx*dx + dy*dy + dz*dz;
+                const minDist = a.r + b.r;
+                if (distSq >= minDist * minDist || distSq < 0.0001) continue;
+                collisionsPerFrame++;
+
+                const dist = Math.sqrt(distSq);
+                const nx = dx/dist, ny = dy/dist, nz = dz/dist;
+                const depth = minDist - dist;
+                const invTotal = 1 / (a.mass + b.mass);
+
+                // Wake sleeping ball
+                if (b.sleeping) { b.sleeping = false; b.sleepTimer = 0; }
+
+                // Position correction
+                a.x += nx * depth * b.mass * invTotal;
+                a.y += ny * depth * b.mass * invTotal;
+                a.z += nz * depth * b.mass * invTotal;
+                b.x -= nx * depth * a.mass * invTotal;
+                b.y -= ny * depth * a.mass * invTotal;
+                b.z -= nz * depth * a.mass * invTotal;
+
+                // Normal impulse
+                const relVn = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny + (a.vz - b.vz) * nz;
+                if (relVn < 0) {
+                    const j = -(1 + restitution) * relVn * a.mass * b.mass / (a.mass + b.mass);
+                    a.vx += nx * j / a.mass; a.vy += ny * j / a.mass; a.vz += nz * j / a.mass;
+                    b.vx -= nx * j / b.mass; b.vy -= ny * j / b.mass; b.vz -= nz * j / b.mass;
+
+                    // Spin transfer on collision: tangential impulse creates torque
+                    // Simplified: scale angular velocity change by friction
+                    const jFric = j * friction * 0.3;
+                    a.wx += (ny * b.vz - nz * b.vy) * jFric / a.mass;
+                    a.wy += (nz * b.vx - nx * b.vz) * jFric / a.mass;
+                    a.wz += (nx * b.vy - ny * b.vx) * jFric / a.mass;
+                }
+            }
+        }
+
+        // Sleep detection
+        for (const b of balls) {
+            if (b.sleeping) continue;
+            const speed = Math.sqrt(b.vx*b.vx + b.vy*b.vy + b.vz*b.vz);
+            if (speed < SLEEP_VEL) {
+                b.sleepTimer += dt;
+                if (b.sleepTimer >= SLEEP_TIME) {
+                    b.sleeping = true; b.vx = 0; b.vy = 0; b.vz = 0;
+                    b.wx = 0; b.wy = 0; b.wz = 0;
+                }
+            } else {
+                b.sleepTimer = 0;
+            }
+        }
+    }
+
+    // ── Upload physics state to GPU ────────────────────────────────────────
+    const _matrix = new THREE.Matrix4();
+    const _pos = new THREE.Vector3();
+    const _quat = new THREE.Quaternion();
+    const _euler = new THREE.Euler();
+    const _scale = new THREE.Vector3();
+    const _color = new THREE.Color();
+
+    function uploadToGPU() {
+        for (let i = 0; i < balls.length; i++) {
+            const b = balls[i];
+            _pos.set(b.x, b.y, b.z);
+            _euler.set(b.rx, b.ry, b.rz);
+            _quat.setFromEuler(_euler);
+            _scale.setScalar(b.r);
+            _matrix.compose(_pos, _quat, _scale);
+            instancedMesh.setMatrixAt(i, _matrix);
+
+            // Sleeping balls are desaturated and darker
+            _color.setHSL(b.hue, b.sleeping ? 0.2 : 0.7, b.sleeping ? 0.3 : 0.55);
+            instancedMesh.setColorAt(i, _color);
+        }
+        instancedMesh.instanceMatrix.needsUpdate = true;
+        if (instancedMesh.instanceColor) instancedMesh.instanceColor.needsUpdate = true;
+    }
+
+    // ── Controls ───────────────────────────────────────────────────────────
+    const panel = document.getElementById('controls');
+
+    function mkSlider(label, min, max, value, step_v, decimals, onChange) {
+        const g = document.createElement('div'); g.className = 'control-group';
+        const lbl = document.createElement('label'); lbl.textContent = label;
+        const disp = document.createElement('span'); disp.className = 'value-display'; disp.textContent = value.toFixed(decimals);
+        const sl = document.createElement('input'); sl.type = 'range'; sl.min = min; sl.max = max; sl.step = step_v; sl.value = value;
+        sl.addEventListener('input', () => {
+            const v = parseFloat(sl.value);
+            disp.textContent = v.toFixed(decimals);
+            onChange(v);
+        });
+        g.append(lbl, disp, sl); panel.appendChild(g);
+    }
+
+    mkSlider('Ball Count', 5, MAX_BALLS, 25, 1, 0, v => { targetCount = Math.round(v); syncBallCount(); });
+    mkSlider('Gravity (m/s²)', 0, 25, 9.81, 0.5, 1, v => { gravity = v; });
+    mkSlider('Restitution', 0, 1, 0.6, 0.05, 2, v => { restitution = v; });
+    mkSlider('Friction', 0, 0.5, 0.15, 0.01, 2, v => { friction = v; });
+    mkSlider('Air Drag', 0, 0.2, 0.02, 0.005, 3, v => { drag = v; });
+    mkSlider('Time Scale', 0.05, 2.0, 1.0, 0.05, 2, v => { timeScale = v; });
+
+    const btnRow = document.createElement('div'); btnRow.className = 'control-group';
+
+    const respawnBtn = document.createElement('button');
+    respawnBtn.textContent = 'Respawn All';
+    respawnBtn.addEventListener('click', () => { balls = []; nextId = 0; syncBallCount(); });
+
+    const wakeBtn = document.createElement('button');
+    wakeBtn.textContent = 'Wake All'; wakeBtn.className = 'secondary';
+    wakeBtn.addEventListener('click', () => {
+        balls.forEach(b => {
+            b.sleeping = false; b.sleepTimer = 0;
+            b.vx = (Math.random() - 0.5) * 6;
+            b.vy = Math.random() * 4 + 2;
+            b.vz = (Math.random() - 0.5) * 6;
+        });
+    });
+
+    const zeroGBtn = document.createElement('button');
+    zeroGBtn.textContent = 'Zero-G'; zeroGBtn.className = 'secondary';
+    zeroGBtn.addEventListener('click', () => {
+        gravity = 0;
+        // Update slider display
+        document.querySelectorAll('input[type=range]').forEach(sl => {
+            if (parseFloat(sl.min) === 0 && parseFloat(sl.max) === 25) {
+                sl.value = 0;
+                sl.previousElementSibling.textContent = '0.0';
+            }
+        });
+        balls.forEach(b => { b.sleeping = false; b.sleepTimer = 0; });
+    });
+
+    btnRow.append(respawnBtn, wakeBtn, zeroGBtn);
+    panel.appendChild(btnRow);
+
+    // ── Main loop ──────────────────────────────────────────────────────────
+    syncBallCount();
+
+    let fps = 0, fpsFrames = 0, fpsLast = performance.now();
+    const clock = new THREE.Clock();
+
+    function animate() {
+        const rawDt = Math.min(clock.getDelta(), 0.05);
+        const dt = rawDt * timeScale;
+
+        // Physics (2 substeps for stability)
+        const subDt = dt / 2;
+        stepPhysics(subDt);
+        stepPhysics(subDt);
+
+        uploadToGPU();
+
+        // Readout
+        fpsFrames++;
+        const now = performance.now();
+        if (now - fpsLast > 1000) { fps = fpsFrames; fpsFrames = 0; fpsLast = now; }
+        const sleeping = balls.filter(b => b.sleeping).length;
+        const ro = document.getElementById('readout');
+        ro.children[0].textContent = `Balls: ${balls.length}`;
+        ro.children[1].textContent = `Sleeping: ${sleeping}`;
+        ro.children[2].textContent = `Collisions/frame: ${collisionsPerFrame}`;
+        ro.children[3].textContent = `Time scale: ${timeScale.toFixed(2)}×`;
+        ro.children[4].textContent = `FPS: ${fps}`;
+
+        orbit.update();
+        renderer.render(scene, camera);
+    }
+
+    renderer.setAnimationLoop(animate);
+
+    // Resize
+    window.addEventListener('resize', () => {
+        const w = container.clientWidth, h = container.clientHeight;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+    });
+</script>
+</body>
+</html>

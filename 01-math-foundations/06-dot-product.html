@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>1.6 — The Dot Product | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸ <a href="./01-number-line.html">Chapter 1: Math Foundations</a> ▸ The Dot Product
+    </div>
+
+    <h1>1.6 — The Dot Product</h1>
+    <p class="subtitle">A single number that tells you how much two vectors agree with each other.</p>
+
+    <!-- ───────────────────────────────────────────────
+         Section: The Formula
+         ─────────────────────────────────────────────── -->
+    <h2>The Formula</h2>
+    <p>
+        The <strong>dot product</strong> (also called the <em>scalar product</em>) takes
+        two vectors and produces a single number:
+    </p>
+    <div class="formula">
+        A &middot; B = A.x * B.x + A.y * B.y
+    </div>
+    <p>
+        That's it — multiply the matching components and add them up. In 3D,
+        you'd also add <code>A.z * B.z</code>, but the idea is identical.
+    </p>
+    <p>
+        For example: if <code>A = {3, 2}</code> and <code>B = {1, 4}</code>, then
+        <code>A &middot; B = 3*1 + 2*4 = 3 + 8 = 11</code>.
+    </p>
+
+    <!-- ───────────────────────────────────────────────
+         Section: Geometric Meaning
+         ─────────────────────────────────────────────── -->
+    <h2>The Geometric Meaning</h2>
+    <p>
+        There's a second, equivalent formula that reveals what the dot product
+        actually <em>means</em> geometrically:
+    </p>
+    <div class="formula">
+        A &middot; B = |A| * |B| * cos(&theta;)
+    </div>
+    <p>
+        Here, <code>&theta;</code> is the angle between the two vectors, and
+        <code>|A|</code> and <code>|B|</code> are their magnitudes. This means the
+        dot product encodes the <strong>angle</strong> between two vectors.
+    </p>
+
+    <h3>The Three Key Cases</h3>
+    <table>
+        <tr><th>Dot Product</th><th>Angle</th><th>Meaning</th></tr>
+        <tr>
+            <td style="color: #22c55e; font-weight: bold;">Positive (&gt; 0)</td>
+            <td>Less than 90&deg;</td>
+            <td>Vectors point in <strong>similar</strong> directions</td>
+        </tr>
+        <tr>
+            <td style="color: #f59e0b; font-weight: bold;">Zero (= 0)</td>
+            <td>Exactly 90&deg;</td>
+            <td>Vectors are <strong>perpendicular</strong></td>
+        </tr>
+        <tr>
+            <td style="color: #ef4444; font-weight: bold;">Negative (&lt; 0)</td>
+            <td>Greater than 90&deg;</td>
+            <td>Vectors point in <strong>opposite</strong> directions</td>
+        </tr>
+    </table>
+
+    <div class="key-idea">
+        <strong>Key Idea</strong>
+        The dot product is a quick test for alignment. Positive means "roughly the same
+        way," zero means "perpendicular," negative means "roughly opposite." You don't
+        even need to compute the actual angle most of the time — the sign alone is enough.
+    </div>
+
+    <!-- ───────────────────────────────────────────────
+         Section: Projection
+         ─────────────────────────────────────────────── -->
+    <h2>Projection: How Much of A Lies Along B</h2>
+    <p>
+        One of the most useful applications of the dot product is
+        <strong>projection</strong>. The <em>scalar projection</em> of A onto B tells
+        you how much of A's length lies in the direction of B:
+    </p>
+    <div class="formula">
+        scalar projection = (A &middot; B) / |B|
+    </div>
+    <p>
+        To get the actual <em>vector projection</em> (a vector along B with that
+        length), you scale B's unit vector by the scalar projection:
+    </p>
+    <div class="formula">
+        vector projection = ((A &middot; B) / |B|&sup2;) * B
+    </div>
+    <p>
+        Think of it as "dropping a shadow" of A onto B. In the demo below, the
+        dashed green line shows this projection visually.
+    </p>
+
+    <!-- ───────────────────────────────────────────────
+         Section: Why It Matters
+         ─────────────────────────────────────────────── -->
+    <h2>Why It Matters for Physics</h2>
+    <p>
+        The dot product shows up everywhere in physics simulation:
+    </p>
+    <ul>
+        <li>
+            <strong>Ball vs wall:</strong> Is the ball moving <em>toward</em> or
+            <em>away from</em> the wall? Compute <code>velocity &middot; wall_normal</code>.
+            If it's negative, the ball is approaching; if positive, it's leaving.
+        </li>
+        <li>
+            <strong>Reflection:</strong> When a ball bounces off a surface, you use the
+            dot product to compute the reflection vector.
+        </li>
+        <li>
+            <strong>Lighting:</strong> In 3D rendering, the brightness of a surface
+            depends on <code>surface_normal &middot; light_direction</code>.
+        </li>
+    </ul>
+
+    <div class="note">
+        <strong>Intuition</strong>
+        Think of the dot product as asking: "If I'm walking in direction A, how much of
+        that walk takes me in direction B?" If A and B point the same way, the answer is
+        large. If they're perpendicular, the answer is zero — none of your walk helps
+        you go in direction B.
+    </div>
+
+    <!-- ───────────────────────────────────────────────
+         Section: Interactive Demo
+         ─────────────────────────────────────────────── -->
+    <h2>Try It — Drag Both Vectors</h2>
+    <p>
+        Drag the tips of vectors <strong style="color:#3b82f6;">A</strong> (blue) and
+        <strong style="color:#ef4444;">B</strong> (red). The readout shows the dot
+        product, angle, and projection. The dot product value is colored:
+        <span style="color:#22c55e; font-weight:bold;">green</span> when positive,
+        <span style="color:#f59e0b; font-weight:bold;">yellow</span> when near zero,
+        and <span style="color:#ef4444; font-weight:bold;">red</span> when negative.
+    </p>
+
+    <div class="demo-area">
+        <canvas id="dotCanvas" width="700" height="400"></canvas>
+    </div>
+    <div class="readout" id="readout">
+        <span>A &middot; B = 0.00</span>
+        <span>&theta; = 0.0&deg;</span>
+        <span>proj = 0.00</span>
+    </div>
+
+    <!-- ───────────────────────────────────────────────
+         Section: Code Example
+         ─────────────────────────────────────────────── -->
+    <h2>The Code</h2>
+    <pre><code>/** Dot product of two 2D vectors. */
+function dot(a, b) {
+    return a.x * b.x + a.y * b.y;
+}
+
+/** Magnitude (length) of a 2D vector. */
+function magnitude(v) {
+    return Math.sqrt(v.x * v.x + v.y * v.y);
+}
+
+/** Angle between two vectors in radians. */
+function angleBetween(a, b) {
+    const d = dot(a, b);
+    const mags = magnitude(a) * magnitude(b);
+    if (mags === 0) return 0;
+    // Clamp to [-1, 1] to avoid NaN from floating-point error
+    const cosTheta = Math.max(-1, Math.min(1, d / mags));
+    return Math.acos(cosTheta);
+}
+
+// Convert radians to degrees
+function toDegrees(radians) {
+    return radians * (180 / Math.PI);
+}
+
+// --- Example: Is the ball moving toward the wall? ---
+const velocity   = { x: 2, y: -3 };  // Ball's velocity
+const wallNormal = { x: 0, y: 1 };   // Wall faces upward
+
+const approach = dot(velocity, wallNormal);  // => -3
+// Negative! The ball is moving TOWARD the wall (against the normal).
+
+// --- Example: Angle between two vectors ---
+const a = { x: 1, y: 0 };
+const b = { x: 0, y: 1 };
+console.log(toDegrees(angleBetween(a, b)));  // => 90 (perpendicular)</code></pre>
+
+    <h3>Breaking It Down</h3>
+    <ol>
+        <li>
+            <strong><code>dot()</code></strong>: Multiplies matching components and sums
+            them. This is the core operation — one line of code.
+        </li>
+        <li>
+            <strong><code>angleBetween()</code></strong>: Uses the geometric formula
+            rearranged to solve for <code>&theta;</code>. The <code>Math.max/min</code>
+            clamp prevents floating-point rounding from producing values outside [-1, 1],
+            which would make <code>Math.acos</code> return <code>NaN</code>.
+        </li>
+        <li>
+            <strong>Wall collision check</strong>: A single dot product tells you if the
+            ball is approaching or leaving. No need to compute full angles.
+        </li>
+    </ol>
+
+    <!-- ───────────────────────────────────────────────
+         Section: Exercises
+         ─────────────────────────────────────────────── -->
+    <h2>Exercises</h2>
+    <ol>
+        <li>
+            Set A to <code>{1, 0}</code> and B to <code>{0, 1}</code>. Verify the dot
+            product is 0 and the angle is 90&deg; (perpendicular).
+        </li>
+        <li>
+            Set both vectors to <code>{2, 3}</code>. What's the dot product? (Answer:
+            <code>4 + 9 = 13</code>.) What's the angle? (Answer: 0&deg; — they're
+            identical.)
+        </li>
+        <li>
+            Set A to <code>{1, 0}</code> and B to <code>{-1, 0}</code>. The dot product
+            is -1 and the angle is 180&deg; — they point in exactly opposite directions.
+        </li>
+        <li>
+            Drag A and B so the dot product is as close to 0 as possible. Notice that the
+            vectors are always perpendicular when this happens, regardless of their lengths.
+        </li>
+        <li>
+            Look at the projection line in the demo. What happens to the projection when
+            the vectors are perpendicular? (Answer: the projection has zero length.)
+        </li>
+    </ol>
+
+    <div class="nav-footer">
+        <a href="./05-vector-operations.html">&larr; Previous: Vector Operations</a>
+        <a href="./07-cross-product.html">Next: The Cross Product &rarr;</a>
+    </div>
+</div>
+
+<script>
+    // ── Interactive Dot Product Demo ──
+    // Two draggable vectors showing dot product, angle, and projection.
+    // Dot product readout changes color based on sign.
+
+    const canvas = document.getElementById('dotCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // Coordinate system
+    const scale = 40;
+    const originX = canvas.width / 2;
+    const originY = canvas.height / 2;
+
+    // Vector A (blue) and Vector B (red)
+    let ax = 3, ay = 1;
+    let bx = 2, by = 3;
+
+    // ── Coordinate Helpers ──
+
+    function mathToScreen(mx, my) {
+        return { px: originX + mx * scale, py: originY - my * scale };
+    }
+
+    function screenToMath(px, py) {
+        return { x: (px - originX) / scale, y: -(py - originY) / scale };
+    }
+
+    function snap(val) {
+        return Math.round(val * 2) / 2;
+    }
+
+    // ── Vector Math ──
+
+    function dot(ax, ay, bx, by) {
+        return ax * bx + ay * by;
+    }
+
+    function magnitude(vx, vy) {
+        return Math.sqrt(vx * vx + vy * vy);
+    }
+
+    function angleBetween(ax, ay, bx, by) {
+        const d = dot(ax, ay, bx, by);
+        const mags = magnitude(ax, ay) * magnitude(bx, by);
+        if (mags === 0) return 0;
+        const cosTheta = Math.max(-1, Math.min(1, d / mags));
+        return Math.acos(cosTheta);
+    }
+
+    // ── Drawing ──
+
+    /** Draw an arrowhead at the tip of a vector. */
+    function drawArrowhead(fx, fy, tx, ty, size, color) {
+        const angle = Math.atan2(ty - fy, tx - fx);
+        ctx.save();
+        ctx.translate(tx, ty);
+        ctx.rotate(angle);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(-size, -size * 0.45);
+        ctx.lineTo(-size, size * 0.45);
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.restore();
+    }
+
+    /** Draw a labeled vector arrow from origin. */
+    function drawVector(vx, vy, color, label) {
+        const from = mathToScreen(0, 0);
+        const to = mathToScreen(vx, vy);
+        const len = Math.sqrt((to.px - from.px) ** 2 + (to.py - from.py) ** 2);
+
+        if (len < 2) return;
+
+        ctx.beginPath();
+        ctx.moveTo(from.px, from.py);
+        ctx.lineTo(to.px, to.py);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        drawArrowhead(from.px, from.py, to.px, to.py, 12, color);
+
+        // Label
+        if (label) {
+            ctx.fillStyle = color;
+            ctx.font = 'bold 14px system-ui';
+            ctx.textAlign = 'left';
+            ctx.fillText(label, to.px + 12, to.py - 8);
+        }
+    }
+
+    /** Draw a draggable tip circle. */
+    function drawTip(mx, my, color) {
+        const { px, py } = mathToScreen(mx, my);
+
+        // Glow
+        ctx.beginPath();
+        ctx.arc(px, py, 15, 0, Math.PI * 2);
+        ctx.fillStyle = color.replace(')', ', 0.12)').replace('rgb', 'rgba');
+        ctx.fill();
+
+        // Solid circle
+        ctx.beginPath();
+        ctx.arc(px, py, 8, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,0.2)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+    }
+
+    /** Draw the angle arc between two vectors. */
+    function drawAngleArc(ax, ay, bx, by, radius) {
+        const angleA = Math.atan2(ay, ax);
+        const angleB = Math.atan2(by, bx);
+
+        // Determine the shorter arc direction
+        let startAngle = -angleA; // Negate because canvas y-axis is flipped
+        let endAngle = -angleB;
+
+        ctx.beginPath();
+        ctx.arc(originX, originY, radius, startAngle, endAngle, startAngle > endAngle);
+        ctx.strokeStyle = 'rgba(249, 115, 22, 0.5)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Angle label
+        const midAngle = (startAngle + endAngle) / 2;
+        // Handle wrapping for the label position
+        let diff = endAngle - startAngle;
+        if (Math.abs(diff) > Math.PI) {
+            // Use the other midpoint
+            const mid2 = midAngle + Math.PI;
+            const labelX = originX + Math.cos(mid2) * (radius + 16);
+            const labelY = originY + Math.sin(mid2) * (radius + 16);
+            ctx.fillStyle = '#ea580c';
+            ctx.font = '12px system-ui';
+            ctx.textAlign = 'center';
+            const theta = angleBetween(ax, ay, bx, by) * (180 / Math.PI);
+            ctx.fillText(`${theta.toFixed(1)}\u00B0`, labelX, labelY + 4);
+        } else {
+            const labelX = originX + Math.cos(midAngle) * (radius + 16);
+            const labelY = originY + Math.sin(midAngle) * (radius + 16);
+            ctx.fillStyle = '#ea580c';
+            ctx.font = '12px system-ui';
+            ctx.textAlign = 'center';
+            const theta = angleBetween(ax, ay, bx, by) * (180 / Math.PI);
+            ctx.fillText(`${theta.toFixed(1)}\u00B0`, labelX, labelY + 4);
+        }
+    }
+
+    /** Draw the projection of A onto B. */
+    function drawProjection(ax, ay, bx, by) {
+        const magB = magnitude(bx, by);
+        if (magB === 0) return;
+
+        // Scalar projection of A onto B
+        const scalarProj = dot(ax, ay, bx, by) / magB;
+
+        // Unit vector along B
+        const ux = bx / magB;
+        const uy = by / magB;
+
+        // Vector projection endpoint
+        const projX = ux * scalarProj;
+        const projY = uy * scalarProj;
+
+        const projScreen = mathToScreen(projX, projY);
+        const aScreen = mathToScreen(ax, ay);
+
+        // Draw the projection line along B (thick dashed green)
+        const originScreen = mathToScreen(0, 0);
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(originScreen.px, originScreen.py);
+        ctx.lineTo(projScreen.px, projScreen.py);
+        ctx.strokeStyle = '#22c55e';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Draw a small circle at the projection point
+        ctx.beginPath();
+        ctx.arc(projScreen.px, projScreen.py, 5, 0, Math.PI * 2);
+        ctx.fillStyle = '#22c55e';
+        ctx.fill();
+
+        // Draw a dashed line from A's tip to the projection point (the "shadow drop")
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(aScreen.px, aScreen.py);
+        ctx.lineTo(projScreen.px, projScreen.py);
+        ctx.strokeStyle = 'rgba(34, 197, 94, 0.4)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Draw a small right-angle indicator at the projection point
+        const perpLen = 8; // pixels
+        // Perpendicular direction (rotate unit-B by 90 degrees)
+        const perpDirX = -uy;
+        const perpDirY = ux;
+        // In screen space, y is flipped
+        const psx = projScreen.px;
+        const psy = projScreen.py;
+        // Along B direction (screen)
+        const bDirScreenX = ux * scale;
+        const bDirScreenY = -uy * scale;
+        const bNorm = Math.sqrt(bDirScreenX * bDirScreenX + bDirScreenY * bDirScreenY);
+        const bNx = (bDirScreenX / bNorm) * perpLen;
+        const bNy = (bDirScreenY / bNorm) * perpLen;
+        // Perpendicular to B (screen)
+        const pNx = -bNy;
+        const pNy = bNx;
+
+        // Determine which side the right angle should face (toward A's tip)
+        const toAx = aScreen.px - psx;
+        const toAy = aScreen.py - psy;
+        const side = (toAx * pNx + toAy * pNy) > 0 ? 1 : -1;
+
+        ctx.beginPath();
+        ctx.moveTo(psx - bNx, psy - bNy);
+        ctx.lineTo(psx - bNx + pNx * side, psy - bNy + pNy * side);
+        ctx.lineTo(psx + pNx * side, psy + pNy * side);
+        ctx.strokeStyle = 'rgba(34, 197, 94, 0.6)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Label
+        ctx.fillStyle = '#22c55e';
+        ctx.font = '11px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText('proj', (originScreen.px + projScreen.px) / 2 + 10,
+                     (originScreen.py + projScreen.py) / 2 + 16);
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        const maxUnitsX = Math.ceil(canvas.width / (2 * scale));
+        const maxUnitsY = Math.ceil(canvas.height / (2 * scale));
+
+        // --- Grid ---
+        ctx.strokeStyle = '#f1f5f9';
+        ctx.lineWidth = 1;
+        for (let i = -maxUnitsX; i <= maxUnitsX; i++) {
+            const x = originX + i * scale;
+            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+        }
+        for (let i = -maxUnitsY; i <= maxUnitsY; i++) {
+            const y = originY + i * scale;
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+        }
+
+        // --- Axes ---
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(0, originY); ctx.lineTo(canvas.width, originY); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(originX, 0); ctx.lineTo(originX, canvas.height); ctx.stroke();
+
+        // Axis tick labels
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '11px system-ui';
+        ctx.textAlign = 'center';
+        for (let i = -maxUnitsX; i <= maxUnitsX; i++) {
+            if (i === 0) continue;
+            ctx.fillText(i.toString(), originX + i * scale, originY + 16);
+        }
+        ctx.textAlign = 'right';
+        for (let i = -maxUnitsY; i <= maxUnitsY; i++) {
+            if (i === 0) continue;
+            ctx.fillText((-i).toString(), originX - 6, originY + i * scale + 4);
+        }
+
+        // Origin dot
+        ctx.beginPath();
+        ctx.arc(originX, originY, 3, 0, Math.PI * 2);
+        ctx.fillStyle = '#1a1a2e';
+        ctx.fill();
+
+        // --- Projection of A onto B ---
+        drawProjection(ax, ay, bx, by);
+
+        // --- Angle arc ---
+        const magA = magnitude(ax, ay);
+        const magB = magnitude(bx, by);
+        if (magA > 0.1 && magB > 0.1) {
+            drawAngleArc(ax, ay, bx, by, 30);
+        }
+
+        // --- Vector A (blue) ---
+        drawVector(ax, ay, '#3b82f6', 'A');
+        drawTip(ax, ay, '#3b82f6');
+
+        // --- Vector B (red) ---
+        drawVector(bx, by, '#ef4444', 'B');
+        drawTip(bx, by, '#ef4444');
+
+        // --- Compute values ---
+        const dotVal = dot(ax, ay, bx, by);
+        const theta = angleBetween(ax, ay, bx, by) * (180 / Math.PI);
+        const scalarProj = magB > 0 ? dotVal / magB : 0;
+
+        // --- Dot product label in the canvas ---
+        // Color based on sign
+        let dotColor;
+        if (Math.abs(dotVal) < 0.5) {
+            dotColor = '#f59e0b'; // yellow for near-zero
+        } else if (dotVal > 0) {
+            dotColor = '#22c55e'; // green for positive
+        } else {
+            dotColor = '#ef4444'; // red for negative
+        }
+
+        ctx.fillStyle = dotColor;
+        ctx.font = 'bold 16px system-ui';
+        ctx.textAlign = 'left';
+        ctx.fillText(`A \u00B7 B = ${dotVal.toFixed(1)}`, 16, 28);
+
+        // --- Update readout ---
+        const readout = document.getElementById('readout');
+        const dotSpan = readout.children[0];
+        dotSpan.textContent = `A \u00B7 B = ${dotVal.toFixed(2)}`;
+        dotSpan.style.color = dotColor;
+        readout.children[1].textContent = `\u03B8 = ${theta.toFixed(1)}\u00B0`;
+        readout.children[2].textContent = `proj = ${scalarProj.toFixed(2)}`;
+    }
+
+    // ── Drag Interaction ──
+
+    let draggingTarget = null; // 'a' | 'b' | null
+
+    function eventToCanvas(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+            px: (clientX - rect.left) * (canvas.width / rect.width),
+            py: (clientY - rect.top) * (canvas.height / rect.height)
+        };
+    }
+
+    function isNear(px, py, mx, my) {
+        const screen = mathToScreen(mx, my);
+        const dx = px - screen.px;
+        const dy = py - screen.py;
+        return (dx * dx + dy * dy) < 20 * 20;
+    }
+
+    // Mouse events
+    canvas.addEventListener('mousedown', (e) => {
+        const { px, py } = eventToCanvas(e.clientX, e.clientY);
+        if (isNear(px, py, ax, ay)) {
+            draggingTarget = 'a';
+        } else if (isNear(px, py, bx, by)) {
+            draggingTarget = 'b';
+        }
+        if (draggingTarget) canvas.style.cursor = 'grabbing';
+    });
+
+    canvas.addEventListener('mousemove', (e) => {
+        const { px, py } = eventToCanvas(e.clientX, e.clientY);
+        if (draggingTarget) {
+            const math = screenToMath(px, py);
+            if (draggingTarget === 'a') { ax = snap(math.x); ay = snap(math.y); }
+            else                        { bx = snap(math.x); by = snap(math.y); }
+            draw();
+        } else {
+            canvas.style.cursor = (isNear(px, py, ax, ay) || isNear(px, py, bx, by))
+                ? 'grab' : 'default';
+        }
+    });
+
+    window.addEventListener('mouseup', () => {
+        draggingTarget = null;
+        canvas.style.cursor = 'default';
+    });
+
+    // Touch events
+    canvas.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        const { px, py } = eventToCanvas(e.touches[0].clientX, e.touches[0].clientY);
+        if (isNear(px, py, ax, ay)) draggingTarget = 'a';
+        else if (isNear(px, py, bx, by)) draggingTarget = 'b';
+    });
+
+    canvas.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        if (!draggingTarget) return;
+        const { px, py } = eventToCanvas(e.touches[0].clientX, e.touches[0].clientY);
+        const math = screenToMath(px, py);
+        if (draggingTarget === 'a') { ax = snap(math.x); ay = snap(math.y); }
+        else                        { bx = snap(math.x); by = snap(math.y); }
+        draw();
+    });
+
+    canvas.addEventListener('touchend', () => {
+        draggingTarget = null;
+    });
+
+    // Initial draw
+    draw();
+</script>
+</body>
+</html>

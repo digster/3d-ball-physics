@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>5.5 — Coefficient of Restitution | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸
+        <a href="./01-ball-falling-3d.html">Chapter 5: 3D Ball Simulation</a> ▸
+        Coefficient of Restitution
+    </div>
+
+    <h1>5.5 — Coefficient of Restitution</h1>
+    <p class="subtitle">Bounciness — from dead clay to super balls.</p>
+
+    <h2>What Is the Coefficient of Restitution?</h2>
+    <p>
+        The <strong>coefficient of restitution</strong> (written as <em>e</em> or <em>COR</em>) describes
+        how much speed a ball retains after bouncing. Specifically, it's the ratio of speed
+        <em>after</em> impact to speed <em>before</em>:
+    </p>
+    <div class="formula">e = |velocity after| / |velocity before|</div>
+    <ul>
+        <li><strong>e = 1</strong> — perfectly elastic. No energy lost. Ball bounces back to the exact same height. Only theoretical.</li>
+        <li><strong>e = 0</strong> — perfectly inelastic. All kinetic energy converted to heat/sound/deformation. Ball sticks (like clay).</li>
+        <li><strong>0 &lt; e &lt; 1</strong> — real world. Some energy lost per bounce.</li>
+    </ul>
+
+    <h2>Real-World Values</h2>
+    <table>
+        <tr><th>Object</th><th>Typical e</th><th>Behavior</th></tr>
+        <tr><td>Super ball (rubber)</td><td>0.90–0.95</td><td>Bounces almost as high as dropped from</td></tr>
+        <tr><td>Golf ball</td><td>0.78–0.83</td><td>Hard, deforms little, lots of energy stored</td></tr>
+        <tr><td>Basketball</td><td>0.75–0.80</td><td>Inflated — deforms and restores</td></tr>
+        <tr><td>Tennis ball</td><td>0.70–0.75</td><td>Fabric + pressurized core</td></tr>
+        <tr><td>Soccer ball</td><td>0.65–0.75</td><td>Depends on inflation pressure</td></tr>
+        <tr><td>Steel ball on steel</td><td>0.55–0.65</td><td>Hard materials, some energy in waves</td></tr>
+        <tr><td>Beanbag/sandbag</td><td>0.0–0.1</td><td>Very inelastic, fills/deforms</td></tr>
+    </table>
+
+    <h2>Energy Lost Per Bounce</h2>
+    <p>
+        Each bounce, a fraction of kinetic energy is lost. The fraction retained is <code>e²</code>
+        (because KE ∝ v²):
+    </p>
+    <div class="formula">KE_after = e² × KE_before</div>
+    <p>
+        After <em>n</em> bounces, the remaining height is: <code>h_n = e^(2n) × h₀</code>
+    </p>
+    <p>
+        For e = 0.8: after 5 bounces, height = 0.8^10 × h₀ ≈ 0.107 × h₀ — about 11% of the original height.
+    </p>
+
+    <h2>Interactive Demo — Three Balls, Different Bounciness</h2>
+    <p>
+        Three balls dropped from the same height simultaneously. Drag to orbit the camera.
+    </p>
+
+    <div class="demo-area" id="demo-container" style="height: 480px; position: relative;"></div>
+    <div class="controls" id="controls"></div>
+    <div class="readout" id="readout">
+        <span>e=0.3 height: 0.00</span>
+        <span>e=0.7 height: 0.00</span>
+        <span>e=0.95 height: 0.00</span>
+    </div>
+
+    <h2>The Code</h2>
+    <pre><code>// Collision response with restitution
+function handleFloorCollision(ball) {
+    if (ball.pos.y - ball.radius < 0) {
+        // Clamp position (never sink below floor)
+        ball.pos.y = ball.radius;
+
+        // Reflect velocity with energy loss
+        // Note: we use absolute value then multiply by e to avoid
+        // the ball "sticking" if already moving upward
+        if (ball.vel.y < 0) {
+            ball.vel.y = -ball.vel.y * ball.restitution;
+        }
+    }
+}
+
+// At very low velocities, just stop the ball (sleep state)
+if (Math.abs(ball.vel.y) < 0.05 && ball.pos.y < ball.radius + 0.01) {
+    ball.vel.y = 0;
+}</code></pre>
+
+    <div class="note">
+        <strong>The Stopping Condition</strong>
+        Without a stopping condition, a ball with e &lt; 1 will bounce infinitely many times in
+        a finite amount of time (Zeno's paradox!). We avoid this by zeroing the velocity when
+        it's below a threshold.
+    </div>
+
+    <h2>Exercises</h2>
+    <ol>
+        <li>Click "Drop All" and watch all three settle. Which stops first?</li>
+        <li>Notice the middle ball (e=0.7) after 5 bounces — it's at about 17% of the original height. Does this match e^10 ≈ 0.08^5?</li>
+        <li>What restitution value does a soccer ball need? Look at the table and try setting the slider to that range.</li>
+    </ol>
+
+    <div class="nav-footer">
+        <a href="./04-drag-and-friction.html">← Previous: Drag & Friction</a>
+        <a href="./06-complete-single-ball.html">Next: Complete Single Ball Demo →</a>
+    </div>
+</div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.174.0/examples/jsm/"}}
+</script>
+<script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const container = document.getElementById('demo-container');
+    const W = container.clientWidth, H = container.clientHeight;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x1e293b);
+
+    const camera = new THREE.PerspectiveCamera(50, W / H, 0.1, 100);
+    camera.position.set(0, 6, 12);
+    camera.lookAt(0, 3, 0);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(W, H);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    container.appendChild(renderer.domElement);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+    const sun = new THREE.DirectionalLight(0xffffff, 1.0);
+    sun.position.set(5, 15, 5); sun.castShadow = true;
+    scene.add(sun);
+
+    // Floor
+    const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(20, 20),
+        new THREE.MeshStandardMaterial({ color: 0x334155 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+    scene.add(new THREE.GridHelper(20, 20, 0x475569, 0x334155));
+
+    // Three balls with different restitution values
+    const BALL_RADIUS = 0.4;
+    const DROP_HEIGHT = 8;
+
+    const ballDefs = [
+        { e: 0.30, color: 0xef4444, x: -3, label: 'Low (e=0.30)\nClay / sandbag' },
+        { e: 0.70, color: 0xf59e0b, x:  0, label: 'Medium (e=0.70)\nSoccer ball' },
+        { e: 0.95, color: 0x22c55e, x:  3, label: 'High (e=0.95)\nSuper ball' },
+    ];
+
+    const balls = ballDefs.map(def => {
+        const mesh = new THREE.Mesh(
+            new THREE.SphereGeometry(BALL_RADIUS, 32, 32),
+            new THREE.MeshStandardMaterial({ color: def.color, roughness: 0.6 })
+        );
+        mesh.castShadow = true;
+        scene.add(mesh);
+
+        // Label sprite
+        const cv = document.createElement('canvas');
+        cv.width = 256; cv.height = 128;
+        const ctx = cv.getContext('2d');
+        ctx.fillStyle = 'rgba(0,0,0,0)';
+        ctx.fillRect(0, 0, 256, 128);
+        ctx.fillStyle = '#' + def.color.toString(16).padStart(6, '0');
+        ctx.font = 'bold 28px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText(`e = ${def.e}`, 128, 50);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '20px system-ui';
+        ctx.fillText(def.label.split('\n')[1], 128, 82);
+        const tex = new THREE.CanvasTexture(cv);
+        const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex }));
+        label.scale.set(2.5, 1.25, 1);
+        label.position.set(def.x, DROP_HEIGHT + 1.5, 0);
+        scene.add(label);
+
+        return {
+            mesh,
+            pos: new THREE.Vector3(def.x, DROP_HEIGHT, 0),
+            vel: new THREE.Vector3(0, 0, 0),
+            e: def.e,
+            bounces: 0,
+            active: true
+        };
+    });
+
+    function resetBalls() {
+        balls.forEach(b => {
+            b.pos.set(b.mesh.position.x, DROP_HEIGHT, 0);
+            b.vel.set(0, 0, 0);
+            b.bounces = 0;
+            b.active = true;
+        });
+    }
+
+    const clock = new THREE.Clock();
+    const FIXED_DT = 1 / 120;
+    let acc = 0;
+
+    const orbit = new OrbitControls(camera, renderer.domElement);
+    orbit.enableDamping = true;
+    orbit.target.set(0, 3, 0);
+
+    const panel = document.getElementById('controls');
+    const dropBtn = document.createElement('button');
+    dropBtn.textContent = 'Drop All';
+    dropBtn.addEventListener('click', resetBalls);
+    panel.appendChild(dropBtn);
+
+    function animate() {
+        const realDt = Math.min(clock.getDelta(), 0.1);
+        acc += realDt;
+
+        while (acc >= FIXED_DT) {
+            balls.forEach(b => {
+                if (!b.active) return;
+
+                b.vel.y -= 9.81 * FIXED_DT;
+                b.pos.addScaledVector(b.vel, FIXED_DT);
+
+                if (b.pos.y - BALL_RADIUS < 0) {
+                    b.pos.y = BALL_RADIUS;
+                    if (b.vel.y < 0) {
+                        b.vel.y = -b.vel.y * b.e;
+                        b.bounces++;
+                        // Sleep when basically at rest
+                        if (Math.abs(b.vel.y) < 0.05) {
+                            b.vel.y = 0;
+                            if (Math.abs(b.pos.y - BALL_RADIUS) < 0.01) b.active = false;
+                        }
+                    }
+                }
+            });
+            acc -= FIXED_DT;
+        }
+
+        balls.forEach((b, i) => {
+            b.mesh.position.copy(b.pos);
+        });
+
+        // Update readout
+        const ro = document.getElementById('readout');
+        balls.forEach((b, i) => {
+            ro.children[i].textContent = `e=${b.e} height: ${(b.pos.y - BALL_RADIUS).toFixed(2)}m`;
+        });
+
+        orbit.update();
+        renderer.render(scene, camera);
+    }
+    renderer.setAnimationLoop(animate);
+
+    window.addEventListener('resize', () => {
+        const w = container.clientWidth, h = container.clientHeight;
+        camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h);
+    });
+</script>
+</body>
+</html>

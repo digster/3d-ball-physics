@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>7.3 — Friction During Contact | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸
+        <a href="./01-impulse-resolution.html">Chapter 7: Collision Response</a> ▸
+        Friction During Contact
+    </div>
+
+    <h1>7.3 — Friction During Contact</h1>
+    <p class="subtitle">Friction acts along the contact surface — it's what makes spin transfer and angled bounces work.</p>
+
+    <h2>Why Contact Friction Matters</h2>
+    <p>
+        The impulse from lesson 7.1 only handles the velocity component <em>along</em> the collision normal.
+        But real collisions also have a friction component <em>perpendicular</em> to the normal (the
+        <strong>tangential</strong> direction).
+    </p>
+    <p>
+        Contact friction is what makes a ball slow its horizontal slide when it hits the floor.
+        Without it, a ball hitting the floor at an angle would bounce at a perfectly symmetric angle,
+        like a mirror reflection — too perfect to be realistic.
+    </p>
+
+    <h2>Coulomb Friction Model</h2>
+    <p>
+        The tangential impulse is bounded by the normal impulse times the friction coefficient μ:
+    </p>
+    <div class="formula">|j_tangential| ≤ μ × |j_normal|</div>
+    <p>
+        This is the <strong>Coulomb friction cone</strong>. If the sliding would require more friction
+        force than this limit, we cap it — the surfaces slip past each other (kinetic friction).
+        If it's within the limit, we use exactly the amount needed to stop the sliding (static friction).
+    </p>
+
+    <h2>The Full Impulse with Friction</h2>
+    <pre><code>function resolveCollisionWithFriction(ballA, ballB, contact) {
+    const { normal, penetrationDepth } = contact;
+    const e = Math.min(ballA.restitution, ballB.restitution);
+    const mu = (ballA.friction + ballB.friction) / 2;
+
+    // Position correction
+    const invTotal = 1 / (ballA.mass + ballB.mass);
+    ballA.pos.addScaledVector(normal,  penetrationDepth * ballB.mass * invTotal);
+    ballB.pos.addScaledVector(normal, -penetrationDepth * ballA.mass * invTotal);
+
+    const relVel = ballA.vel.clone().sub(ballB.vel);
+    const relVelNormal = relVel.dot(normal);
+    if (relVelNormal > 0) return; // Already separating
+
+    // ── Normal impulse ──────────────────────────────────────────────
+    const invMassSum = 1 / ballA.mass + 1 / ballB.mass;
+    const j = -(1 + e) * relVelNormal / invMassSum;
+    ballA.vel.addScaledVector(normal,  j / ballA.mass);
+    ballB.vel.addScaledVector(normal, -j / ballB.mass);
+
+    // ── Tangential impulse (friction) ───────────────────────────────
+    // Compute relative velocity AFTER normal impulse applied
+    const relVelAfter = ballA.vel.clone().sub(ballB.vel);
+
+    // Tangential component: relVel - (relVel · n) * n
+    const relVelTangentVec = relVelAfter.clone()
+        .addScaledVector(normal, -relVelAfter.dot(normal));
+    const tangentSpeed = relVelTangentVec.length();
+
+    if (tangentSpeed > 0.001) {
+        const tangentDir = relVelTangentVec.normalize();
+
+        // Friction impulse limited by Coulomb cone
+        const maxFriction = mu * Math.abs(j);
+        const jFriction = Math.min(tangentSpeed / invMassSum, maxFriction);
+
+        ballA.vel.addScaledVector(tangentDir, -jFriction / ballA.mass);
+        ballB.vel.addScaledVector(tangentDir,  jFriction / ballB.mass);
+    }
+}</code></pre>
+
+    <h2>Interactive Demo</h2>
+    <p>
+        A ball bounces off the floor. With friction enabled, its horizontal speed decreases on each bounce.
+        Without friction, it slides forever.
+    </p>
+
+    <div class="demo-area">
+        <canvas id="canvas" width="720" height="380"></canvas>
+    </div>
+    <div class="controls" id="controls"></div>
+    <div class="readout" id="readout">
+        <span>vx: 0.00 m/s</span>
+        <span>vy: 0.00 m/s</span>
+        <span>Speed: 0.00 m/s</span>
+        <span>Bounces: 0</span>
+    </div>
+
+    <h2>Exercises</h2>
+    <ol>
+        <li>Set μ = 0 (no friction). Watch the ball maintain its horizontal speed forever through bounces.</li>
+        <li>Set μ = 1 (high friction). Notice the ball almost stops horizontally on first bounce.</li>
+        <li>Try launching the ball at 30° vs 60° to the floor. Does friction affect steep vs shallow bounces differently?</li>
+    </ol>
+
+    <div class="nav-footer">
+        <a href="./02-elastic-vs-inelastic.html">← Previous: Elastic vs Inelastic</a>
+        <a href="./04-multiple-balls.html">Next: Multiple Balls →</a>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    const FLOOR_Y = H - 50;
+    const BALL_R = 22;
+    const SCALE = 60; // pixels per meter
+    const GRAVITY = 9.81 * SCALE;
+
+    let restitution = 0.75, mu = 0.4;
+    let useFriction = true;
+    let bounces = 0;
+    let playing = false;
+
+    function resetBall() {
+        return {
+            x: 100, y: FLOOR_Y - 200,
+            vx: 4 * SCALE, vy: 0
+        };
+    }
+    let ball = resetBall();
+
+    function step(dt) {
+        ball.vy += GRAVITY * dt;
+        ball.x += ball.vx * dt;
+        ball.y += ball.vy * dt;
+
+        // Floor collision
+        if (ball.y + BALL_R > FLOOR_Y) {
+            ball.y = FLOOR_Y - BALL_R;
+            if (ball.vy > 0) {
+                const jNormal = -(1 + restitution) * ball.vy; // mass=1, invMass sum simplified
+                ball.vy = ball.vy + jNormal; // = -restitution * vy
+                bounces++;
+
+                if (useFriction) {
+                    // Tangential = x direction (normal is y)
+                    const maxFriction = mu * Math.abs(jNormal);
+                    const jFriction = Math.min(Math.abs(ball.vx), maxFriction);
+                    ball.vx -= Math.sign(ball.vx) * jFriction;
+                }
+            }
+        }
+
+        // Wall bounce
+        if (ball.x - BALL_R < 0) { ball.x = BALL_R; ball.vx = Math.abs(ball.vx) * restitution; }
+        if (ball.x + BALL_R > W) { ball.x = W - BALL_R; ball.vx = -Math.abs(ball.vx) * restitution; }
+
+        // Stop tiny bouncing
+        if (Math.abs(ball.vy) < 1 && ball.y + BALL_R >= FLOOR_Y - 1) ball.vy = 0;
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = '#f8fafc'; ctx.fillRect(0, 0, W, H);
+
+        // Floor
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(0, FLOOR_Y, W, H - FLOOR_Y);
+        ctx.fillStyle = '#475569'; ctx.font = '12px system-ui';
+        ctx.fillText('Floor (y = 0)', 8, FLOOR_Y + 18);
+
+        // Ball shadow
+        const shadowScale = 1 - Math.min(1, (FLOOR_Y - ball.y) / 300);
+        ctx.beginPath(); ctx.arc(ball.x, FLOOR_Y - 2, BALL_R * shadowScale * 0.8, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(0,0,0,${shadowScale * 0.3})`; ctx.fill();
+
+        // Ball
+        const grad = ctx.createRadialGradient(ball.x - 6, ball.y - 6, 2, ball.x, ball.y, BALL_R);
+        grad.addColorStop(0, '#93c5fd'); grad.addColorStop(1, '#1d4ed8');
+        ctx.beginPath(); ctx.arc(ball.x, ball.y, BALL_R, 0, Math.PI * 2);
+        ctx.fillStyle = grad; ctx.fill();
+        ctx.strokeStyle = '#1e40af'; ctx.lineWidth = 2; ctx.stroke();
+
+        // Velocity vector
+        const scale = 0.18;
+        const vxLen = ball.vx * scale, vyLen = ball.vy * scale;
+        if (Math.abs(vxLen) + Math.abs(vyLen) > 2) {
+            ctx.beginPath(); ctx.moveTo(ball.x, ball.y); ctx.lineTo(ball.x + vxLen, ball.y + vyLen);
+            ctx.strokeStyle = '#f97316'; ctx.lineWidth = 3; ctx.stroke();
+            const angle = Math.atan2(vyLen, vxLen);
+            ctx.beginPath();
+            ctx.moveTo(ball.x + vxLen, ball.y + vyLen);
+            ctx.lineTo(ball.x + vxLen - 10 * Math.cos(angle - 0.4), ball.y + vyLen - 10 * Math.sin(angle - 0.4));
+            ctx.lineTo(ball.x + vxLen - 10 * Math.cos(angle + 0.4), ball.y + vyLen - 10 * Math.sin(angle + 0.4));
+            ctx.closePath(); ctx.fillStyle = '#f97316'; ctx.fill();
+
+            // Decomposed arrows
+            if (Math.abs(vxLen) > 2) {
+                ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.moveTo(ball.x, ball.y + BALL_R + 8); ctx.lineTo(ball.x + vxLen, ball.y + BALL_R + 8); ctx.stroke();
+                ctx.fillStyle = '#22c55e'; ctx.font = '11px monospace'; ctx.textAlign = 'center';
+                ctx.fillText(`vx=${(ball.vx / SCALE).toFixed(1)}`, ball.x + vxLen / 2, ball.y + BALL_R + 22);
+            }
+        }
+
+        // Friction label
+        ctx.fillStyle = useFriction ? '#22c55e' : '#ef4444';
+        ctx.font = 'bold 13px system-ui'; ctx.textAlign = 'right';
+        ctx.fillText(`Friction (μ=${mu.toFixed(2)}): ${useFriction ? 'ON' : 'OFF'}`, W - 10, 24);
+
+        // Readout
+        const ro = document.getElementById('readout');
+        ro.children[0].textContent = `vx: ${(ball.vx / SCALE).toFixed(2)} m/s`;
+        ro.children[1].textContent = `vy: ${(ball.vy / SCALE).toFixed(2)} m/s`;
+        ro.children[2].textContent = `Speed: ${(Math.hypot(ball.vx, ball.vy) / SCALE).toFixed(2)} m/s`;
+        ro.children[3].textContent = `Bounces: ${bounces}`;
+    }
+
+    // Controls
+    const panel = document.getElementById('controls');
+    function mkSlider(label, min, max, value, step_v, onChange) {
+        const g = document.createElement('div'); g.className = 'control-group';
+        const lbl = document.createElement('label'); lbl.textContent = label;
+        const disp = document.createElement('span'); disp.className = 'value-display'; disp.textContent = value.toFixed(2);
+        const sl = document.createElement('input'); sl.type = 'range'; sl.min = min; sl.max = max; sl.step = step_v; sl.value = value;
+        sl.addEventListener('input', () => { const v = parseFloat(sl.value); disp.textContent = v.toFixed(2); onChange(v); });
+        g.append(lbl, disp, sl); panel.appendChild(g);
+    }
+    mkSlider('Restitution (e)', 0, 1, 0.75, 0.01, v => { restitution = v; });
+    mkSlider('Friction (μ)', 0, 1, 0.4, 0.01, v => { mu = v; });
+
+    const btnRow = document.createElement('div'); btnRow.className = 'control-group';
+    const fricToggle = document.createElement('button'); fricToggle.textContent = 'Friction: ON';
+    fricToggle.addEventListener('click', () => { useFriction = !useFriction; fricToggle.textContent = `Friction: ${useFriction ? 'ON' : 'OFF'}`; fricToggle.className = useFriction ? '' : 'secondary'; });
+
+    const playBtn = document.createElement('button'); playBtn.textContent = 'Launch Ball'; playBtn.className = 'secondary';
+    playBtn.addEventListener('click', () => { ball = resetBall(); bounces = 0; playing = true; });
+
+    const resetBtn = document.createElement('button'); resetBtn.textContent = 'Reset'; resetBtn.className = 'secondary';
+    resetBtn.addEventListener('click', () => { ball = resetBall(); bounces = 0; playing = false; draw(); });
+
+    btnRow.append(fricToggle, playBtn, resetBtn); panel.appendChild(btnRow);
+
+    let lastTime = performance.now();
+    function loop(now) {
+        const dt = Math.min((now - lastTime) / 1000, 0.04);
+        lastTime = now;
+        if (playing) step(dt);
+        draw();
+        requestAnimationFrame(loop);
+    }
+    draw(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>

@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>6.2 — Sphere vs Sphere | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸
+        <a href="./01-sphere-plane.html">Chapter 6: Collision Detection</a> ▸
+        Sphere vs Sphere
+    </div>
+
+    <h1>6.2 — Sphere vs Sphere</h1>
+    <p class="subtitle">Two balls collide when the distance between their centers is less than the sum of their radii.</p>
+
+    <h2>The Simplest Shape Pair</h2>
+    <p>
+        Sphere-sphere collision detection is the most efficient shape-vs-shape test possible:
+        just one distance computation. This is one of the big reasons physics simulations
+        often approximate objects as spheres even when they aren't perfectly round.
+    </p>
+
+    <h2>The Math</h2>
+    <p>
+        Two spheres collide when the distance between their centers is less than the sum of their radii:
+    </p>
+    <div class="formula">|center_A − center_B| &lt; radius_A + radius_B</div>
+    <p>
+        In code, we avoid the expensive square root by comparing <em>squared</em> distances:
+    </p>
+    <div class="formula">|center_A − center_B|² &lt; (radius_A + radius_B)²</div>
+    <p>
+        When a collision is detected, we need:
+    </p>
+    <ul>
+        <li><strong>Collision normal</strong> — unit vector from B's center to A's center (the direction to push A away)</li>
+        <li><strong>Penetration depth</strong> — how deep the overlap is: <code>(r_A + r_B) − distance</code></li>
+        <li><strong>Contact point</strong> — midpoint of the overlap region</li>
+    </ul>
+
+    <h2>Interactive Demo — Drag the Spheres</h2>
+    <p>
+        Two spheres on a shared plane. Drag each slider to move the spheres closer.
+        They glow red when overlapping, showing penetration depth and the collision normal.
+    </p>
+
+    <div class="demo-area" id="demo-container" style="height: 420px; position: relative;"></div>
+    <div class="controls" id="controls"></div>
+    <div class="readout" id="readout">
+        <span>Distance: 4.00</span>
+        <span>Min dist: 2.50</span>
+        <span>Colliding: No</span>
+        <span>Depth: 0.00</span>
+    </div>
+
+    <h2>The Code</h2>
+    <pre><code>/**
+ * Detect sphere-sphere collision.
+ * @returns {object|null} collision info, or null if no collision
+ */
+function sphereSphereCollision(posA, radiusA, posB, radiusB) {
+    const diff = posA.clone().sub(posB);
+    const distSq = diff.lengthSq();
+    const minDist = radiusA + radiusB;
+    const minDistSq = minDist * minDist;
+
+    if (distSq < minDistSq) {
+        const dist = Math.sqrt(distSq);
+
+        // Avoid division by zero if spheres are exactly coincident
+        const normal = dist > 0.0001
+            ? diff.divideScalar(dist)   // Unit vector from B to A
+            : new THREE.Vector3(0, 1, 0); // Arbitrary fallback
+
+        return {
+            colliding: true,
+            normal,                         // Push A in this direction
+            penetrationDepth: minDist - dist,
+            contactPoint: posB.clone()
+                .addScaledVector(normal, radiusB)  // Point on B's surface
+        };
+    }
+    return null;
+}
+
+// Resolve by separating the spheres and exchanging velocity
+function resolveSphereSphere(ballA, ballB, contact) {
+    // 1. Separate (weighted by inverse mass — heavier ball moves less)
+    const totalMass = ballA.mass + ballB.mass;
+    ballA.position.addScaledVector(contact.normal,  contact.penetrationDepth * (ballB.mass / totalMass));
+    ballB.position.addScaledVector(contact.normal, -contact.penetrationDepth * (ballA.mass / totalMass));
+
+    // 2. Impulse exchange
+    const e = Math.min(ballA.restitution, ballB.restitution);
+    const relVel = ballA.velocity.clone().sub(ballB.velocity);
+    const relVelNormal = relVel.dot(contact.normal);
+
+    if (relVelNormal > 0) return; // Already separating
+
+    const j = -(1 + e) * relVelNormal / (1/ballA.mass + 1/ballB.mass);
+    ballA.velocity.addScaledVector(contact.normal,  j / ballA.mass);
+    ballB.velocity.addScaledVector(contact.normal, -j / ballB.mass);
+}</code></pre>
+
+    <h2>Exercises</h2>
+    <ol>
+        <li>Move one slider to the exact point where collision turns on. What is the distance?</li>
+        <li>Set radius A to 2 and radius B to 0.5. What is the new minimum distance?</li>
+        <li>Notice that the collision normal always points from B's center toward A's center. Why is this the correct push direction?</li>
+    </ol>
+
+    <div class="nav-footer">
+        <a href="./01-sphere-plane.html">← Previous: Sphere vs Plane</a>
+        <a href="./03-broad-phase.html">Next: Broad Phase →</a>
+    </div>
+</div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.174.0/examples/jsm/"}}
+</script>
+<script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const container = document.getElementById('demo-container');
+    const W = container.clientWidth, H = container.clientHeight;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x1e293b);
+
+    const camera = new THREE.PerspectiveCamera(50, W / H, 0.1, 50);
+    camera.position.set(0, 6, 10);
+    camera.lookAt(0, 0, 0);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(W, H);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    container.appendChild(renderer.domElement);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+    const sun = new THREE.DirectionalLight(0xffffff, 0.8);
+    sun.position.set(5, 10, 5); scene.add(sun);
+
+    // Floor
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(20, 20),
+        new THREE.MeshStandardMaterial({ color: 0x334155 }));
+    floor.rotation.x = -Math.PI / 2; floor.position.y = -0.01; scene.add(floor);
+
+    // Sphere A and B
+    let radiusA = 1.0, radiusB = 1.5;
+    let posAx = -2.5, posBx = 2.5;
+
+    const matA_normal = new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.4, transparent: true, opacity: 0.85 });
+    const matA_collide = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.4, transparent: true, opacity: 0.85, emissive: 0xaa0000, emissiveIntensity: 0.4 });
+    const matB_normal = new THREE.MeshStandardMaterial({ color: 0x8b5cf6, roughness: 0.4, transparent: true, opacity: 0.85 });
+    const matB_collide = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.4, transparent: true, opacity: 0.85, emissive: 0xaa0000, emissiveIntensity: 0.4 });
+
+    const geoA = new THREE.SphereGeometry(radiusA, 32, 32);
+    const geoB = new THREE.SphereGeometry(radiusB, 32, 32);
+    const meshA = new THREE.Mesh(geoA, matA_normal);
+    const meshB = new THREE.Mesh(geoB, matB_normal);
+    meshA.position.set(posAx, radiusA, 0);
+    meshB.position.set(posBx, radiusB, 0);
+    scene.add(meshA, meshB);
+
+    // Normal arrow (collision axis)
+    const arrow = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(), 1, 0x22c55e);
+    arrow.visible = false;
+    scene.add(arrow);
+
+    // Contact point sphere
+    const contactDot = new THREE.Mesh(
+        new THREE.SphereGeometry(0.1, 16, 16),
+        new THREE.MeshBasicMaterial({ color: 0xffff00 })
+    );
+    contactDot.visible = false;
+    scene.add(contactDot);
+
+    function updateScene() {
+        meshA.position.x = posAx; meshA.position.y = radiusA;
+        meshB.position.x = posBx; meshB.position.y = radiusB;
+
+        const diff = new THREE.Vector3(posAx - posBx, 0, 0);
+        const dist = Math.abs(diff.x);
+        const minDist = radiusA + radiusB;
+        const colliding = dist < minDist;
+        const depth = Math.max(0, minDist - dist);
+
+        meshA.material = colliding ? matA_collide : matA_normal;
+        meshB.material = colliding ? matB_collide : matB_normal;
+
+        if (colliding) {
+            const normal = diff.normalize();
+            arrow.position.set((posAx + posBx) / 2, Math.max(radiusA, radiusB) / 2, 0);
+            arrow.setDirection(normal);
+            arrow.setLength(1.5);
+            arrow.visible = true;
+
+            // Contact point: on surface of B toward A
+            contactDot.position.set(posBx + (posAx > posBx ? 1 : -1) * radiusB, radiusB, 0);
+            contactDot.visible = true;
+        } else {
+            arrow.visible = false;
+            contactDot.visible = false;
+        }
+
+        const ro = document.getElementById('readout');
+        ro.children[0].textContent = `Distance: ${dist.toFixed(3)}`;
+        ro.children[1].textContent = `Min dist (sum of radii): ${minDist.toFixed(2)}`;
+        ro.children[2].textContent = `Colliding: ${colliding ? 'YES ⚡' : 'No'}`;
+        ro.children[3].textContent = `Penetration depth: ${depth.toFixed(3)}`;
+    }
+
+    const orbit = new OrbitControls(camera, renderer.domElement);
+    orbit.enableDamping = true;
+
+    const panel = document.getElementById('controls');
+    function mkSlider(label, min, max, value, step, onChange) {
+        const g = document.createElement('div'); g.className = 'control-group';
+        const lbl = document.createElement('label'); lbl.textContent = label;
+        const disp = document.createElement('span'); disp.className = 'value-display'; disp.textContent = value.toFixed(2);
+        const sl = document.createElement('input'); sl.type = 'range'; sl.min = min; sl.max = max; sl.step = step; sl.value = value;
+        sl.addEventListener('input', () => { const v = parseFloat(sl.value); disp.textContent = v.toFixed(2); onChange(v); updateScene(); });
+        g.append(lbl, disp, sl); panel.appendChild(g);
+    }
+
+    mkSlider('Sphere A position (x)', -4, 0, -2.5, 0.05, v => { posAx = v; });
+    mkSlider('Sphere B position (x)', 0, 4, 2.5, 0.05, v => { posBx = v; });
+    mkSlider('Radius A', 0.3, 2.5, 1.0, 0.05, v => {
+        radiusA = v;
+        meshA.geometry.dispose();
+        meshA.geometry = new THREE.SphereGeometry(radiusA, 32, 32);
+        updateScene();
+    });
+    mkSlider('Radius B', 0.3, 2.5, 1.5, 0.05, v => {
+        radiusB = v;
+        meshB.geometry.dispose();
+        meshB.geometry = new THREE.SphereGeometry(radiusB, 32, 32);
+        updateScene();
+    });
+
+    function animate() { orbit.update(); renderer.render(scene, camera); }
+    renderer.setAnimationLoop(animate);
+    updateScene();
+
+    window.addEventListener('resize', () => {
+        const w = container.clientWidth, h = container.clientHeight;
+        camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h);
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lesson 10.9 — Slow Motion &amp; Replay</title>
+  <link rel="stylesheet" href="../style.css" />
+  <style>
+    body { background: #0f1117; color: #e2e8f0; font-family: 'Segoe UI', system-ui, sans-serif; margin: 0; padding: 0; }
+    .page-wrap { max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+    h1 { font-size: 2rem; font-weight: 700; color: #f8fafc; margin-bottom: 0.25rem; }
+    .subtitle { color: #94a3b8; margin-bottom: 2rem; font-size: 1.05rem; }
+    h2 { font-size: 1.3rem; font-weight: 600; color: #cbd5e1; margin: 2rem 0 0.75rem; border-left: 3px solid #22c55e; padding-left: 0.75rem; }
+    p { line-height: 1.75; color: #cbd5e1; margin: 0.5rem 0 1rem; }
+    code { background: #1e2a3a; padding: 0.15em 0.4em; border-radius: 4px; font-size: 0.88em; color: #93c5fd; }
+
+    #demo-wrap { background: #0d1420; border: 1px solid #1e2a3a; border-radius: 12px; overflow: hidden; margin: 1.5rem 0; }
+    #three-canvas { display: block; width: 100%; height: 480px; }
+
+    /* ── Replay controls bar ── */
+    .replay-bar { display: flex; align-items: center; gap: 0.75rem; padding: 0.7rem 1.25rem; background: #080d18; border-top: 1px solid #1e2a3a; flex-wrap: wrap; }
+    .rbtn { background: #141e2e; border: 1px solid #1e3a5f; border-radius: 6px; padding: 0.4rem 0.75rem; font-size: 0.82rem; color: #60a5fa; cursor: pointer; transition: all 0.18s; }
+    .rbtn:hover { background: #1a2a3a; }
+    .rbtn.active { background: #1e3a5f; border-color: #60a5fa; }
+
+    .speed-pills { display: flex; gap: 0.3rem; }
+    .spill { background: #141e2e; border: 1px solid #1e3a5f; border-radius: 20px; padding: 0.25rem 0.65rem; font-size: 0.78rem; color: #64748b; cursor: pointer; transition: all 0.15s; }
+    .spill.active { background: #1e3a5f; border-color: #3b82f6; color: #60a5fa; }
+
+    .progress-wrap { flex: 1; min-width: 120px; }
+    input[type=range]#prog { width: 100%; accent-color: #22c55e; cursor: pointer; }
+
+    .time-display { font-size: 0.85rem; font-family: monospace; color: #94a3b8; min-width: 70px; }
+
+    /* ── Force arrows legend ── */
+    .force-legend { display: flex; gap: 1rem; flex-wrap: wrap; padding: 0.5rem 1.25rem; background: #0a0f1a; border-top: 1px solid #1e2a3a; font-size: 0.82rem; color: #94a3b8; }
+    .fl-item { display: flex; align-items: center; gap: 0.4rem; }
+    .fl-dot  { width: 14px; height: 3px; border-radius: 2px; }
+
+    .ctrl-panel { padding: 0.85rem 1.25rem; background: #0d1420; border-top: 1px solid #1e2a3a; }
+    .ctrl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.75rem; }
+    .ctrl-group label { display: flex; justify-content: space-between; font-size: 0.83rem; color: #94a3b8; margin-bottom: 0.3rem; }
+    .ctrl-group label span { color: #e2e8f0; font-family: monospace; }
+    input[type=range].ctrl-sl { width: 100%; accent-color: #22c55e; cursor: pointer; }
+
+    .insight { background: #1a2533; border-left: 4px solid #22c55e; border-radius: 0 8px 8px 0; padding: 1rem 1.25rem; margin: 1.25rem 0; }
+    .insight strong { color: #4ade80; }
+
+    .nav-row { display: flex; justify-content: space-between; margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid #1e2a3a; }
+    .nav-btn { background: #1e2433; border: 1px solid #334155; border-radius: 8px; padding: 0.6rem 1.2rem; color: #93c5fd; text-decoration: none; font-size: 0.9rem; transition: background 0.2s; }
+    .nav-btn:hover { background: #243050; }
+    .chapter-badge { display: inline-block; background: #14532d; color: #4ade80; border-radius: 6px; padding: 0.2rem 0.7rem; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.04em; margin-bottom: 1rem; }
+  </style>
+</head>
+<body>
+<div class="page-wrap">
+
+  <div class="chapter-badge">Chapter 10 · Soccer Simulation</div>
+  <h1>Lesson 10.9 — Slow Motion &amp; Replay</h1>
+  <p class="subtitle">Time-scale control, frame-by-frame stepping, and force arrows — replay a kick and see the physics at every moment.</p>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>How Slow Motion Works</h2>
+  <p>
+    Slow motion in a physics simulation isn't magic — it's just reducing the time scale multiplier.
+    Instead of advancing time by <code>dt = 16ms</code> per frame (real-time), we advance by
+    <code>dt = 16ms × timeScale</code>. At <code>0.1×</code>, the simulation runs at one-tenth
+    of real speed but remains physically correct.
+  </p>
+  <p>
+    The key constraint: keep the <strong>physics timestep fixed</strong> (e.g. 2 ms) and instead
+    change how much real-world time each physics step represents. This preserves integration accuracy.
+  </p>
+  <p>
+    <strong>Replay</strong> means pre-computing the entire trajectory into an array, then stepping
+    through that array at any speed. This gives perfect frame control — you can pause, rewind,
+    or step one frame at a time.
+  </p>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>Force Arrows in Replay</h2>
+  <p>
+    One of the most educational features of a replay system is showing the forces acting on the ball
+    at each instant. By storing <code>(px, py, pz, vx, vy, vz, omega)</code> at each frame, we can
+    recompute drag, Magnus, and gravity arrows at any replay position — even in slow motion.
+  </p>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>Interactive Demo</h2>
+  <p>
+    Click <strong>Shoot</strong>, then use the replay controls. The force arrows update in real-time.
+    Step one frame at a time to see exactly how drag and Magnus change throughout the flight.
+  </p>
+
+  <div id="demo-wrap">
+    <canvas id="three-canvas"></canvas>
+
+    <!-- Replay controls -->
+    <div class="replay-bar">
+      <button class="rbtn" id="btn-shoot">⚽ Shoot</button>
+      <button class="rbtn" id="btn-play">▶ Play</button>
+      <button class="rbtn" id="btn-pause">⏸ Pause</button>
+      <button class="rbtn" id="btn-stepb">◀◀ Step</button>
+      <button class="rbtn" id="btn-stepf">Step ▶▶</button>
+      <div class="speed-pills">
+        <span class="spill" data-speed="0.1">0.1×</span>
+        <span class="spill" data-speed="0.25">0.25×</span>
+        <span class="spill active" data-speed="1.0">1×</span>
+        <span class="spill" data-speed="2.0">2×</span>
+      </div>
+      <div class="progress-wrap">
+        <input type="range" id="prog" min="0" max="100" value="0" step="0.1" />
+      </div>
+      <div class="time-display"><span id="s-time">0.00</span>s</div>
+    </div>
+
+    <!-- Force arrow legend -->
+    <div class="force-legend">
+      <span style="color:#64748b;font-size:0.75rem">Forces:</span>
+      <div class="fl-item"><div class="fl-dot" style="background:#facc15"></div> Gravity</div>
+      <div class="fl-item"><div class="fl-dot" style="background:#f87171"></div> Drag</div>
+      <div class="fl-item"><div class="fl-dot" style="background:#4ade80"></div> Magnus</div>
+      <div class="fl-item"><div class="fl-dot" style="background:#60a5fa"></div> Net velocity</div>
+    </div>
+
+    <!-- Kick controls -->
+    <div class="ctrl-panel">
+      <div class="ctrl-grid">
+        <div class="ctrl-group">
+          <label>Speed <span id="lbl-spd">28</span> m/s</label>
+          <input type="range" class="ctrl-sl" id="sl-spd" min="10" max="45" step="0.5" value="28" />
+        </div>
+        <div class="ctrl-group">
+          <label>Angle <span id="lbl-ang">20</span>°</label>
+          <input type="range" class="ctrl-sl" id="sl-ang" min="5" max="60" step="1" value="20" />
+        </div>
+        <div class="ctrl-group">
+          <label>Sidespin <span id="lbl-side">40</span> rad/s</label>
+          <input type="range" class="ctrl-sl" id="sl-side" min="-100" max="100" step="5" value="40" />
+        </div>
+        <div class="ctrl-group">
+          <label>Topspin <span id="lbl-top">0</span> rad/s</label>
+          <input type="range" class="ctrl-sl" id="sl-top" min="-100" max="100" step="5" value="0" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="insight">
+    <strong>Why force arrows help learning:</strong> The drag arrow always points opposite to velocity
+    and gets shorter as the ball slows. The Magnus arrow is always perpendicular to both velocity and
+    spin axis — watching it rotate throughout the flight shows exactly why the ball curves, then why
+    the curve reduces as spin decays. Static diagrams can't convey this as clearly as animation.
+  </div>
+
+  <!-- Navigation -->
+  <div class="nav-row">
+    <a href="08-parameter-explorer.html" class="nav-btn">← 10.8 Parameter Explorer</a>
+    <a href="10-final-simulation.html" class="nav-btn">10.10 Final Simulation →</a>
+  </div>
+
+</div><!-- /page-wrap -->
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.174.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PHYSICS CONSTANTS
+// ─────────────────────────────────────────────────────────────────────────────
+const BALL_R   = 0.11;
+const MASS     = 0.43;
+const AREA     = Math.PI * BALL_R * BALL_R;
+const CD       = 0.47;
+const MAGNUS_S = 0.00041;
+const G        = 9.81;
+const RHO      = 1.225;
+const DT_SIM   = 0.003; // simulation step per stored frame
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PRE-COMPUTE TRAJECTORY
+// Returns array of {px,py,pz, vx,vy,vz, spinS,spinT, fx,fy,fz (drag+magnus)}
+// ─────────────────────────────────────────────────────────────────────────────
+function buildTrajectory(speed, angleDeg, spinSide, spinTop) {
+  const a = angleDeg * Math.PI / 180;
+  let vx = speed * Math.cos(a);
+  let vy = speed * Math.sin(a);
+  let vz = 0;
+  let sS = spinSide, sT = spinTop;
+  let px = 0, py = BALL_R, pz = 0;
+
+  const frames = [];
+
+  for (let t = 0; t < 20; t += DT_SIM) {
+    const v   = Math.sqrt(vx*vx + vy*vy + vz*vz) + 1e-9;
+    const fD  = 0.5 * RHO * CD * AREA * v * v / MASS;
+    const fMx = MAGNUS_S * (sS * vz - sT * vy) / MASS;
+    const fMy = MAGNUS_S * (sT * vx)             / MASS;
+    const fMz = MAGNUS_S * (-sS * vx)            / MASS;
+
+    const dragX = -fD * (vx / v);
+    const dragY = -fD * (vy / v);
+    const dragZ = -fD * (vz / v);
+
+    frames.push({
+      px, py, pz,
+      vx, vy, vz,
+      spinS: sS, spinT: sT,
+      // Forces (for arrows) — normalized so arrows are visible
+      grav:  { x: 0,     y: -G * MASS,   z: 0    },
+      drag:  { x: dragX * MASS, y: dragY * MASS, z: dragZ * MASS },
+      magn:  { x: fMx * MASS,  y: fMy * MASS,  z: fMz * MASS  },
+    });
+
+    // Spin decay
+    sS -= 0.08 * sS * DT_SIM;
+    sT -= 0.08 * sT * DT_SIM;
+
+    const ax = dragX + fMx;
+    const ay = -G + dragY + fMy;
+    const az = dragZ + fMz;
+
+    vx += ax * DT_SIM;
+    vy += ay * DT_SIM;
+    vz += az * DT_SIM;
+    px += vx * DT_SIM;
+    py += vy * DT_SIM;
+    pz += vz * DT_SIM;
+
+    if (py < BALL_R) {
+      py = BALL_R;
+      vy *= -0.6;
+      vx *= 0.85; vz *= 0.85;
+      if (Math.abs(vy) < 0.5) break;
+    }
+    if (px > 100 || py > 50) break;
+  }
+  return frames;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SCENE
+// ─────────────────────────────────────────────────────────────────────────────
+const canvas   = document.getElementById('three-canvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.toneMapping       = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+
+function resize() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+
+const scene  = new THREE.Scene();
+scene.background = new THREE.Color(0x0a1a14);
+scene.fog        = new THREE.FogExp2(0x0a1a14, 0.01);
+
+const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 300);
+camera.position.set(-8, 5, -5);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(20, 3, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.07;
+
+// Lighting
+scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+const sun = new THREE.DirectionalLight(0xfff5e0, 2);
+sun.position.set(10, 30, 10);
+sun.castShadow = true;
+scene.add(sun);
+scene.add(new THREE.HemisphereLight(0x87ceeb, 0x1a5020, 0.4));
+
+// Ground
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(160, 80),
+  new THREE.MeshLambertMaterial({ color: 0x1e5c2a })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+ground.position.set(50, 0, 0);
+scene.add(ground);
+
+// Goal (simplified)
+const goalMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 });
+function addPost(x, y, z, h) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, h, 8), goalMat);
+  m.position.set(x, y, z); m.castShadow = true; scene.add(m);
+}
+addPost(52.5, 1.22, -3.66, 2.44);
+addPost(52.5, 1.22,  3.66, 2.44);
+const xbarG = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 7.32 + 0.12, 8), goalMat);
+xbarG.rotation.x = Math.PI / 2; xbarG.position.set(52.5, 2.44, 0); scene.add(xbarG);
+
+// Ball mesh
+const ball = new THREE.Mesh(
+  new THREE.SphereGeometry(BALL_R, 20, 20),
+  new THREE.MeshStandardMaterial({ color: 0xf0f0f0, roughness: 0.6 })
+);
+ball.castShadow = true;
+scene.add(ball);
+
+// Trail line
+let trailLine = null;
+function buildTrailLine(frames) {
+  if (trailLine) { scene.remove(trailLine); trailLine.geometry.dispose(); }
+  if (frames.length < 2) return;
+  const pts = frames.map(f => new THREE.Vector3(f.px, Math.max(f.py, 0.01), f.pz));
+  const geo = new THREE.BufferGeometry().setFromPoints(pts);
+  trailLine = new THREE.Line(geo, new THREE.LineBasicMaterial({
+    color: 0xfb923c, transparent: true, opacity: 0.4,
+  }));
+  scene.add(trailLine);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// FORCE ARROWS (using ArrowHelper)
+// ─────────────────────────────────────────────────────────────────────────────
+const FORCE_SCALE = 0.5; // scale factor: 1 Newton = 0.5 units arrow length
+
+const arrowGrav  = new THREE.ArrowHelper(new THREE.Vector3(0, -1, 0), new THREE.Vector3(), 1, 0xfacc15, 0.15, 0.1);
+const arrowDrag  = new THREE.ArrowHelper(new THREE.Vector3(1,  0, 0), new THREE.Vector3(), 1, 0xf87171, 0.15, 0.1);
+const arrowMagn  = new THREE.ArrowHelper(new THREE.Vector3(0,  1, 0), new THREE.Vector3(), 1, 0x4ade80, 0.15, 0.1);
+const arrowVel   = new THREE.ArrowHelper(new THREE.Vector3(1,  0, 0), new THREE.Vector3(), 1, 0x60a5fa, 0.12, 0.08);
+
+scene.add(arrowGrav, arrowDrag, arrowMagn, arrowVel);
+
+function updateArrows(frame) {
+  const origin = new THREE.Vector3(frame.px, Math.max(frame.py, BALL_R), frame.pz);
+
+  function setArrow(arrow, f) {
+    const mag = Math.sqrt(f.x * f.x + f.y * f.y + f.z * f.z);
+    if (mag < 0.001) { arrow.setLength(0); return; }
+    const dir = new THREE.Vector3(f.x, f.y, f.z).normalize();
+    arrow.setDirection(dir);
+    arrow.position.copy(origin);
+    arrow.setLength(Math.max(0.05, mag * FORCE_SCALE), 0.15, 0.1);
+  }
+
+  setArrow(arrowGrav, frame.grav);
+  setArrow(arrowDrag, frame.drag);
+  setArrow(arrowMagn, frame.magn);
+
+  // Velocity arrow
+  const vMag = Math.sqrt(frame.vx ** 2 + frame.vy ** 2 + frame.vz ** 2);
+  if (vMag > 0.1) {
+    arrowVel.setDirection(new THREE.Vector3(frame.vx, frame.vy, frame.vz).normalize());
+    arrowVel.position.copy(origin);
+    arrowVel.setLength(Math.max(0.1, vMag * 0.12), 0.1, 0.08);
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// REPLAY STATE
+// ─────────────────────────────────────────────────────────────────────────────
+let frames    = [];
+let replayIdx = 0;
+let playing   = false;
+let timeScale = 1.0;
+let accumulator = 0;
+
+function goToFrame(idx) {
+  replayIdx = Math.max(0, Math.min(idx, frames.length - 1));
+  const f   = frames[replayIdx];
+  ball.position.set(f.px, Math.max(f.py, BALL_R), f.pz);
+  ball.rotation.y += 0.1;
+  updateArrows(f);
+
+  const progress = frames.length > 1 ? (replayIdx / (frames.length - 1)) * 100 : 0;
+  document.getElementById('prog').value  = progress;
+  document.getElementById('s-time').textContent = (replayIdx * DT_SIM).toFixed(2);
+}
+
+function shoot() {
+  const speed = parseFloat(document.getElementById('sl-spd').value);
+  const angle = parseFloat(document.getElementById('sl-ang').value);
+  const side  = parseFloat(document.getElementById('sl-side').value);
+  const top   = parseFloat(document.getElementById('sl-top').value);
+
+  frames    = buildTrajectory(speed, angle, side, top);
+  replayIdx = 0;
+  playing   = true;
+  buildTrailLine(frames);
+  goToFrame(0);
+  controls.target.set(20, 3, 0);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// UI CONTROLS
+// ─────────────────────────────────────────────────────────────────────────────
+document.getElementById('btn-shoot').addEventListener('click', shoot);
+document.getElementById('btn-play').addEventListener('click',  () => { playing = true; });
+document.getElementById('btn-pause').addEventListener('click', () => { playing = false; });
+document.getElementById('btn-stepb').addEventListener('click', () => { playing = false; goToFrame(replayIdx - 1); });
+document.getElementById('btn-stepf').addEventListener('click', () => { playing = false; goToFrame(replayIdx + 1); });
+
+document.querySelectorAll('.spill').forEach(pill => {
+  pill.addEventListener('click', () => {
+    document.querySelectorAll('.spill').forEach(p => p.classList.remove('active'));
+    pill.classList.add('active');
+    timeScale = parseFloat(pill.dataset.speed);
+  });
+});
+
+document.getElementById('prog').addEventListener('input', e => {
+  playing = false;
+  const idx = Math.round((parseFloat(e.target.value) / 100) * (frames.length - 1));
+  goToFrame(idx);
+});
+
+// Slider labels
+['spd','ang','side','top'].forEach(id => {
+  document.getElementById('sl-' + id).addEventListener('input', e => {
+    document.getElementById('lbl-' + id).textContent = e.target.value;
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ANIMATION LOOP
+// ─────────────────────────────────────────────────────────────────────────────
+let lastT = 0;
+
+function animate(t) {
+  requestAnimationFrame(animate);
+  const wallDt = Math.min((t - lastT) / 1000, 0.05);
+  lastT = t;
+
+  if (playing && frames.length > 0) {
+    // Advance through stored frames at timeScale speed
+    // Each frame = DT_SIM seconds of sim time
+    // Frames to advance = (wallDt * timeScale) / DT_SIM
+    accumulator += wallDt * timeScale;
+    const framesToAdvance = Math.floor(accumulator / DT_SIM);
+    accumulator -= framesToAdvance * DT_SIM;
+
+    goToFrame(replayIdx + framesToAdvance);
+
+    if (replayIdx >= frames.length - 1) {
+      playing = false;
+    }
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+window.addEventListener('resize', resize);
+resize();
+shoot();
+animate(0);
+</script>
+</body>
+</html>

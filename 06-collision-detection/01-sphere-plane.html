@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>6.1 — Sphere vs Plane | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸
+        <a href="./01-sphere-plane.html">Chapter 6: Collision Detection</a> ▸
+        Sphere vs Plane
+    </div>
+
+    <h1>6.1 — Sphere vs Plane</h1>
+    <p class="subtitle">The most fundamental collision: a sphere hitting a flat surface.</p>
+
+    <h2>Representing a Plane</h2>
+    <p>
+        Any flat, infinite plane in 3D space can be described by two things:
+    </p>
+    <ul>
+        <li><strong>Normal vector</strong> (n̂) — a unit vector perpendicular to the plane, pointing "outward"</li>
+        <li><strong>Distance d</strong> — how far the plane is from the origin, measured along the normal</li>
+    </ul>
+    <p>
+        This gives us the <strong>plane equation</strong>: a point P is on the plane if:
+    </p>
+    <div class="formula">n̂ · P + d = 0</div>
+    <p>
+        For a floor at y = 0 with normal pointing up: n̂ = (0, 1, 0), d = 0.
+        For a floor at y = -5: n̂ = (0, 1, 0), d = 5.
+    </p>
+
+    <h2>Signed Distance from Sphere to Plane</h2>
+    <p>
+        The signed distance from any point P to the plane is:
+    </p>
+    <div class="formula">dist = n̂ · P + d</div>
+    <p>
+        Positive = point is on the "outside" (same side as normal). Negative = inside/behind.
+    </p>
+    <p>
+        A sphere of radius r collides with the plane when:
+    </p>
+    <div class="formula">dist &lt; r (specifically: n̂ · sphere_center + d &lt; r)</div>
+    <p>
+        The penetration depth (how far the sphere has sunk into the plane) is:
+    </p>
+    <div class="formula">depth = r − dist</div>
+
+    <h2>Interactive Demo</h2>
+    <p>
+        A sphere and a tilted plane. The sphere glows red when colliding. Sliders control the
+        plane's tilt angle and the sphere's position.
+    </p>
+
+    <div class="demo-area" id="demo-container" style="height: 460px; position: relative;"></div>
+    <div class="controls" id="controls"></div>
+    <div class="readout" id="readout">
+        <span>Distance to plane: 0.00</span>
+        <span>Colliding: No</span>
+        <span>Penetration: 0.00</span>
+    </div>
+
+    <h2>The Code</h2>
+    <pre><code>/**
+ * Detect if a sphere collides with an infinite plane.
+ * @param {THREE.Vector3} sphereCenter
+ * @param {number} radius
+ * @param {THREE.Vector3} planeNormal - must be normalized
+ * @param {number} planeD - plane constant (n·P + d = 0)
+ * @returns {object|null} - collision info or null
+ */
+function spherePlaneCollision(sphereCenter, radius, planeNormal, planeD) {
+    // Signed distance from sphere center to plane
+    const dist = planeNormal.dot(sphereCenter) + planeD;
+
+    if (dist < radius) {
+        return {
+            colliding: true,
+            penetrationDepth: radius - dist,
+            // Contact point: sphere center moved to plane surface
+            contactPoint: sphereCenter.clone()
+                .addScaledVector(planeNormal, -dist),
+            normal: planeNormal.clone()
+        };
+    }
+    return null; // No collision
+}
+
+// Example: resolve the collision
+function resolveSpherePlane(ball, contact) {
+    // 1. Push sphere out of plane
+    ball.position.addScaledVector(contact.normal, contact.penetrationDepth);
+
+    // 2. Reflect velocity along normal
+    const vn = ball.velocity.dot(contact.normal);
+    if (vn < 0) {  // Only if moving into the plane
+        ball.velocity.addScaledVector(contact.normal, -(1 + restitution) * vn);
+    }
+}</code></pre>
+
+    <div class="key-idea">
+        <strong>Why the signed distance trick works</strong>
+        The dot product n̂ · P gives the "projection" of point P onto the normal direction — essentially
+        a measurement of how far P is along the axis defined by n̂. Subtracting the plane offset d
+        gives the distance from the plane specifically. This single formula works for any plane orientation.
+    </div>
+
+    <h2>Exercises</h2>
+    <ol>
+        <li>Set the plane angle to 0° (horizontal floor). Verify the math: if the sphere center is at y=1.5 and radius=1, distance = 1.5, collision = 1.5 &lt; 1.0 = false.</li>
+        <li>Move the sphere down until it just touches. What is the exact distance threshold?</li>
+        <li>Tilt the plane to 45°. Notice the normal vector changes, but the same formula still works.</li>
+    </ol>
+
+    <div class="nav-footer">
+        <a href="../05-3d-ball-simulation/06-complete-single-ball.html">← Previous: Complete Single Ball</a>
+        <a href="./02-sphere-sphere.html">Next: Sphere vs Sphere →</a>
+    </div>
+</div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.174.0/examples/jsm/"}}
+</script>
+<script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const container = document.getElementById('demo-container');
+    const W = container.clientWidth, H = container.clientHeight;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x1e293b);
+
+    const camera = new THREE.PerspectiveCamera(50, W / H, 0.1, 100);
+    camera.position.set(5, 5, 8);
+    camera.lookAt(0, 0, 0);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(W, H);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    container.appendChild(renderer.domElement);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+    const sun = new THREE.DirectionalLight(0xffffff, 0.9);
+    sun.position.set(5, 10, 5);
+    scene.add(sun);
+
+    // Materials
+    const matNormal = new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.5 });
+    const matCollide = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.5, emissive: 0xaa1111, emissiveIntensity: 0.4 });
+
+    // Sphere
+    const SPHERE_RADIUS = 1.0;
+    const sphereMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(SPHERE_RADIUS, 32, 32),
+        matNormal
+    );
+    sphereMesh.position.set(0, 3, 0);
+    scene.add(sphereMesh);
+
+    // Plane mesh (visual, tilted)
+    const planeMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(8, 8),
+        new THREE.MeshStandardMaterial({ color: 0x475569, side: THREE.DoubleSide, roughness: 0.8 })
+    );
+    scene.add(planeMesh);
+
+    // Normal arrow (shows plane normal direction)
+    const arrowDir = new THREE.Vector3(0, 1, 0);
+    const arrowHelper = new THREE.ArrowHelper(arrowDir, new THREE.Vector3(0, 0, 0), 2, 0x22c55e);
+    scene.add(arrowHelper);
+
+    // Orbit controls
+    const orbit = new OrbitControls(camera, renderer.domElement);
+    orbit.enableDamping = true;
+
+    // State
+    let planeAngle = 0;    // Degrees from horizontal
+    let sphereY = 3;
+
+    // Plane math: normal and d
+    function getPlane() {
+        const angle = THREE.MathUtils.degToRad(planeAngle);
+        const normal = new THREE.Vector3(Math.sin(angle), Math.cos(angle), 0).normalize();
+        const d = 0; // Plane passes through origin
+        return { normal, d };
+    }
+
+    function updateScene() {
+        const { normal, d } = getPlane();
+
+        // Update visual plane orientation
+        planeMesh.rotation.z = -THREE.MathUtils.degToRad(planeAngle);
+
+        // Update normal arrow
+        arrowHelper.setDirection(normal);
+
+        // Sphere position
+        sphereMesh.position.y = sphereY;
+
+        // Collision check
+        const dist = normal.dot(sphereMesh.position) + d;
+        const colliding = dist < SPHERE_RADIUS;
+        const depth = Math.max(0, SPHERE_RADIUS - dist);
+
+        // Visual feedback
+        sphereMesh.material = colliding ? matCollide : matNormal;
+
+        // Readout
+        const ro = document.getElementById('readout');
+        ro.children[0].textContent = `Distance to plane: ${dist.toFixed(3)}`;
+        ro.children[1].textContent = `Colliding: ${colliding ? 'YES ⚡' : 'No'}`;
+        ro.children[2].textContent = `Penetration: ${depth.toFixed(3)}`;
+    }
+
+    // UI
+    const panel = document.getElementById('controls');
+    function mkSlider(label, min, max, value, step, onChange) {
+        const g = document.createElement('div'); g.className = 'control-group';
+        const lbl = document.createElement('label'); lbl.textContent = label;
+        const disp = document.createElement('span'); disp.className = 'value-display';
+        disp.textContent = value.toFixed(step < 1 ? 2 : 0);
+        const sl = document.createElement('input');
+        sl.type = 'range'; sl.min = min; sl.max = max; sl.step = step; sl.value = value;
+        sl.addEventListener('input', () => { const v = parseFloat(sl.value); disp.textContent = v.toFixed(step < 1 ? 2 : 0); onChange(v); updateScene(); });
+        g.append(lbl, disp, sl); panel.appendChild(g);
+    }
+    mkSlider('Plane Tilt (°)', -45, 45, 0, 1, v => { planeAngle = v; });
+    mkSlider('Sphere Height', -2, 5, 3, 0.05, v => { sphereY = v; });
+
+    function animate() {
+        orbit.update();
+        renderer.render(scene, camera);
+    }
+    renderer.setAnimationLoop(animate);
+    updateScene();
+
+    window.addEventListener('resize', () => {
+        const w = container.clientWidth, h = container.clientHeight;
+        camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h);
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>5.3 — Walls & Boundaries | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸
+        <a href="./01-ball-falling-3d.html">Chapter 5: 3D Ball Simulation</a> ▸
+        Walls & Boundaries
+    </div>
+
+    <h1>5.3 — Walls & Boundaries</h1>
+    <p class="subtitle">Build a box and watch the ball ricochet inside it.</p>
+
+    <h2>From Floor to Box</h2>
+    <p>
+        In the last lesson we handled a floor. A box is just six floors — one for each face.
+        We check each wall independently, which makes the code clean and easy to understand.
+    </p>
+
+    <h2>Axis-Aligned Bounding Box (AABB)</h2>
+    <p>
+        An <strong>AABB</strong> is a box whose faces are aligned with the X, Y, Z axes.
+        That means each wall is perpendicular to exactly one axis, which simplifies collision math enormously.
+    </p>
+    <p>
+        For a box spanning from <code>(-half, -half, -half)</code> to <code>(half, half, half)</code>:
+    </p>
+    <ul>
+        <li>Floor: <code>ball.y - radius &lt; -half</code> → reflect Y</li>
+        <li>Ceiling: <code>ball.y + radius &gt; half</code> → reflect Y</li>
+        <li>Left wall: <code>ball.x - radius &lt; -half</code> → reflect X</li>
+        <li>Right wall: <code>ball.x + radius &gt; half</code> → reflect X</li>
+        <li>Front wall: <code>ball.z + radius &gt; half</code> → reflect Z</li>
+        <li>Back wall: <code>ball.z - radius &lt; -half</code> → reflect Z</li>
+    </ul>
+
+    <div class="key-idea">
+        <strong>Key Insight</strong>
+        Each wall only affects one velocity component. A collision with a wall perpendicular to the
+        X axis only flips <code>vx</code>. The Y and Z components are unaffected.
+    </div>
+
+    <h2>Interactive Demo</h2>
+    <p>The ball bounces inside a wireframe box. Drag to rotate the camera. Use the controls to launch it.</p>
+
+    <div class="demo-area" id="demo-container" style="height: 480px; position: relative;"></div>
+    <div class="controls" id="controls"></div>
+    <div class="readout" id="readout">
+        <span>Speed: 0.00</span>
+        <span>Bounces: 0</span>
+    </div>
+
+    <h2>The Code</h2>
+    <pre><code>// Box dimensions
+const BOX_HALF = 4;  // Box goes from -4 to +4 on each axis
+
+// Ball state
+const ball = {
+    pos: { x: 0, y: 0, z: 0 },
+    vel: { x: 3, y: 5, z: 2 },
+    radius: 0.5,
+    restitution: 0.8
+};
+
+function resolveBoxCollisions(ball) {
+    const { pos, vel, radius, restitution } = ball;
+    const h = BOX_HALF;
+
+    // Floor and Ceiling (Y axis)
+    if (pos.y - radius < -h) {
+        pos.y = -h + radius;       // Clamp position
+        vel.y = Math.abs(vel.y) * restitution;  // Bounce up
+    }
+    if (pos.y + radius > h) {
+        pos.y = h - radius;
+        vel.y = -Math.abs(vel.y) * restitution;  // Bounce down
+    }
+
+    // Left and Right walls (X axis)
+    if (pos.x - radius < -h) {
+        pos.x = -h + radius;
+        vel.x = Math.abs(vel.x) * restitution;
+    }
+    if (pos.x + radius > h) {
+        pos.x = h - radius;
+        vel.x = -Math.abs(vel.x) * restitution;
+    }
+
+    // Front and Back walls (Z axis)
+    if (pos.z - radius < -h) {
+        pos.z = -h + radius;
+        vel.z = Math.abs(vel.z) * restitution;
+    }
+    if (pos.z + radius > h) {
+        pos.z = h - radius;
+        vel.z = -Math.abs(vel.z) * restitution;
+    }
+}</code></pre>
+
+    <div class="note">
+        <strong>Position Correction</strong>
+        Notice we clamp the position before reflecting velocity. Without this, the ball might "sink"
+        into the wall if it moves faster than the frame rate can catch. Always correct position first,
+        then change velocity.
+    </div>
+
+    <h2>Exercises</h2>
+    <ol>
+        <li>Set restitution to 1.0. The ball should bounce forever — does it?</li>
+        <li>Set restitution to 0.3. How quickly does it come to rest?</li>
+        <li>Click "Random Throw" several times. Notice the trajectories are always symmetric reflections off walls.</li>
+        <li>Try gravity = 0. The ball flies in straight lines, bouncing like a billiard ball.</li>
+    </ol>
+
+    <div class="nav-footer">
+        <a href="./02-floor-collision-3d.html">← Previous: Floor Collision</a>
+        <a href="./04-drag-and-friction.html">Next: Drag & Friction →</a>
+    </div>
+</div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.174.0/examples/jsm/"}}
+</script>
+<script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const container = document.getElementById('demo-container');
+    const W = container.clientWidth, H = container.clientHeight;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0f172a);
+
+    const camera = new THREE.PerspectiveCamera(55, W / H, 0.1, 100);
+    camera.position.set(10, 8, 12);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(W, H);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    container.appendChild(renderer.domElement);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+    const sun = new THREE.DirectionalLight(0xffffff, 0.8);
+    sun.position.set(5, 10, 5);
+    scene.add(sun);
+
+    // Box dimensions
+    const BOX_HALF = 4;
+
+    // Wireframe box
+    const boxGeo = new THREE.BoxGeometry(BOX_HALF * 2, BOX_HALF * 2, BOX_HALF * 2);
+    const boxEdges = new THREE.EdgesGeometry(boxGeo);
+    const boxLines = new THREE.LineSegments(boxEdges, new THREE.LineBasicMaterial({ color: 0x3b82f6, opacity: 0.5, transparent: true }));
+    scene.add(boxLines);
+
+    // Semi-transparent faces (optional visual)
+    const boxMat = new THREE.MeshStandardMaterial({
+        color: 0x1e40af, transparent: true, opacity: 0.05, side: THREE.BackSide
+    });
+    const boxMesh = new THREE.Mesh(boxGeo, boxMat);
+    scene.add(boxMesh);
+
+    // Ball mesh
+    const BALL_RADIUS = 0.4;
+    const ballMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(BALL_RADIUS, 32, 32),
+        new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.6, metalness: 0.0 })
+    );
+    scene.add(ballMesh);
+
+    // Trail (last N positions)
+    const TRAIL_LENGTH = 60;
+    const trailPositions = new Float32Array(TRAIL_LENGTH * 3);
+    const trailGeo = new THREE.BufferGeometry();
+    trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPositions, 3));
+    const trailLine = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color: 0xf97316, opacity: 0.3, transparent: true }));
+    scene.add(trailLine);
+
+    let trailIndex = 0;
+    let trailCount = 0;
+
+    // Physics state
+    let ballPos = new THREE.Vector3(0, 0, 0);
+    let ballVel = new THREE.Vector3(3, 5, 2);
+    let bounces = 0;
+    let gravity = 9.8;
+    let restitution = 0.8;
+
+    function resolveBoxCollisions() {
+        const h = BOX_HALF - BALL_RADIUS;
+        let bounced = false;
+
+        // Y axis
+        if (ballPos.y < -h) { ballPos.y = -h; ballVel.y = Math.abs(ballVel.y) * restitution; bounced = true; }
+        if (ballPos.y >  h) { ballPos.y =  h; ballVel.y = -Math.abs(ballVel.y) * restitution; bounced = true; }
+        // X axis
+        if (ballPos.x < -h) { ballPos.x = -h; ballVel.x = Math.abs(ballVel.x) * restitution; bounced = true; }
+        if (ballPos.x >  h) { ballPos.x =  h; ballVel.x = -Math.abs(ballVel.x) * restitution; bounced = true; }
+        // Z axis
+        if (ballPos.z < -h) { ballPos.z = -h; ballVel.z = Math.abs(ballVel.z) * restitution; bounced = true; }
+        if (ballPos.z >  h) { ballPos.z =  h; ballVel.z = -Math.abs(ballVel.z) * restitution; bounced = true; }
+
+        if (bounced) bounces++;
+    }
+
+    function resetBall(randomThrow = false) {
+        ballPos.set(0, 0, 0);
+        if (randomThrow) {
+            const spd = 5 + Math.random() * 5;
+            ballVel.set(
+                (Math.random() * 2 - 1) * spd,
+                (Math.random() * 0.5 + 0.5) * spd,
+                (Math.random() * 2 - 1) * spd
+            );
+        } else {
+            ballVel.set(3, 5, 2);
+        }
+        bounces = 0;
+        trailIndex = 0; trailCount = 0;
+    }
+
+    // Fixed timestep
+    const FIXED_DT = 1 / 120;
+    let accumulator = 0;
+    const clock = new THREE.Clock();
+
+    // Controls
+    const orbit = new OrbitControls(camera, renderer.domElement);
+    orbit.enableDamping = true;
+    orbit.target.set(0, 0, 0);
+
+    const panel = document.getElementById('controls');
+    function mkSlider(label, min, max, value, step, onChange) {
+        const g = document.createElement('div'); g.className = 'control-group';
+        const lbl = document.createElement('label'); lbl.textContent = label;
+        const disp = document.createElement('span'); disp.className = 'value-display';
+        disp.textContent = value.toFixed(step < 1 ? 2 : 1);
+        const sl = document.createElement('input');
+        sl.type = 'range'; sl.min = min; sl.max = max; sl.step = step; sl.value = value;
+        sl.addEventListener('input', () => { const v = parseFloat(sl.value); disp.textContent = v.toFixed(step < 1 ? 2 : 1); onChange(v); });
+        g.append(lbl, disp, sl);
+        panel.appendChild(g);
+    }
+    function mkBtn(label, onClick, secondary = false) {
+        const g = document.createElement('div'); g.className = 'control-group';
+        const btn = document.createElement('button');
+        btn.textContent = label; btn.className = secondary ? 'secondary' : '';
+        btn.addEventListener('click', onClick);
+        g.appendChild(btn); panel.appendChild(g);
+    }
+
+    mkSlider('Gravity', 0, 20, 9.8, 0.1, v => { gravity = v; });
+    mkSlider('Restitution', 0.1, 1.0, 0.8, 0.01, v => { restitution = v; });
+    mkBtn('Reset', () => resetBall(false));
+    mkBtn('Random Throw', () => resetBall(true), true);
+
+    function animate() {
+        const realDt = Math.min(clock.getDelta(), 0.1);
+        accumulator += realDt;
+
+        while (accumulator >= FIXED_DT) {
+            // Apply gravity
+            ballVel.y -= gravity * FIXED_DT;
+            // Integrate position
+            ballPos.addScaledVector(ballVel, FIXED_DT);
+            // Resolve collisions
+            resolveBoxCollisions();
+            accumulator -= FIXED_DT;
+        }
+
+        // Update ball mesh
+        ballMesh.position.copy(ballPos);
+
+        // Update trail
+        trailPositions[trailIndex * 3]     = ballPos.x;
+        trailPositions[trailIndex * 3 + 1] = ballPos.y;
+        trailPositions[trailIndex * 3 + 2] = ballPos.z;
+        trailIndex = (trailIndex + 1) % TRAIL_LENGTH;
+        trailCount = Math.min(trailCount + 1, TRAIL_LENGTH);
+        trailGeo.setDrawRange(0, trailCount);
+        trailGeo.attributes.position.needsUpdate = true;
+
+        // Readout
+        const speed = ballVel.length();
+        document.querySelector('#readout span:first-child').textContent = `Speed: ${speed.toFixed(2)} m/s`;
+        document.querySelector('#readout span:last-child').textContent = `Bounces: ${bounces}`;
+
+        orbit.update();
+        renderer.render(scene, camera);
+    }
+    renderer.setAnimationLoop(animate);
+
+    window.addEventListener('resize', () => {
+        const w = container.clientWidth, h = container.clientHeight;
+        camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h);
+    });
+</script>
+</body>
+</html>

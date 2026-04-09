@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3.1 — HTML Canvas Basics | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸ <a href="./01-html-canvas-basics.html">Chapter 3: Your First Simulation</a> ▸ HTML Canvas Basics
+    </div>
+
+    <h1>3.1 — HTML Canvas Basics</h1>
+    <p class="subtitle">The <code>&lt;canvas&gt;</code> element is your drawing surface — let's learn to use it.</p>
+
+    <h2>What Is the Canvas?</h2>
+    <p>
+        The HTML <code>&lt;canvas&gt;</code> element gives you a blank rectangular area where you
+        can draw anything using JavaScript. Think of it as a digital whiteboard: you get a surface
+        and a set of drawing tools. Unlike regular HTML elements, everything on a canvas is drawn
+        <strong>pixel by pixel</strong> through code.
+    </p>
+    <p>
+        To draw on a canvas, you first need a <strong>rendering context</strong>. For 2D drawing,
+        we use <code>canvas.getContext('2d')</code>. This gives us a toolkit (the <code>ctx</code>
+        object) with methods for rectangles, circles, lines, colors, and more.
+    </p>
+
+    <pre><code>// Step 1: Get the canvas element from the page
+const canvas = document.getElementById('myCanvas');
+
+// Step 2: Get the 2D rendering context — our drawing toolkit
+const ctx = canvas.getContext('2d');</code></pre>
+
+    <h2>Drawing Shapes</h2>
+
+    <h3>Rectangles</h3>
+    <p>
+        The simplest shapes to draw. <code>fillRect(x, y, width, height)</code> draws a filled
+        rectangle. <code>strokeRect(x, y, width, height)</code> draws just the outline.
+    </p>
+    <pre><code>ctx.fillStyle = '#3b82f6';           // Set fill color (blue)
+ctx.fillRect(50, 50, 120, 80);       // Filled rectangle
+
+ctx.strokeStyle = '#e11d48';          // Set outline color (red)
+ctx.lineWidth = 3;
+ctx.strokeRect(200, 50, 120, 80);    // Outlined rectangle</code></pre>
+
+    <h3>Circles (Arcs)</h3>
+    <p>
+        Canvas doesn't have a <code>drawCircle()</code> method. Instead, we use
+        <code>arc(x, y, radius, startAngle, endAngle)</code> to draw a circular path, then
+        fill or stroke it. A full circle goes from <code>0</code> to <code>2 * Math.PI</code>.
+    </p>
+    <pre><code>ctx.beginPath();                      // Start a new path
+ctx.arc(100, 100, 40, 0, Math.PI * 2); // Full circle at (100,100), radius 40
+ctx.fillStyle = '#22c55e';
+ctx.fill();                           // Fill the circle</code></pre>
+
+    <h3>Lines and Triangles</h3>
+    <p>
+        For arbitrary shapes, use <code>beginPath()</code>, <code>moveTo()</code>, and
+        <code>lineTo()</code>. Close the path with <code>closePath()</code> if you want
+        a closed shape.
+    </p>
+    <pre><code>// Draw a triangle
+ctx.beginPath();
+ctx.moveTo(300, 30);                  // First vertex
+ctx.lineTo(350, 120);                 // Second vertex
+ctx.lineTo(250, 120);                 // Third vertex
+ctx.closePath();                      // Connect back to first vertex
+ctx.fillStyle = '#f59e0b';
+ctx.fill();</code></pre>
+
+    <h2>Colors</h2>
+    <p>
+        Two properties control color: <code>fillStyle</code> sets the fill color for
+        <code>fill()</code> and <code>fillRect()</code>. <code>strokeStyle</code> sets
+        the outline color for <code>stroke()</code> and <code>strokeRect()</code>.
+        You can use any CSS color format: hex (<code>'#3b82f6'</code>), RGB
+        (<code>'rgb(59, 130, 246)'</code>), or named colors (<code>'blue'</code>).
+    </p>
+
+    <div class="key-idea">
+        <strong>Key Idea</strong>
+        The canvas coordinate system puts <code>(0, 0)</code> at the <strong>top-left corner</strong>.
+        The x-axis increases to the right, and the y-axis increases <strong>downward</strong> — the
+        opposite of what you might expect from math class.
+    </div>
+
+    <h2>Try It — Interactive Shape Drawing</h2>
+    <p>
+        The canvas below shows four basic shapes. Use the sliders to adjust the circle radius
+        and rectangle size. Hit "Clear &amp; Redraw" to reset.
+    </p>
+
+    <div class="demo-area">
+        <canvas id="shapesCanvas" width="760" height="400"></canvas>
+    </div>
+
+    <div class="controls">
+        <div class="control-group">
+            <label>Circle Radius</label>
+            <input type="range" id="circleRadius" min="10" max="100" value="50">
+            <span class="value-display" id="circleRadiusVal">50 px</span>
+        </div>
+        <div class="control-group">
+            <label>Rectangle Width</label>
+            <input type="range" id="rectWidth" min="30" max="250" value="140">
+            <span class="value-display" id="rectWidthVal">140 px</span>
+        </div>
+        <div class="control-group">
+            <label>Rectangle Height</label>
+            <input type="range" id="rectHeight" min="20" max="180" value="90">
+            <span class="value-display" id="rectHeightVal">90 px</span>
+        </div>
+        <div class="control-group" style="justify-content: flex-end;">
+            <button id="clearBtn">Clear &amp; Redraw</button>
+        </div>
+    </div>
+
+    <h2>Drawing a Ball</h2>
+    <p>
+        A "ball" is just a filled circle. Here's the simplest possible code to draw one:
+    </p>
+    <pre><code>const canvas = document.getElementById('myCanvas');
+const ctx = canvas.getContext('2d');
+
+// Ball properties
+const ballX = canvas.width / 2;   // Center horizontally
+const ballY = canvas.height / 2;  // Center vertically
+const ballRadius = 30;
+
+// Draw the ball
+ctx.beginPath();
+ctx.arc(ballX, ballY, ballRadius, 0, Math.PI * 2);
+ctx.fillStyle = '#3b82f6';
+ctx.fill();
+
+// Optional: add an outline for definition
+ctx.strokeStyle = '#1e40af';
+ctx.lineWidth = 2;
+ctx.stroke();</code></pre>
+
+    <p>
+        This is our starting point: a static ball on a canvas. In the next lesson, we'll
+        make it <em>move</em>.
+    </p>
+
+    <div class="note">
+        <strong>Note</strong>
+        Every time you draw on a canvas, you're painting over what's already there. To animate,
+        you need to clear the canvas and redraw everything each frame — which is exactly what
+        we'll learn in the next lesson.
+    </div>
+
+    <h2>Exercises</h2>
+    <ol>
+        <li>Try setting the circle radius to its maximum. What happens when the circle gets close to other shapes?</li>
+        <li>What happens if you set <code>fillStyle</code> to <code>'rgba(59, 130, 246, 0.5)'</code>? (Hint: the fourth number is transparency.)</li>
+        <li>Can you draw a semicircle? (Hint: change the end angle from <code>Math.PI * 2</code> to <code>Math.PI</code>.)</li>
+    </ol>
+
+    <div class="nav-footer">
+        <span></span>
+        <a href="./02-animation-loop.html">Next: The Animation Loop &rarr;</a>
+    </div>
+</div>
+
+<script>
+    // ── Interactive Shape Drawing Demo ──
+    const canvas = document.getElementById('shapesCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // Slider elements
+    const circleRadiusSlider = document.getElementById('circleRadius');
+    const rectWidthSlider = document.getElementById('rectWidth');
+    const rectHeightSlider = document.getElementById('rectHeight');
+    const clearBtn = document.getElementById('clearBtn');
+
+    // Value display elements
+    const circleRadiusVal = document.getElementById('circleRadiusVal');
+    const rectWidthVal = document.getElementById('rectWidthVal');
+    const rectHeightVal = document.getElementById('rectHeightVal');
+
+    /**
+     * Draws all four shapes on the canvas:
+     * 1. Filled rectangle (top-left quadrant)
+     * 2. Circle (top-right quadrant)
+     * 3. Line (bottom-left quadrant)
+     * 4. Triangle (bottom-right quadrant)
+     */
+    function drawShapes() {
+        const cw = canvas.width;
+        const ch = canvas.height;
+        const circleR = parseInt(circleRadiusSlider.value);
+        const rw = parseInt(rectWidthSlider.value);
+        const rh = parseInt(rectHeightSlider.value);
+
+        // Clear the entire canvas
+        ctx.clearRect(0, 0, cw, ch);
+
+        // Draw a subtle background grid for reference
+        ctx.strokeStyle = '#f1f5f9';
+        ctx.lineWidth = 1;
+        for (let x = 0; x <= cw; x += 40) {
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, ch);
+            ctx.stroke();
+        }
+        for (let y = 0; y <= ch; y += 40) {
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(cw, y);
+            ctx.stroke();
+        }
+
+        // Dividing lines for quadrants
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(cw / 2, 0);
+        ctx.lineTo(cw / 2, ch);
+        ctx.moveTo(0, ch / 2);
+        ctx.lineTo(cw, ch / 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // --- Shape 1: Filled Rectangle (top-left) ---
+        const rectX = (cw / 4) - (rw / 2);
+        const rectY = (ch / 4) - (rh / 2);
+        ctx.fillStyle = '#3b82f6';
+        ctx.fillRect(rectX, rectY, rw, rh);
+        ctx.strokeStyle = '#1e40af';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(rectX, rectY, rw, rh);
+        // Label
+        ctx.fillStyle = '#64748b';
+        ctx.font = '13px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText('fillRect()', cw / 4, ch / 4 + rh / 2 + 24);
+
+        // --- Shape 2: Circle (top-right) ---
+        const circleX = (3 * cw) / 4;
+        const circleY = ch / 4;
+        ctx.beginPath();
+        ctx.arc(circleX, circleY, circleR, 0, Math.PI * 2);
+        ctx.fillStyle = '#22c55e';
+        ctx.fill();
+        ctx.strokeStyle = '#15803d';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        // Label
+        ctx.fillStyle = '#64748b';
+        ctx.font = '13px system-ui';
+        ctx.fillText('arc()', circleX, circleY + circleR + 24);
+
+        // --- Shape 3: Line (bottom-left) ---
+        const lineStartX = cw / 4 - 80;
+        const lineStartY = (3 * ch) / 4 - 30;
+        const lineEndX = cw / 4 + 80;
+        const lineEndY = (3 * ch) / 4 + 30;
+        ctx.beginPath();
+        ctx.moveTo(lineStartX, lineStartY);
+        ctx.lineTo(lineEndX, lineEndY);
+        ctx.strokeStyle = '#e11d48';
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+        ctx.lineCap = 'butt';
+        // Draw endpoints
+        [{ x: lineStartX, y: lineStartY }, { x: lineEndX, y: lineEndY }].forEach(pt => {
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, 5, 0, Math.PI * 2);
+            ctx.fillStyle = '#e11d48';
+            ctx.fill();
+        });
+        // Label
+        ctx.fillStyle = '#64748b';
+        ctx.font = '13px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText('moveTo() + lineTo()', cw / 4, (3 * ch) / 4 + 60);
+
+        // --- Shape 4: Triangle (bottom-right) ---
+        const triCx = (3 * cw) / 4;
+        const triCy = (3 * ch) / 4;
+        const triSize = 70;
+        ctx.beginPath();
+        ctx.moveTo(triCx, triCy - triSize);              // Top vertex
+        ctx.lineTo(triCx + triSize, triCy + triSize * 0.6); // Bottom-right
+        ctx.lineTo(triCx - triSize, triCy + triSize * 0.6); // Bottom-left
+        ctx.closePath();
+        ctx.fillStyle = '#f59e0b';
+        ctx.fill();
+        ctx.strokeStyle = '#b45309';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        // Label
+        ctx.fillStyle = '#64748b';
+        ctx.font = '13px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText('beginPath() + closePath()', triCx, triCy + triSize * 0.6 + 28);
+    }
+
+    // --- Slider event listeners ---
+    circleRadiusSlider.addEventListener('input', () => {
+        circleRadiusVal.textContent = circleRadiusSlider.value + ' px';
+        drawShapes();
+    });
+
+    rectWidthSlider.addEventListener('input', () => {
+        rectWidthVal.textContent = rectWidthSlider.value + ' px';
+        drawShapes();
+    });
+
+    rectHeightSlider.addEventListener('input', () => {
+        rectHeightVal.textContent = rectHeightSlider.value + ' px';
+        drawShapes();
+    });
+
+    // --- Clear & Redraw button ---
+    clearBtn.addEventListener('click', () => {
+        circleRadiusSlider.value = 50;
+        rectWidthSlider.value = 140;
+        rectHeightSlider.value = 90;
+        circleRadiusVal.textContent = '50 px';
+        rectWidthVal.textContent = '140 px';
+        rectHeightVal.textContent = '90 px';
+        drawShapes();
+    });
+
+    // --- Touch support for sliders (already native) ---
+    // Canvas itself has no interaction in this demo, but let's add
+    // a cursor style for consistency
+    canvas.style.cursor = 'default';
+
+    // Initial draw
+    drawShapes();
+</script>
+</body>
+</html>

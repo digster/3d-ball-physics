@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>1.5 — Vector Operations | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸ <a href="./01-number-line.html">Chapter 1: Math Foundations</a> ▸ Vector Operations
+    </div>
+
+    <h1>1.5 — Vector Operations</h1>
+    <p class="subtitle">Add, subtract, scale, and normalize — the four things you do with vectors constantly.</p>
+
+    <!-- ───────────────────────────────────────────────
+         Section: Vector Addition
+         ─────────────────────────────────────────────── -->
+    <h2>Addition: Tip-to-Tail</h2>
+    <p>
+        To add two vectors, place the <em>tail</em> of the second vector at the
+        <em>tip</em> of the first. The result goes from the start of the first to
+        the end of the second. In components, it's simple:
+    </p>
+    <div class="formula">
+        A + B = {A.x + B.x, A.y + B.y}
+    </div>
+    <p>
+        Why does this matter? If your ball has position <code>P</code> and velocity
+        <code>V</code>, then after one time step the new position is
+        <code>P + V</code>. That's vector addition in action — every single frame of
+        every physics simulation uses it.
+    </p>
+
+    <!-- ───────────────────────────────────────────────
+         Section: Vector Subtraction
+         ─────────────────────────────────────────────── -->
+    <h2>Subtraction: From B to A</h2>
+    <p>
+        Subtracting vector B from vector A gives you the vector <em>from the tip
+        of B to the tip of A</em>:
+    </p>
+    <div class="formula">
+        A - B = {A.x - B.x, A.y - B.y}
+    </div>
+    <p>
+        This is how you find the displacement between two points. If ball 1 is at
+        position <code>P1</code> and ball 2 is at <code>P2</code>, then
+        <code>P2 - P1</code> gives you a vector pointing from ball 1 toward ball 2.
+        You'll use this constantly for collision detection.
+    </p>
+
+    <!-- ───────────────────────────────────────────────
+         Section: Scalar Multiplication
+         ─────────────────────────────────────────────── -->
+    <h2>Scalar Multiplication: Stretch or Shrink</h2>
+    <p>
+        Multiplying a vector by a number (a <strong>scalar</strong>) stretches or
+        shrinks it. The direction stays the same (unless the scalar is negative,
+        which flips the arrow):
+    </p>
+    <div class="formula">
+        s * A = {A.x * s, A.y * s}
+    </div>
+    <p>
+        If <code>s = 2</code>, the vector gets twice as long. If <code>s = 0.5</code>,
+        it gets half as long. If <code>s = -1</code>, it reverses direction entirely.
+    </p>
+
+    <!-- ───────────────────────────────────────────────
+         Section: Magnitude
+         ─────────────────────────────────────────────── -->
+    <h2>Magnitude (Length)</h2>
+    <p>
+        We saw this in the last lesson, but it belongs here too because it's needed
+        for normalization:
+    </p>
+    <div class="formula">
+        |A| = &radic;(A.x&sup2; + A.y&sup2;)
+    </div>
+
+    <!-- ───────────────────────────────────────────────
+         Section: Normalization
+         ─────────────────────────────────────────────── -->
+    <h2>Normalization: Making Length 1</h2>
+    <p>
+        A <strong>unit vector</strong> is a vector with magnitude exactly 1. To
+        <strong>normalize</strong> a vector, divide each component by its magnitude:
+    </p>
+    <div class="formula">
+        normalize(A) = {A.x / |A|, A.y / |A|}
+    </div>
+    <p>
+        The result points in the same direction as the original but has length 1.
+    </p>
+
+    <div class="key-idea">
+        <strong>Key Idea</strong>
+        Normalization separates <em>direction</em> from <em>magnitude</em>. Once
+        you have a unit vector (direction only), you can multiply it by any scalar to
+        get any length you want. This is incredibly common in physics: "move 5 units
+        in the direction of the velocity" means <code>normalize(velocity) * 5</code>.
+    </div>
+
+    <h3>Why Normalization Matters</h3>
+    <p>
+        Imagine a ball moving with velocity <code>{30, 40}</code>. The magnitude is 50 —
+        that's the speed. But what if you just want to know <em>which direction</em>
+        it's heading, without the speed? Normalize: <code>{30/50, 40/50} = {0.6, 0.8}</code>.
+        Now you have a pure direction you can reuse with any speed.
+    </p>
+    <p>
+        Common uses in physics:
+    </p>
+    <ul>
+        <li>Finding the direction a ball should bounce (normalize the surface normal)</li>
+        <li>Applying a force in a specific direction with a specific strength</li>
+        <li>Checking if something is moving left vs right (just look at the sign of the normalized x-component)</li>
+    </ul>
+
+    <!-- ───────────────────────────────────────────────
+         Section: Interactive Demo
+         ─────────────────────────────────────────────── -->
+    <h2>Try It — Drag Both Vectors</h2>
+    <p>
+        Drag the tips of vectors <strong style="color:#3b82f6;">A</strong> (blue) and
+        <strong style="color:#ef4444;">B</strong> (red). Use the buttons below to see
+        their sum, difference, or other operations. The result is shown in
+        <strong style="color:#22c55e;">green</strong>.
+    </p>
+
+    <div class="demo-area">
+        <canvas id="opsCanvas" width="700" height="400"></canvas>
+    </div>
+    <div class="controls" id="controls">
+        <button id="btnAdd">A + B</button>
+        <button id="btnSub" class="secondary">A - B</button>
+        <button id="btnScaleA" class="secondary">2 * A</button>
+        <button id="btnNormA" class="secondary">normalize(A)</button>
+    </div>
+    <div class="readout" id="readout">
+        <span>A: {0, 0}</span>
+        <span>B: {0, 0}</span>
+        <span>Result: {0, 0}</span>
+        <span>|Result|: 0.00</span>
+    </div>
+
+    <!-- ───────────────────────────────────────────────
+         Section: Code Example
+         ─────────────────────────────────────────────── -->
+    <h2>The Code</h2>
+    <p>
+        Here's a clean <code>Vec2</code> class that bundles all the operations we've
+        discussed. You could use plain objects instead, but a class keeps things tidy.
+    </p>
+    <pre><code>class Vec2 {
+    constructor(x = 0, y = 0) {
+        this.x = x;
+        this.y = y;
+    }
+
+    /** Add another vector and return a new Vec2. */
+    add(other) {
+        return new Vec2(this.x + other.x, this.y + other.y);
+    }
+
+    /** Subtract another vector and return a new Vec2. */
+    sub(other) {
+        return new Vec2(this.x - other.x, this.y - other.y);
+    }
+
+    /** Multiply by a scalar and return a new Vec2. */
+    scale(s) {
+        return new Vec2(this.x * s, this.y * s);
+    }
+
+    /** Compute the magnitude (length). */
+    magnitude() {
+        return Math.sqrt(this.x * this.x + this.y * this.y);
+    }
+
+    /** Return a unit vector pointing in the same direction. */
+    normalize() {
+        const mag = this.magnitude();
+        if (mag === 0) return new Vec2(0, 0); // Avoid division by zero
+        return new Vec2(this.x / mag, this.y / mag);
+    }
+}
+
+// Example usage:
+const velocity = new Vec2(3, 4);
+const gravity  = new Vec2(0, -9.8);
+
+// New velocity after adding gravity for one frame:
+const newVelocity = velocity.add(gravity.scale(1/60));
+
+// Direction the ball is moving (unit vector):
+const direction = velocity.normalize();
+// => Vec2 { x: 0.6, y: 0.8 }
+
+// Speed (magnitude of velocity):
+const speed = velocity.magnitude();
+// => 5</code></pre>
+
+    <h3>Breaking It Down</h3>
+    <ol>
+        <li>
+            <strong>Immutable pattern</strong>: Each method returns a <em>new</em> Vec2
+            instead of modifying the original. This avoids subtle bugs where two parts of
+            your code share the same vector object.
+        </li>
+        <li>
+            <strong>Scale by dt</strong>: <code>gravity.scale(1/60)</code> gives you the
+            gravity effect for one 60-FPS frame. We'll explore this "delta time" concept
+            in the physics chapter.
+        </li>
+        <li>
+            <strong>Zero-length guard</strong>: <code>normalize()</code> checks for zero
+            magnitude to avoid dividing by zero.
+        </li>
+    </ol>
+
+    <div class="note">
+        <strong>Notice</strong>
+        These exact operations — add, subtract, scale, normalize — are used on
+        <em>every frame</em> of a physics simulation. They're the atoms of the whole system.
+    </div>
+
+    <!-- ───────────────────────────────────────────────
+         Section: Exercises
+         ─────────────────────────────────────────────── -->
+    <h2>Exercises</h2>
+    <ol>
+        <li>
+            Set A to <code>{2, 1}</code> and B to <code>{1, 3}</code>. Click "A + B" and
+            verify the result is <code>{3, 4}</code> with magnitude 5.
+        </li>
+        <li>
+            Click "A - B" with the same vectors. The result should be <code>{1, -2}</code>.
+            Notice how it points from B's tip to A's tip.
+        </li>
+        <li>
+            Click "2 * A" with A at <code>{2, 1}</code>. The result is <code>{4, 2}</code> —
+            same direction, twice the length.
+        </li>
+        <li>
+            Click "normalize(A)" and verify the magnitude readout is 1.00 (or very close to it).
+        </li>
+        <li>
+            Drag A to <code>{0, 0}</code> and click normalize. What happens?
+            (Answer: you get <code>{0, 0}</code> — normalizing a zero vector is undefined,
+            so we return zero as a safe fallback.)
+        </li>
+    </ol>
+
+    <div class="nav-footer">
+        <a href="./04-what-is-a-vector.html">&larr; Previous: What is a Vector?</a>
+        <a href="./06-dot-product.html">Next: The Dot Product &rarr;</a>
+    </div>
+</div>
+
+<script>
+    // ── Interactive Vector Operations Demo ──
+    // Two draggable vectors (A and B) with toggleable operations.
+    // Result is shown in green.
+
+    const canvas = document.getElementById('opsCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // Coordinate system
+    const scale = 40;
+    const originX = canvas.width / 2;
+    const originY = canvas.height / 2;
+
+    // Vector A (blue) and Vector B (red)
+    let ax = 3, ay = 2;
+    let bx = -1, by = 3;
+
+    // Active operation: 'add' | 'sub' | 'scaleA' | 'normA'
+    let operation = 'add';
+
+    // ── Coordinate Helpers ──
+
+    function mathToScreen(mx, my) {
+        return { px: originX + mx * scale, py: originY - my * scale };
+    }
+
+    function screenToMath(px, py) {
+        return { x: (px - originX) / scale, y: -(py - originY) / scale };
+    }
+
+    function snap(val) {
+        return Math.round(val * 2) / 2;
+    }
+
+    // ── Vector Math ──
+
+    /** Compute the result vector based on the active operation. */
+    function computeResult() {
+        switch (operation) {
+            case 'add':    return { x: ax + bx, y: ay + by };
+            case 'sub':    return { x: ax - bx, y: ay - by };
+            case 'scaleA': return { x: ax * 2,  y: ay * 2  };
+            case 'normA': {
+                const mag = Math.sqrt(ax * ax + ay * ay);
+                if (mag === 0) return { x: 0, y: 0 };
+                return { x: ax / mag, y: ay / mag };
+            }
+            default: return { x: 0, y: 0 };
+        }
+    }
+
+    function magnitude(vx, vy) {
+        return Math.sqrt(vx * vx + vy * vy);
+    }
+
+    // ── Drawing ──
+
+    /** Draw an arrowhead at the tip of a vector. */
+    function drawArrowhead(fx, fy, tx, ty, size, color) {
+        const angle = Math.atan2(ty - fy, tx - fx);
+        ctx.save();
+        ctx.translate(tx, ty);
+        ctx.rotate(angle);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(-size, -size * 0.45);
+        ctx.lineTo(-size, size * 0.45);
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.restore();
+    }
+
+    /** Draw a labeled vector arrow from a start point. */
+    function drawVector(startX, startY, endX, endY, color, label, lineWidth) {
+        const from = mathToScreen(startX, startY);
+        const to = mathToScreen(endX, endY);
+        const len = Math.sqrt((to.px - from.px) ** 2 + (to.py - from.py) ** 2);
+
+        // Only draw if there's meaningful length
+        if (len < 2) return;
+
+        ctx.beginPath();
+        ctx.moveTo(from.px, from.py);
+        ctx.lineTo(to.px, to.py);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lineWidth || 2.5;
+        ctx.stroke();
+
+        drawArrowhead(from.px, from.py, to.px, to.py, 12, color);
+
+        // Label near the midpoint
+        if (label) {
+            const mx = (from.px + to.px) / 2;
+            const my = (from.py + to.py) / 2;
+            ctx.fillStyle = color;
+            ctx.font = 'bold 13px system-ui';
+            ctx.textAlign = 'left';
+            ctx.fillText(label, mx + 8, my - 8);
+        }
+    }
+
+    /** Draw a draggable tip circle. */
+    function drawTip(mx, my, color) {
+        const { px, py } = mathToScreen(mx, my);
+
+        // Glow
+        ctx.beginPath();
+        ctx.arc(px, py, 15, 0, Math.PI * 2);
+        ctx.fillStyle = color.replace(')', ', 0.12)').replace('rgb', 'rgba');
+        ctx.fill();
+
+        // Solid circle
+        ctx.beginPath();
+        ctx.arc(px, py, 8, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,0.2)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        const maxUnitsX = Math.ceil(canvas.width / (2 * scale));
+        const maxUnitsY = Math.ceil(canvas.height / (2 * scale));
+
+        // --- Grid ---
+        ctx.strokeStyle = '#f1f5f9';
+        ctx.lineWidth = 1;
+        for (let i = -maxUnitsX; i <= maxUnitsX; i++) {
+            const x = originX + i * scale;
+            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+        }
+        for (let i = -maxUnitsY; i <= maxUnitsY; i++) {
+            const y = originY + i * scale;
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+        }
+
+        // --- Axes ---
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(0, originY); ctx.lineTo(canvas.width, originY); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(originX, 0); ctx.lineTo(originX, canvas.height); ctx.stroke();
+
+        // Axis tick labels
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '11px system-ui';
+        ctx.textAlign = 'center';
+        for (let i = -maxUnitsX; i <= maxUnitsX; i++) {
+            if (i === 0) continue;
+            ctx.fillText(i.toString(), originX + i * scale, originY + 16);
+        }
+        ctx.textAlign = 'right';
+        for (let i = -maxUnitsY; i <= maxUnitsY; i++) {
+            if (i === 0) continue;
+            ctx.fillText((-i).toString(), originX - 6, originY + i * scale + 4);
+        }
+
+        // Origin dot
+        ctx.beginPath();
+        ctx.arc(originX, originY, 3, 0, Math.PI * 2);
+        ctx.fillStyle = '#1a1a2e';
+        ctx.fill();
+
+        // --- Result vector (drawn first so A and B are on top) ---
+        const result = computeResult();
+
+        // For addition, show the tip-to-tail construction
+        if (operation === 'add') {
+            // Ghost of B starting from A's tip (tip-to-tail)
+            const aTip = mathToScreen(ax, ay);
+            const bShifted = mathToScreen(ax + bx, ay + by);
+            ctx.setLineDash([5, 4]);
+            ctx.beginPath();
+            ctx.moveTo(aTip.px, aTip.py);
+            ctx.lineTo(bShifted.px, bShifted.py);
+            ctx.strokeStyle = 'rgba(239, 68, 68, 0.35)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.setLineDash([]);
+            drawArrowhead(aTip.px, aTip.py, bShifted.px, bShifted.py, 10, 'rgba(239, 68, 68, 0.35)');
+        }
+
+        // For subtraction, show the vector from B's tip to A's tip
+        if (operation === 'sub') {
+            const bTip = mathToScreen(bx, by);
+            const aTip = mathToScreen(ax, ay);
+            ctx.setLineDash([5, 4]);
+            ctx.beginPath();
+            ctx.moveTo(bTip.px, bTip.py);
+            ctx.lineTo(aTip.px, aTip.py);
+            ctx.strokeStyle = 'rgba(34, 197, 94, 0.35)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.setLineDash([]);
+            drawArrowhead(bTip.px, bTip.py, aTip.px, aTip.py, 10, 'rgba(34, 197, 94, 0.35)');
+        }
+
+        // Draw result vector (green) from origin
+        drawVector(0, 0, result.x, result.y, '#22c55e', 'Result', 2.5);
+
+        // --- Vector A (blue) ---
+        drawVector(0, 0, ax, ay, '#3b82f6', 'A');
+        drawTip(ax, ay, '#3b82f6');
+
+        // --- Vector B (red) ---
+        drawVector(0, 0, bx, by, '#ef4444', 'B');
+        drawTip(bx, by, '#ef4444');
+
+        // --- Update readout ---
+        const rmag = magnitude(result.x, result.y);
+        const readout = document.getElementById('readout');
+        readout.children[0].textContent = `A: {${ax.toFixed(1)}, ${ay.toFixed(1)}}`;
+        readout.children[1].textContent = `B: {${bx.toFixed(1)}, ${by.toFixed(1)}}`;
+        readout.children[2].textContent = `Result: {${result.x.toFixed(2)}, ${result.y.toFixed(2)}}`;
+        readout.children[3].textContent = `|Result|: ${rmag.toFixed(2)}`;
+    }
+
+    // ── Operation Buttons ──
+
+    const btnAdd    = document.getElementById('btnAdd');
+    const btnSub    = document.getElementById('btnSub');
+    const btnScaleA = document.getElementById('btnScaleA');
+    const btnNormA  = document.getElementById('btnNormA');
+    const allBtns   = [btnAdd, btnSub, btnScaleA, btnNormA];
+
+    /** Set the active operation and update button styles. */
+    function setOperation(op) {
+        operation = op;
+        allBtns.forEach(btn => btn.className = 'secondary');
+        const active = { add: btnAdd, sub: btnSub, scaleA: btnScaleA, normA: btnNormA }[op];
+        if (active) active.className = '';
+        draw();
+    }
+
+    btnAdd.addEventListener('click',    () => setOperation('add'));
+    btnSub.addEventListener('click',    () => setOperation('sub'));
+    btnScaleA.addEventListener('click', () => setOperation('scaleA'));
+    btnNormA.addEventListener('click',  () => setOperation('normA'));
+
+    // ── Drag Interaction ──
+
+    let draggingTarget = null; // 'a' | 'b' | null
+
+    function eventToCanvas(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+            px: (clientX - rect.left) * (canvas.width / rect.width),
+            py: (clientY - rect.top) * (canvas.height / rect.height)
+        };
+    }
+
+    function isNear(px, py, mx, my) {
+        const screen = mathToScreen(mx, my);
+        const dx = px - screen.px;
+        const dy = py - screen.py;
+        return (dx * dx + dy * dy) < 20 * 20;
+    }
+
+    // Mouse events
+    canvas.addEventListener('mousedown', (e) => {
+        const { px, py } = eventToCanvas(e.clientX, e.clientY);
+        // Check A first, then B
+        if (isNear(px, py, ax, ay)) {
+            draggingTarget = 'a';
+        } else if (isNear(px, py, bx, by)) {
+            draggingTarget = 'b';
+        }
+        if (draggingTarget) canvas.style.cursor = 'grabbing';
+    });
+
+    canvas.addEventListener('mousemove', (e) => {
+        const { px, py } = eventToCanvas(e.clientX, e.clientY);
+        if (draggingTarget) {
+            const math = screenToMath(px, py);
+            if (draggingTarget === 'a') { ax = snap(math.x); ay = snap(math.y); }
+            else                        { bx = snap(math.x); by = snap(math.y); }
+            draw();
+        } else {
+            canvas.style.cursor = (isNear(px, py, ax, ay) || isNear(px, py, bx, by))
+                ? 'grab' : 'default';
+        }
+    });
+
+    window.addEventListener('mouseup', () => {
+        draggingTarget = null;
+        canvas.style.cursor = 'default';
+    });
+
+    // Touch events
+    canvas.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        const { px, py } = eventToCanvas(e.touches[0].clientX, e.touches[0].clientY);
+        if (isNear(px, py, ax, ay)) draggingTarget = 'a';
+        else if (isNear(px, py, bx, by)) draggingTarget = 'b';
+    });
+
+    canvas.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        if (!draggingTarget) return;
+        const { px, py } = eventToCanvas(e.touches[0].clientX, e.touches[0].clientY);
+        const math = screenToMath(px, py);
+        if (draggingTarget === 'a') { ax = snap(math.x); ay = snap(math.y); }
+        else                        { bx = snap(math.x); by = snap(math.y); }
+        draw();
+    });
+
+    canvas.addEventListener('touchend', () => {
+        draggingTarget = null;
+    });
+
+    // Initial draw
+    draw();
+</script>
+</body>
+</html>

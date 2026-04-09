@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>1.2 — 2D Coordinates | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸ <a href="./01-number-line.html">Chapter 1: Math Foundations</a> ▸ 2D Coordinates
+    </div>
+
+    <h1>1.2 — 2D Coordinates</h1>
+    <p class="subtitle">One number tells you where on a line. Two numbers tell you where on a flat surface.</p>
+
+    <h2>From a Line to a Plane</h2>
+    <p>
+        In the last lesson, a single number told us our position along a line. But a ball on a table
+        can move <em>left-right</em> <strong>and</strong> <em>forward-backward</em>. One number isn't enough —
+        we need two.
+    </p>
+    <p>
+        Take two number lines and place them perpendicular to each other (like a plus sign "+").
+        The horizontal one is called the <strong>x-axis</strong>, and the vertical one is called the
+        <strong>y-axis</strong>. Where they cross is the <strong>origin</strong> — the point <code>(0, 0)</code>.
+    </p>
+    <p>
+        Now every point on the flat surface (the <strong>plane</strong>) can be described by a pair of numbers:
+        <code>(x, y)</code>. The first number says how far right (positive) or left (negative), and the second
+        says how far up (positive) or down (negative).
+    </p>
+
+    <div class="key-idea">
+        <strong>Key Idea</strong>
+        A 2D coordinate <code>(x, y)</code> is just two number-line positions bundled together — one for each direction.
+    </div>
+
+    <h2>Try It — Click Anywhere</h2>
+    <p>Click on the grid to place a point. Its coordinates appear in the readout below.</p>
+
+    <div class="demo-area">
+        <canvas id="grid2d" width="600" height="600"></canvas>
+    </div>
+    <div class="readout" id="readout">
+        <span>x: 0.00</span>
+        <span>y: 0.00</span>
+    </div>
+    <div class="controls" id="controls"></div>
+
+    <h2>Screen Coordinates vs Math Coordinates</h2>
+    <p>
+        There's an important gotcha that trips up every beginner. In <strong>math</strong>, the y-axis
+        points <em>up</em> — positive y means "higher." But on a <strong>computer screen</strong>, the y-axis
+        points <em>down</em> — pixel row 0 is at the top, and row 600 is at the bottom.
+    </p>
+    <table>
+        <tr>
+            <th>Convention</th>
+            <th>Y Direction</th>
+            <th>Used By</th>
+        </tr>
+        <tr>
+            <td>Math / Physics</td>
+            <td>Up is positive</td>
+            <td>Textbooks, Three.js, physics engines</td>
+        </tr>
+        <tr>
+            <td>Screen / Canvas</td>
+            <td>Down is positive</td>
+            <td>HTML Canvas, CSS, most 2D APIs</td>
+        </tr>
+    </table>
+    <p>
+        In our demo above, we flip the y-axis so it behaves like math coordinates (up = positive).
+        When we switch to Three.js in Chapter 4, it will use the math convention by default.
+    </p>
+
+    <h2>The Code</h2>
+    <pre><code>// Convert screen pixel coordinates to math coordinates
+// Origin is at the center of the canvas, y-axis is flipped
+function screenToMath(px, py) {
+    return {
+        x: (px - canvas.width / 2) / scale,
+        y: -(py - canvas.height / 2) / scale  // Negative flips y-axis
+    };
+}
+
+// Convert math coordinates back to screen pixels
+function mathToScreen(mx, my) {
+    return {
+        px: canvas.width / 2 + mx * scale,
+        py: canvas.height / 2 - my * scale   // Negative flips y-axis
+    };
+}</code></pre>
+    <p>
+        This conversion between coordinate systems is fundamental. Every time you see a 3D scene
+        in a game or movie, something similar is happening to convert 3D positions to 2D screen pixels.
+    </p>
+
+    <h2>Distance Between Two Points</h2>
+    <p>
+        If you have two points — say, <code>(2, 1)</code> and <code>(5, 5)</code> — how far apart are they?
+        You can't just subtract one number, because the distance goes diagonally. Instead, you use the
+        <strong>Pythagorean theorem</strong>:
+    </p>
+    <div class="formula">
+        distance = √((x₂ - x₁)² + (y₂ - y₁)²)
+    </div>
+    <p>
+        For our example: <code>√((5-2)² + (5-1)²) = √(9 + 16) = √25 = 5</code>.
+    </p>
+    <p>
+        This formula will become critical when we need to check if two balls are touching (collision detection).
+    </p>
+
+    <h2>Exercises</h2>
+    <ol>
+        <li>Click to place a point in each of the four quadrants. What are the signs of (x, y) in each?</li>
+        <li>What's the distance from <code>(0, 0)</code> to <code>(3, 4)</code>? (Answer: 5)</li>
+        <li>Toggle the "Show Screen Coords" button. Notice how the y-values are flipped.</li>
+    </ol>
+
+    <div class="nav-footer">
+        <a href="./01-number-line.html">← Previous: The Number Line</a>
+        <a href="./03-3d-coordinates.html">Next: 3D Coordinates →</a>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('grid2d');
+    const ctx = canvas.getContext('2d');
+    const scale = 40; // pixels per unit
+    const originX = canvas.width / 2;
+    const originY = canvas.height / 2;
+
+    let points = [];
+    let showScreenCoords = false;
+
+    // --- Controls ---
+    const controls = document.getElementById('controls');
+    const toggleBtn = document.createElement('button');
+    toggleBtn.className = 'secondary';
+    toggleBtn.textContent = 'Show Screen Coords: OFF';
+    toggleBtn.addEventListener('click', () => {
+        showScreenCoords = !showScreenCoords;
+        toggleBtn.textContent = `Show Screen Coords: ${showScreenCoords ? 'ON' : 'OFF'}`;
+        toggleBtn.className = showScreenCoords ? '' : 'secondary';
+        draw();
+    });
+    controls.appendChild(toggleBtn);
+
+    const clearBtn = document.createElement('button');
+    clearBtn.className = 'secondary';
+    clearBtn.textContent = 'Clear Points';
+    clearBtn.addEventListener('click', () => { points = []; draw(); });
+    controls.appendChild(clearBtn);
+
+    function screenToMath(px, py) {
+        return {
+            x: (px - originX) / scale,
+            y: -(py - originY) / scale
+        };
+    }
+
+    function mathToScreen(mx, my) {
+        return {
+            px: originX + mx * scale,
+            py: originY - my * scale
+        };
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Grid lines
+        ctx.strokeStyle = '#f1f5f9';
+        ctx.lineWidth = 1;
+        for (let i = -7; i <= 7; i++) {
+            // Vertical
+            const x = originX + i * scale;
+            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+            // Horizontal
+            const y = originY + i * scale;
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+        }
+
+        // Axes (thicker)
+        ctx.strokeStyle = '#1a1a2e';
+        ctx.lineWidth = 2;
+        // X-axis
+        ctx.beginPath(); ctx.moveTo(0, originY); ctx.lineTo(canvas.width, originY); ctx.stroke();
+        // Y-axis
+        ctx.beginPath(); ctx.moveTo(originX, 0); ctx.lineTo(originX, canvas.height); ctx.stroke();
+
+        // Axis labels
+        ctx.fillStyle = '#64748b';
+        ctx.font = '13px system-ui';
+        ctx.textAlign = 'center';
+        for (let i = -7; i <= 7; i++) {
+            if (i === 0) continue;
+            // X labels
+            ctx.fillText(i.toString(), originX + i * scale, originY + 18);
+            // Y labels
+            ctx.textAlign = 'right';
+            ctx.fillText((-i).toString(), originX - 8, originY + i * scale + 5);
+            ctx.textAlign = 'center';
+        }
+
+        // Origin label
+        ctx.fillStyle = '#1a1a2e';
+        ctx.font = 'bold 12px system-ui';
+        ctx.textAlign = 'right';
+        ctx.fillText('0', originX - 8, originY + 18);
+
+        // Axis names
+        ctx.fillStyle = '#3b82f6';
+        ctx.font = 'bold 14px system-ui';
+        ctx.textAlign = 'left';
+        ctx.fillText('x', canvas.width - 20, originY - 8);
+        ctx.fillText('y', originX + 8, 18);
+
+        // Quadrant labels
+        ctx.fillStyle = 'rgba(59, 130, 246, 0.1)';
+        ctx.font = '12px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText('(+, +)', originX + 100, originY - 100);
+        ctx.fillText('(-, +)', originX - 100, originY - 100);
+        ctx.fillText('(-, -)', originX - 100, originY + 110);
+        ctx.fillText('(+, -)', originX + 100, originY + 110);
+
+        // Draw all placed points
+        points.forEach((p, i) => {
+            const { px, py } = mathToScreen(p.x, p.y);
+
+            // Crosshair lines to axes
+            ctx.setLineDash([4, 4]);
+            ctx.strokeStyle = 'rgba(59, 130, 246, 0.3)';
+            ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, originY); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(originX, py); ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Point circle
+            ctx.beginPath();
+            ctx.arc(px, py, 8, 0, Math.PI * 2);
+            ctx.fillStyle = i === points.length - 1 ? '#3b82f6' : '#93c5fd';
+            ctx.fill();
+            ctx.strokeStyle = '#1e40af';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Label
+            const label = showScreenCoords
+                ? `(${Math.round(px)}, ${Math.round(py)})`
+                : `(${p.x.toFixed(1)}, ${p.y.toFixed(1)})`;
+            ctx.fillStyle = '#1a1a2e';
+            ctx.font = '12px system-ui';
+            ctx.textAlign = 'left';
+            ctx.fillText(label, px + 12, py - 8);
+        });
+    }
+
+    canvas.addEventListener('click', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const px = (e.clientX - rect.left) * (canvas.width / rect.width);
+        const py = (e.clientY - rect.top) * (canvas.height / rect.height);
+        const math = screenToMath(px, py);
+        // Snap to 0.5 increments
+        math.x = Math.round(math.x * 2) / 2;
+        math.y = Math.round(math.y * 2) / 2;
+        points.push(math);
+        if (points.length > 8) points.shift(); // Keep at most 8 points
+
+        // Update readout with latest point
+        const readout = document.getElementById('readout');
+        readout.children[0].textContent = `x: ${math.x.toFixed(2)}`;
+        readout.children[1].textContent = `y: ${math.y.toFixed(2)}`;
+        draw();
+    });
+
+    canvas.style.cursor = 'crosshair';
+    draw();
+</script>
+</body>
+</html>

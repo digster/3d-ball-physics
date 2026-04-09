@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>1.1 — The Number Line | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸ <a href="./01-number-line.html">Chapter 1: Math Foundations</a> ▸ The Number Line
+    </div>
+
+    <h1>1.1 — The Number Line</h1>
+    <p class="subtitle">Everything starts with knowing where you are — and a single number can tell you that.</p>
+
+    <h2>What is a Coordinate?</h2>
+    <p>
+        Imagine you're standing on a straight road that stretches infinitely in both directions.
+        Someone plants a flag and calls it <strong>"zero"</strong>. Now every point on that road
+        can be described by a single number: how far you are from the flag.
+    </p>
+    <ul>
+        <li>Walk 3 steps to the right? Your position is <code>3</code>.</li>
+        <li>Walk 5 steps to the left? Your position is <code>-5</code>.</li>
+        <li>Standing on the flag? Your position is <code>0</code>.</li>
+    </ul>
+    <p>
+        That's a <strong>coordinate</strong> — a number that describes a position along a line.
+        The line itself is called the <strong>number line</strong>, and it's the simplest version
+        of a coordinate system.
+    </p>
+
+    <div class="key-idea">
+        <strong>Key Idea</strong>
+        A coordinate is just a number that says "where you are" relative to some reference point (the origin).
+    </div>
+
+    <h2>Try It — Drag the Point</h2>
+    <p>Click or drag on the number line below. The readout shows your coordinate.</p>
+
+    <div class="demo-area">
+        <canvas id="numberLine" width="760" height="120"></canvas>
+    </div>
+    <div class="readout" id="readout">
+        <span>Position: 0.00</span>
+    </div>
+
+    <h2>Why This Matters for Physics</h2>
+    <p>
+        In physics simulation, everything has a <strong>position</strong>. A ball falling straight
+        down only needs one number (its height) to describe where it is — that's a 1D coordinate.
+        When we add left-right and forward-backward, we'll need more numbers (2D, then 3D),
+        but the idea is the same: <em>numbers that tell you where something is</em>.
+    </p>
+
+    <h2>The Code Behind It</h2>
+    <p>Here's the complete code that makes the interactive demo above work:</p>
+    <pre><code>// Get the canvas and its 2D drawing context
+const canvas = document.getElementById('numberLine');
+const ctx = canvas.getContext('2d');
+
+// The position of our point (starts at 0)
+let position = 0;
+
+// Settings for the number line
+const originX = canvas.width / 2;  // Center of canvas = 0 on number line
+const scale = 50;                   // Pixels per unit
+const minVal = -7;
+const maxVal = 7;
+
+function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const y = canvas.height / 2;
+
+    // Draw the line
+    ctx.beginPath();
+    ctx.moveTo(20, y);
+    ctx.lineTo(canvas.width - 20, y);
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Draw tick marks and labels for each integer
+    for (let i = minVal; i <= maxVal; i++) {
+        const x = originX + i * scale;
+        ctx.beginPath();
+        ctx.moveTo(x, y - 10);
+        ctx.lineTo(x, y + 10);
+        ctx.strokeStyle = i === 0 ? '#1a1a2e' : '#94a3b8';
+        ctx.lineWidth = i === 0 ? 2 : 1;
+        ctx.stroke();
+
+        ctx.fillStyle = i === 0 ? '#1a1a2e' : '#64748b';
+        ctx.font = i === 0 ? 'bold 14px system-ui' : '12px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText(i.toString(), x, y + 28);
+    }
+
+    // Draw the draggable point
+    const pointX = originX + position * scale;
+    ctx.beginPath();
+    ctx.arc(pointX, y, 12, 0, Math.PI * 2);
+    ctx.fillStyle = '#3b82f6';
+    ctx.fill();
+    ctx.strokeStyle = '#1e40af';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Draw the "zero" label
+    ctx.fillStyle = '#1a1a2e';
+    ctx.font = 'bold 11px system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillText('origin', originX, y - 20);
+}
+
+// Convert a mouse X position to a number line value
+function xToValue(mouseX) {
+    const rect = canvas.getBoundingClientRect();
+    const x = mouseX - rect.left;
+    const raw = (x - originX) / scale;
+    // Clamp to our range and snap to 0.25 increments
+    return Math.max(minVal, Math.min(maxVal, Math.round(raw * 4) / 4));
+}
+
+// Handle mouse/touch interaction
+let dragging = false;
+
+canvas.addEventListener('mousedown', (e) => {
+    dragging = true;
+    position = xToValue(e.clientX);
+    draw();
+    updateReadout();
+});
+
+canvas.addEventListener('mousemove', (e) => {
+    if (!dragging) return;
+    position = xToValue(e.clientX);
+    draw();
+    updateReadout();
+});
+
+window.addEventListener('mouseup', () => { dragging = false; });
+
+// Touch support for mobile
+canvas.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    dragging = true;
+    position = xToValue(e.touches[0].clientX);
+    draw();
+    updateReadout();
+});
+
+canvas.addEventListener('touchmove', (e) => {
+    e.preventDefault();
+    if (!dragging) return;
+    position = xToValue(e.touches[0].clientX);
+    draw();
+    updateReadout();
+});
+
+function updateReadout() {
+    document.querySelector('#readout span').textContent =
+        `Position: ${position.toFixed(2)}`;
+}
+
+// Initial draw
+draw();</code></pre>
+
+    <h3>Breaking It Down</h3>
+    <ol>
+        <li><strong>Canvas setup</strong>: We get a drawing surface and define where "0" is (the center).</li>
+        <li><strong>Scale</strong>: We decide that 1 unit = 50 pixels. This converts between "math coordinates" and "screen pixels."</li>
+        <li><strong>Drawing</strong>: Each frame, we clear the canvas, draw tick marks, labels, and the blue dot at the current position.</li>
+        <li><strong>Interaction</strong>: Mouse/touch events convert pixel positions back to number-line coordinates.</li>
+    </ol>
+
+    <div class="note">
+        <strong>Notice</strong>
+        There's already a key idea here: we need to convert between "world coordinates" (the number line)
+        and "screen coordinates" (pixel positions). This conversion will come back again and again when
+        we move to 2D and 3D.
+    </div>
+
+    <h2>Exercises</h2>
+    <ol>
+        <li>Drag the point to position <code>-3.5</code>. What happens at the edges?</li>
+        <li>If two objects are at positions <code>2</code> and <code>5</code>, how far apart are they? (Answer: <code>5 - 2 = 3</code> units)</li>
+        <li>If an object at position <code>4</code> moves left by <code>6</code> units, where does it end up? (Answer: <code>4 - 6 = -2</code>)</li>
+    </ol>
+
+    <div class="nav-footer">
+        <span></span>
+        <a href="./02-2d-coordinates.html">Next: 2D Coordinates →</a>
+    </div>
+</div>
+
+<script>
+    // ── Interactive Number Line Demo ──
+    const canvas = document.getElementById('numberLine');
+    const ctx = canvas.getContext('2d');
+
+    let position = 0;
+    const originX = canvas.width / 2;
+    const scale = 50;
+    const minVal = -7;
+    const maxVal = 7;
+
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const y = canvas.height / 2;
+
+        // Main line
+        ctx.beginPath();
+        ctx.moveTo(20, y);
+        ctx.lineTo(canvas.width - 20, y);
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Ticks and labels
+        for (let i = minVal; i <= maxVal; i++) {
+            const x = originX + i * scale;
+
+            ctx.beginPath();
+            ctx.moveTo(x, y - (i === 0 ? 14 : 8));
+            ctx.lineTo(x, y + (i === 0 ? 14 : 8));
+            ctx.strokeStyle = i === 0 ? '#1a1a2e' : '#94a3b8';
+            ctx.lineWidth = i === 0 ? 2.5 : 1;
+            ctx.stroke();
+
+            ctx.fillStyle = i === 0 ? '#1a1a2e' : '#64748b';
+            ctx.font = i === 0 ? 'bold 14px system-ui' : '12px system-ui';
+            ctx.textAlign = 'center';
+            ctx.fillText(i.toString(), x, y + 30);
+        }
+
+        // Origin label
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '11px system-ui';
+        ctx.fillText('origin', originX, y - 22);
+
+        // Direction arrows
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '11px system-ui';
+        ctx.textAlign = 'left';
+        ctx.fillText('← negative', 25, y - 22);
+        ctx.textAlign = 'right';
+        ctx.fillText('positive →', canvas.width - 25, y - 22);
+
+        // The draggable point
+        const pointX = originX + position * scale;
+
+        // Glow effect
+        ctx.beginPath();
+        ctx.arc(pointX, y, 18, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(59, 130, 246, 0.15)';
+        ctx.fill();
+
+        // Main circle
+        ctx.beginPath();
+        ctx.arc(pointX, y, 12, 0, Math.PI * 2);
+        ctx.fillStyle = '#3b82f6';
+        ctx.fill();
+        ctx.strokeStyle = '#1e40af';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Value label on the point
+        ctx.fillStyle = 'white';
+        ctx.font = 'bold 10px system-ui';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(position.toFixed(1), pointX, y);
+        ctx.textBaseline = 'alphabetic';
+    }
+
+    function xToValue(clientX) {
+        const rect = canvas.getBoundingClientRect();
+        const x = (clientX - rect.left) * (canvas.width / rect.width);
+        const raw = (x - originX) / scale;
+        return Math.max(minVal, Math.min(maxVal, Math.round(raw * 4) / 4));
+    }
+
+    let dragging = false;
+
+    canvas.addEventListener('mousedown', (e) => {
+        dragging = true;
+        position = xToValue(e.clientX);
+        draw();
+        document.querySelector('#readout span').textContent = `Position: ${position.toFixed(2)}`;
+    });
+
+    canvas.addEventListener('mousemove', (e) => {
+        if (!dragging) return;
+        position = xToValue(e.clientX);
+        draw();
+        document.querySelector('#readout span').textContent = `Position: ${position.toFixed(2)}`;
+    });
+
+    window.addEventListener('mouseup', () => { dragging = false; });
+
+    canvas.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        dragging = true;
+        position = xToValue(e.touches[0].clientX);
+        draw();
+        document.querySelector('#readout span').textContent = `Position: ${position.toFixed(2)}`;
+    });
+
+    canvas.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        if (!dragging) return;
+        position = xToValue(e.touches[0].clientX);
+        draw();
+        document.querySelector('#readout span').textContent = `Position: ${position.toFixed(2)}`;
+    });
+
+    canvas.style.cursor = 'pointer';
+    draw();
+</script>
+</body>
+</html>

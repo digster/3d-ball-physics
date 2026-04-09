@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2.1 — What is Simulation? | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸ <a href="./01-what-is-simulation.html">Chapter 2: Physics Foundations</a> ▸ What is Simulation?
+    </div>
+
+    <h1>2.1 — What is Simulation?</h1>
+    <p class="subtitle">The difference between telling a ball where to go and letting physics decide.</p>
+
+    <h2>Two Ways to Move a Ball</h2>
+    <p>
+        There are two fundamentally different approaches to making a ball move on screen.
+        Understanding the difference is the key to everything that follows in this course.
+    </p>
+
+    <h3>Animation: Scripted Motion</h3>
+    <p>
+        In <strong>animation</strong>, you decide exactly where the ball should be at every moment.
+        The ball's path is <em>predetermined</em> — you write a formula or a set of keyframes,
+        and the ball follows them precisely. It's like choreography: the ball does exactly
+        what you tell it, every single time.
+    </p>
+    <p>
+        For example, a ball bobbing up and down might use a sine wave:
+    </p>
+    <pre><code>// Animation: position is a function of time
+y = centerY + amplitude * Math.sin(time * speed);</code></pre>
+    <p>
+        No matter what, the ball will always follow that same sine curve. It can't deviate,
+        because its position is locked to a mathematical formula.
+    </p>
+
+    <h3>Simulation: Physics-Driven Motion</h3>
+    <p>
+        In <strong>simulation</strong>, you don't tell the ball where to go. Instead, you define
+        <em>rules</em> — forces like gravity, friction, and collisions — and let the ball figure
+        out its own path. Each frame, the ball calculates its next position based on the forces
+        acting on it.
+    </p>
+    <pre><code>// Simulation: position is computed from physics
+velocity += gravity * dt;
+position += velocity * dt;</code></pre>
+    <p>
+        The ball doesn't <em>know</em> where it'll be next frame. It discovers its position
+        by applying the laws of physics to its current state. Change the gravity, and the
+        entire trajectory changes — without rewriting any code.
+    </p>
+
+    <div class="key-idea">
+        <strong>Key Idea</strong>
+        Animation asks: "Where should the ball be at time T?"<br>
+        Simulation asks: "Given the forces acting on the ball right now, where will it be next?"
+    </div>
+
+    <h2>See the Difference</h2>
+    <p>
+        Below are two balls running side by side. The left ball is <strong>animated</strong> —
+        it follows a predetermined sine wave path. The right ball is <strong>simulated</strong> —
+        it falls under gravity and bounces off the floor. Watch how differently they behave.
+    </p>
+
+    <div class="demo-area">
+        <canvas id="demoCanvas" width="740" height="400"></canvas>
+    </div>
+
+    <div class="controls">
+        <div class="control-group">
+            <label>Gravity (simulation side)</label>
+            <input type="range" id="gravitySlider" min="0" max="2000" value="800" step="50">
+            <span class="value-display" id="gravityValue">800 px/s²</span>
+        </div>
+        <div class="control-group">
+            <label>Bounce Restitution</label>
+            <input type="range" id="restitutionSlider" min="0.3" max="1.0" value="0.85" step="0.05">
+            <span class="value-display" id="restitutionValue">0.85</span>
+        </div>
+        <button id="resetBtn">Reset Simulation</button>
+    </div>
+
+    <h2>Comparing the Code</h2>
+    <p>
+        Here's the core logic of each approach, side by side. Notice how different they are
+        in philosophy:
+    </p>
+
+    <h3>Animation Code</h3>
+    <pre><code>// The ball's position is fully determined by time.
+// No matter what, it always follows the same path.
+function updateAnimation(time) {
+    ball.y = centerY + 120 * Math.sin(time * 2.5);
+}
+
+// There's no velocity, no acceleration, no forces.
+// Just a formula that outputs a position.</code></pre>
+
+    <h3>Simulation Code</h3>
+    <pre><code>// The ball's position emerges from physics rules.
+// Change the parameters, and the path changes too.
+function updateSimulation(dt) {
+    // Apply gravity: velocity increases each frame
+    ball.vy += gravity * dt;
+
+    // Move the ball according to its velocity
+    ball.y += ball.vy * dt;
+
+    // If the ball hits the floor, bounce it
+    if (ball.y + ball.radius > floorY) {
+        ball.y = floorY - ball.radius;
+        ball.vy = -ball.vy * restitution;  // Reverse and lose energy
+    }
+}</code></pre>
+
+    <div class="note">
+        <strong>Notice</strong>
+        The simulation code doesn't describe a path — it describes <em>rules</em>. The path
+        is an emergent result of those rules. This is what makes simulation so powerful: you
+        change the rules, and the behavior changes automatically.
+    </div>
+
+    <h2>Why Simulation is More Powerful</h2>
+    <p>
+        Imagine you want to change the ball's behavior. With animation, you'd need to design
+        a whole new formula or set of keyframes. With simulation, you just adjust a number:
+    </p>
+    <ul>
+        <li><strong>Want the ball to fall faster?</strong> Increase gravity.</li>
+        <li><strong>Want bouncier bounces?</strong> Increase restitution.</li>
+        <li><strong>Want the ball to float?</strong> Set gravity to zero.</li>
+        <li><strong>Want to add wind?</strong> Add a horizontal force.</li>
+    </ul>
+    <p>
+        Try it yourself — drag the gravity slider above and watch how the simulation ball's
+        behavior changes instantly. The animation ball doesn't care about gravity at all.
+    </p>
+
+    <div class="key-idea">
+        <strong>Key Idea</strong>
+        Simulation is more powerful than animation because changing parameters changes the outcome.
+        You don't need to re-script anything — the physics does the work for you.
+    </div>
+
+    <h2>What We'll Build</h2>
+    <p>
+        Throughout this course, we'll build up a physics simulation step by step. By the end,
+        you'll have balls that fall, bounce, collide with each other, and respond to forces
+        in 3D — all computed from simple rules, not scripted by hand.
+    </p>
+    <p>
+        But first, we need to understand the building blocks: position, velocity, acceleration,
+        and forces. That's what the rest of this chapter covers.
+    </p>
+
+    <div class="nav-footer">
+        <span></span>
+        <a href="./02-position-velocity.html">Next: Position & Velocity →</a>
+    </div>
+</div>
+
+<script>
+    // ── Animation vs Simulation Side-by-Side Demo ──
+    const canvas = document.getElementById('demoCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // --- Configuration ---
+    const halfWidth = canvas.width / 2;
+    const ballRadius = 20;
+    const floorPadding = 40;
+    const floorY = canvas.height - floorPadding;
+
+    // --- Animation state (left side) ---
+    const anim = {
+        x: halfWidth / 2,
+        y: canvas.height / 2,
+        centerY: canvas.height / 2 - 20,
+        amplitude: 120,
+        speed: 2.5
+    };
+
+    // --- Simulation state (right side) ---
+    let gravity = 800;        // pixels per second squared
+    let restitution = 0.85;   // energy retained on bounce
+
+    const sim = {
+        x: halfWidth + halfWidth / 2,
+        y: ballRadius + 10,
+        vy: 0
+    };
+
+    // --- Controls ---
+    const gravitySlider = document.getElementById('gravitySlider');
+    const restitutionSlider = document.getElementById('restitutionSlider');
+    const gravityDisplay = document.getElementById('gravityValue');
+    const restitutionDisplay = document.getElementById('restitutionValue');
+    const resetBtn = document.getElementById('resetBtn');
+
+    gravitySlider.addEventListener('input', () => {
+        gravity = parseFloat(gravitySlider.value);
+        gravityDisplay.textContent = gravity + ' px/s²';
+    });
+
+    restitutionSlider.addEventListener('input', () => {
+        restitution = parseFloat(restitutionSlider.value);
+        restitutionDisplay.textContent = restitution.toFixed(2);
+    });
+
+    resetBtn.addEventListener('click', () => {
+        sim.y = ballRadius + 10;
+        sim.vy = 0;
+    });
+
+    // --- Drawing helpers ---
+
+    /** Draws a ball with a subtle shadow and highlight */
+    function drawBall(x, y, color, label) {
+        // Shadow
+        ctx.beginPath();
+        ctx.arc(x + 2, y + 3, ballRadius, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+        ctx.fill();
+
+        // Ball body
+        ctx.beginPath();
+        ctx.arc(x, y, ballRadius, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.2)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Highlight
+        ctx.beginPath();
+        ctx.arc(x - 6, y - 6, 6, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+        ctx.fill();
+    }
+
+    /** Draws a labeled section header at the top of each half */
+    function drawLabel(x, text, subtitle) {
+        ctx.fillStyle = '#1a1a2e';
+        ctx.font = 'bold 16px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText(text, x, 28);
+
+        ctx.fillStyle = '#64748b';
+        ctx.font = '12px system-ui';
+        ctx.fillText(subtitle, x, 46);
+    }
+
+    // --- Main loop ---
+    let lastTime = performance.now();
+
+    function loop(now) {
+        const dt = Math.min((now - lastTime) / 1000, 0.05);  // Cap dt to avoid spiral of death
+        lastTime = now;
+
+        // Clear canvas
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Draw dividing line
+        ctx.beginPath();
+        ctx.setLineDash([6, 4]);
+        ctx.moveTo(halfWidth, 0);
+        ctx.lineTo(halfWidth, canvas.height);
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Draw floor lines
+        ctx.beginPath();
+        ctx.moveTo(10, floorY);
+        ctx.lineTo(halfWidth - 10, floorY);
+        ctx.moveTo(halfWidth + 10, floorY);
+        ctx.lineTo(canvas.width - 10, floorY);
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // --- Update animation (left side) ---
+        const time = now / 1000;
+        anim.y = anim.centerY + anim.amplitude * Math.sin(time * anim.speed);
+
+        // --- Update simulation (right side) ---
+        // Apply gravity to velocity
+        sim.vy += gravity * dt;
+
+        // Move ball by velocity
+        sim.y += sim.vy * dt;
+
+        // Bounce off floor
+        if (sim.y + ballRadius > floorY) {
+            sim.y = floorY - ballRadius;
+            sim.vy = -sim.vy * restitution;
+
+            // Stop tiny bounces (prevent jittering)
+            if (Math.abs(sim.vy) < 5) {
+                sim.vy = 0;
+                sim.y = floorY - ballRadius;
+            }
+        }
+
+        // Bounce off ceiling (just in case)
+        if (sim.y - ballRadius < 55) {
+            sim.y = 55 + ballRadius;
+            sim.vy = Math.abs(sim.vy) * restitution;
+        }
+
+        // --- Draw labels ---
+        drawLabel(halfWidth / 2, 'ANIMATION', 'y = sin(time)');
+        drawLabel(halfWidth + halfWidth / 2, 'SIMULATION', 'velocity += gravity * dt');
+
+        // --- Draw balls ---
+        drawBall(anim.x, anim.y, '#f59e0b', 'A');
+        drawBall(sim.x, sim.y, '#3b82f6', 'S');
+
+        // --- Draw formulas near each ball ---
+        ctx.font = '11px "SF Mono", "Cascadia Code", monospace';
+        ctx.textAlign = 'center';
+
+        // Animation formula
+        ctx.fillStyle = '#92400e';
+        ctx.fillText('y = ' + anim.y.toFixed(0) + 'px', anim.x, floorY + 24);
+
+        // Simulation readout
+        ctx.fillStyle = '#1e40af';
+        ctx.fillText('y = ' + sim.y.toFixed(0) + 'px  vy = ' + sim.vy.toFixed(0), sim.x, floorY + 24);
+
+        requestAnimationFrame(loop);
+    }
+
+    requestAnimationFrame(loop);
+</script>
+</body>
+</html>

@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3.5 — Euler Integration | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸ <a href="./01-html-canvas-basics.html">Chapter 3: Your First Simulation</a> ▸ Euler Integration
+    </div>
+
+    <h1>3.5 — Euler Integration</h1>
+    <p class="subtitle">What we've been doing has a name — and it has limitations.</p>
+
+    <h2>Naming What We've Built</h2>
+    <p>
+        In the previous lessons, we wrote code like this each frame:
+    </p>
+    <pre><code>velocity.y += gravity * dt;   // Update velocity
+position.y += velocity.y * dt; // Update position using NEW velocity</code></pre>
+    <p>
+        This is called <strong>Semi-Implicit Euler Integration</strong> (also known as
+        Symplectic Euler). "Integration" because we're numerically integrating the equations
+        of motion. "Euler" because it was formalized by Leonhard Euler. "Semi-implicit" because
+        we use the <em>newly updated</em> velocity to compute the position change.
+    </p>
+
+    <h2>Explicit vs. Semi-Implicit Euler</h2>
+    <p>
+        There's a subtle but important difference in ordering:
+    </p>
+
+    <h3>Explicit Euler (less stable)</h3>
+    <pre><code>// Uses OLD velocity for position — then updates velocity
+position.y += velocity.y * dt;
+velocity.y += gravity * dt;</code></pre>
+
+    <h3>Semi-Implicit Euler (better — what we use)</h3>
+    <pre><code>// Updates velocity FIRST — then uses NEW velocity for position
+velocity.y += gravity * dt;
+position.y += velocity.y * dt;</code></pre>
+
+    <div class="key-idea">
+        <strong>Key Idea</strong>
+        The only difference is the <em>order</em> of the two lines. Semi-implicit Euler uses
+        the updated velocity for the position step, which gives better energy conservation
+        and stability — for free!
+    </div>
+
+    <h2>Why It Works (and Where It Fails)</h2>
+    <p>
+        Euler integration is a <strong>linear approximation</strong>. It assumes that over a
+        small time step <code>dt</code>, the velocity is roughly constant. For small <code>dt</code>,
+        this is a good approximation. But for large <code>dt</code>, the assumption breaks down:
+    </p>
+    <ul>
+        <li>The ball can overshoot collision boundaries</li>
+        <li>Energy can <em>increase</em> instead of staying constant (the ball bounces higher than it was dropped)</li>
+        <li>Oscillating systems (springs) can diverge</li>
+    </ul>
+
+    <div class="warning">
+        <strong>Warning</strong>
+        With large time steps, Euler integration can make a simulation <em>explode</em> — objects
+        fly off to infinity. This is called numerical instability, and it's the primary weakness
+        of Euler methods.
+    </div>
+
+    <h2>Try It — Small dt vs. Large dt</h2>
+    <p>
+        Two bouncing balls simulated side by side. The left uses a small time step (accurate),
+        the right uses a large time step (inaccurate). Watch the energy graphs below each —
+        with large dt, total energy drifts upward (energy gain = instability).
+    </p>
+
+    <div class="demo-area">
+        <canvas id="eulerCanvas" width="760" height="450"></canvas>
+    </div>
+
+    <div class="controls">
+        <div class="control-group">
+            <label>Left dt (small, stable)</label>
+            <input type="range" id="smallDtSlider" min="1" max="20" value="4">
+            <span class="value-display" id="smallDtVal">4 ms</span>
+        </div>
+        <div class="control-group">
+            <label>Right dt (large, unstable)</label>
+            <input type="range" id="largeDtSlider" min="20" max="120" value="50">
+            <span class="value-display" id="largeDtVal">50 ms</span>
+        </div>
+        <div class="control-group" style="justify-content: flex-end;">
+            <button id="eulerResetBtn">Reset Both</button>
+        </div>
+    </div>
+
+    <div class="readout" id="readout">
+        <span>Left Energy: --</span>
+        <span>Right Energy: --</span>
+    </div>
+
+    <h2>Understanding the Energy Graph</h2>
+    <p>
+        In a real bouncing ball with restitution &lt; 1, total energy (kinetic + potential)
+        should <em>decrease</em> with each bounce. With small <code>dt</code>, our simulation
+        faithfully reproduces this. With large <code>dt</code>, the numerical error can actually
+        <em>add</em> energy to the system, causing the ball to bounce higher and higher.
+    </p>
+    <p>
+        This is why <code>dt</code> matters so much. In the next lesson, we'll learn how to
+        control <code>dt</code> with a fixed timestep approach.
+    </p>
+
+    <h2>The Code</h2>
+    <pre><code>// Semi-implicit Euler integration step with energy tracking
+function eulerStep(ball, gravity, dt) {
+    // Semi-implicit Euler: update velocity first
+    ball.vy += gravity * dt;
+    ball.y += ball.vy * dt;
+
+    // Collision with floor
+    if (ball.y + ball.radius > floorY) {
+        ball.y = floorY - ball.radius;
+        ball.vy *= -restitution;
+    }
+}
+
+// Calculate total mechanical energy (kinetic + potential)
+function totalEnergy(ball, gravity) {
+    const KE = 0.5 * (ball.vx * ball.vx + ball.vy * ball.vy); // Kinetic
+    const PE = gravity * (floorY - ball.y);                     // Potential
+    return KE + PE;
+}</code></pre>
+
+    <h2>Exercises</h2>
+    <ol>
+        <li>Increase the right slider to 100ms. How quickly does the energy graph diverge?</li>
+        <li>Set both sliders to 4ms. Do the balls behave identically?</li>
+        <li>Why does semi-implicit Euler conserve energy better than explicit Euler for oscillatory systems? (Hint: it's related to the symplectic property — preserving phase-space volume.)</li>
+    </ol>
+
+    <div class="nav-footer">
+        <a href="./04-ball-bouncing-2d.html">&larr; Prev: Ball Bouncing</a>
+        <a href="./06-timestep-matters.html">Next: Timestep Matters &rarr;</a>
+    </div>
+</div>
+
+<script>
+    // ── Euler Integration Comparison Demo ──
+    const canvas = document.getElementById('eulerCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const smallDtSlider = document.getElementById('smallDtSlider');
+    const smallDtVal = document.getElementById('smallDtVal');
+    const largeDtSlider = document.getElementById('largeDtSlider');
+    const largeDtVal = document.getElementById('largeDtVal');
+    const eulerResetBtn = document.getElementById('eulerResetBtn');
+    const readout = document.getElementById('readout');
+
+    // Canvas layout: split into left and right halves
+    const halfW = canvas.width / 2;
+    const simHeight = 280;          // Height of the simulation area
+    const graphHeight = 140;        // Height of the energy graph area
+    const graphTop = simHeight + 30;
+    const floorY = simHeight - 10;
+    const gravity = 500;
+    const restitution = 0.85;
+
+    // Energy history for the graphs
+    const MAX_HISTORY = 200;
+
+    /**
+     * Creates a fresh ball state.
+     */
+    function makeBall(xOffset) {
+        return {
+            x: xOffset + halfW / 2,
+            y: 40,
+            vx: 0,
+            vy: 0,
+            radius: 16
+        };
+    }
+
+    // Two balls, two energy histories
+    let ballL = makeBall(0);
+    let ballR = makeBall(halfW);
+    let energyL = [];
+    let energyR = [];
+
+    // Accumulators for fixed sub-stepping
+    let accumL = 0;
+    let accumR = 0;
+
+    let lastTime = performance.now();
+
+    /**
+     * Calculates total mechanical energy for a ball.
+     */
+    function totalEnergy(ball, xOffset) {
+        const speed2 = ball.vx * ball.vx + ball.vy * ball.vy;
+        const KE = 0.5 * speed2;
+        const height = floorY - ball.y;
+        const PE = gravity * height;
+        return KE + PE;
+    }
+
+    /**
+     * Runs one Euler physics step on a ball.
+     */
+    function eulerStep(ball, dt, xOffset) {
+        // Semi-implicit Euler
+        ball.vy += gravity * dt;
+        ball.y += ball.vy * dt;
+
+        // Floor collision
+        if (ball.y + ball.radius > floorY) {
+            ball.y = floorY - ball.radius;
+            ball.vy *= -restitution;
+            // Kill tiny bounces
+            if (Math.abs(ball.vy) < 5) ball.vy = 0;
+        }
+
+        // Ceiling
+        if (ball.y - ball.radius < 0) {
+            ball.y = ball.radius;
+            ball.vy *= -restitution;
+        }
+    }
+
+    /**
+     * Draws one ball and its label in its half of the canvas.
+     */
+    function drawBall(ball, xOffset, label) {
+        // Ball shadow
+        ctx.beginPath();
+        ctx.ellipse(ball.x, floorY + 4, ball.radius * 0.7, 3, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+        ctx.fill();
+
+        // Ball body
+        ctx.beginPath();
+        ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+        ctx.fillStyle = '#3b82f6';
+        ctx.fill();
+        ctx.strokeStyle = '#1e40af';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Highlight
+        ctx.beginPath();
+        ctx.arc(ball.x - 4, ball.y - 4, ball.radius * 0.3, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+        ctx.fill();
+
+        // Label
+        ctx.fillStyle = '#1a1a2e';
+        ctx.font = 'bold 13px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText(label, xOffset + halfW / 2, 20);
+    }
+
+    /**
+     * Draws an energy graph in the bottom area.
+     */
+    function drawEnergyGraph(history, xOffset, initialEnergy) {
+        const gx = xOffset + 20;
+        const gw = halfW - 40;
+        const gy = graphTop;
+        const gh = graphHeight - 20;
+
+        // Background
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(gx, gy, gw, gh);
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(gx, gy, gw, gh);
+
+        // Reference line for initial energy
+        const refY = gy + gh * 0.5;
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = '#94a3b8';
+        ctx.beginPath();
+        ctx.moveTo(gx, refY);
+        ctx.lineTo(gx + gw, refY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Label
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '10px system-ui';
+        ctx.textAlign = 'left';
+        ctx.fillText('initial E', gx + 3, refY - 4);
+        ctx.fillText('Energy', gx + 3, gy + 12);
+
+        if (history.length < 2) return;
+
+        // Determine scale: center around initial energy
+        const maxE = Math.max(...history, initialEnergy * 1.3);
+        const minE = Math.min(0, ...history);
+        const range = Math.max(maxE - minE, 1);
+
+        // Draw energy line
+        ctx.beginPath();
+        for (let i = 0; i < history.length; i++) {
+            const px = gx + (i / MAX_HISTORY) * gw;
+            const py = gy + gh - ((history[i] - minE) / range) * gh;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+        }
+        ctx.strokeStyle = '#22c55e';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+    }
+
+    /**
+     * Resets both simulations.
+     */
+    function resetAll() {
+        ballL = makeBall(0);
+        ballR = makeBall(halfW);
+        energyL = [];
+        energyR = [];
+        accumL = 0;
+        accumR = 0;
+        lastTime = performance.now();
+    }
+
+    // Record initial energy for reference
+    let initialEnergy = totalEnergy(makeBall(0), 0);
+
+    /**
+     * Main animation loop.
+     */
+    function animate(currentTime) {
+        const realDt = Math.min((currentTime - lastTime) / 1000, 0.1);
+        lastTime = currentTime;
+
+        const dtSmall = parseInt(smallDtSlider.value) / 1000; // Convert ms to seconds
+        const dtLarge = parseInt(largeDtSlider.value) / 1000;
+
+        // --- Run left simulation (small dt, sub-stepped) ---
+        accumL += realDt;
+        while (accumL >= dtSmall) {
+            eulerStep(ballL, dtSmall, 0);
+            accumL -= dtSmall;
+        }
+
+        // --- Run right simulation (large dt, sub-stepped) ---
+        accumR += realDt;
+        while (accumR >= dtLarge) {
+            eulerStep(ballR, dtLarge, halfW);
+            accumR -= dtLarge;
+        }
+
+        // Track energy
+        energyL.push(totalEnergy(ballL, 0));
+        energyR.push(totalEnergy(ballR, halfW));
+        if (energyL.length > MAX_HISTORY) energyL.shift();
+        if (energyR.length > MAX_HISTORY) energyR.shift();
+
+        // --- Clear ---
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Divider line
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(halfW, 0);
+        ctx.lineTo(halfW, canvas.height);
+        ctx.stroke();
+
+        // Floor lines
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, floorY);
+        ctx.lineTo(halfW, floorY);
+        ctx.moveTo(halfW, floorY);
+        ctx.lineTo(canvas.width, floorY);
+        ctx.stroke();
+
+        // --- Draw balls ---
+        drawBall(ballL, 0, `Small dt = ${smallDtSlider.value} ms`);
+        drawBall(ballR, halfW, `Large dt = ${largeDtSlider.value} ms`);
+
+        // --- Draw energy graphs ---
+        drawEnergyGraph(energyL, 0, initialEnergy);
+        drawEnergyGraph(energyR, halfW, initialEnergy);
+
+        // --- Readout ---
+        const eL = energyL.length > 0 ? energyL[energyL.length - 1] : 0;
+        const eR = energyR.length > 0 ? energyR[energyR.length - 1] : 0;
+        const spans = readout.querySelectorAll('span');
+        spans[0].textContent = `Left Energy: ${Math.round(eL)}`;
+        spans[1].textContent = `Right Energy: ${Math.round(eR)}`;
+
+        requestAnimationFrame(animate);
+    }
+
+    // --- Controls ---
+    smallDtSlider.addEventListener('input', () => {
+        smallDtVal.textContent = smallDtSlider.value + ' ms';
+    });
+
+    largeDtSlider.addEventListener('input', () => {
+        largeDtVal.textContent = largeDtSlider.value + ' ms';
+    });
+
+    eulerResetBtn.addEventListener('click', () => {
+        resetAll();
+        initialEnergy = totalEnergy(makeBall(0), 0);
+    });
+
+    // Touch support: sliders and buttons are natively touch-compatible
+    canvas.style.cursor = 'default';
+
+    // Start
+    requestAnimationFrame(animate);
+</script>
+</body>
+</html>

@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>8.3 — Constraints | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸
+        <a href="./01-angular-velocity.html">Chapter 8: Advanced Topics</a> ▸
+        Constraints
+    </div>
+
+    <h1>8.3 — Constraints</h1>
+    <p class="subtitle">Constraints are equations that must remain satisfied — like a rigid rod keeping two balls exactly d meters apart.</p>
+
+    <h2>What is a Constraint?</h2>
+    <p>
+        So far every force has been applied independently to each ball. But sometimes objects need to
+        remain in a fixed relationship. A <strong>constraint</strong> is a rule that restricts the
+        degrees of freedom of the system:
+    </p>
+    <ul>
+        <li><strong>Distance constraint</strong> — two points stay exactly r apart (rigid rod)</li>
+        <li><strong>Contact constraint</strong> — two spheres don't overlap (collision)</li>
+        <li><strong>Hinge constraint</strong> — rotation around a fixed axis only</li>
+        <li><strong>Fixed point constraint</strong> — one end of a pendulum is nailed to the ceiling</li>
+    </ul>
+    <p>
+        The challenge: forces cause velocities, which cause positions to drift. After a few steps the
+        constraint is violated. We need a way to <em>restore</em> it every frame.
+    </p>
+
+    <h2>The Jakobsen Method (Position-Based Dynamics)</h2>
+    <p>
+        Thomas Jakobsen (Hitman: Codename 47, 2001) published a brilliant insight: instead of
+        computing constraint forces, <strong>directly correct positions</strong> to satisfy the
+        constraint, then recompute velocity from the position change.
+    </p>
+    <p>
+        For a distance constraint between particle A and B with rest length d:
+    </p>
+    <div class="formula">C(A,B) = |A − B| − d = 0</div>
+    <p>
+        If C ≠ 0, we move A and B along the connecting line to fix it. Each particle moves proportional
+        to its inverse mass (lighter particles move more):
+    </p>
+    <pre><code>// Position correction for distance constraint
+function solveDistanceConstraint(a, b, restLength, stiffness = 1.0) {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    if (dist < 0.0001) return; // Avoid division by zero
+
+    // How much overlap/gap do we have?
+    const error = (dist - restLength) / dist;
+
+    // Weighted correction: lighter particle moves more
+    const invMassA = 1 / a.mass, invMassB = 1 / b.mass;
+    const invTotal = invMassA + invMassB;
+
+    const corrX = dx * error * stiffness;
+    const corrY = dy * error * stiffness;
+
+    a.x += corrX * (invMassA / invTotal);
+    a.y += corrY * (invMassA / invTotal);
+    b.x -= corrX * (invMassB / invTotal);
+    b.y -= corrY * (invMassB / invTotal);
+}</code></pre>
+
+    <div class="note">
+        <strong>Why "stiffness"?</strong>
+        A stiffness of 1.0 fully corrects the error in one pass, which can overshoot if there are
+        many interacting constraints. A value of 0.1–0.5 corrects gently per pass; running
+        multiple iterations converges to the same result without explosive feedback.
+    </div>
+
+    <h2>Verlet + Constraints = Stable Simulation</h2>
+    <p>
+        Position-based dynamics works beautifully with Verlet integration because Verlet
+        encodes velocity implicitly as <code>vel ≈ (pos − prevPos) / dt</code>.
+        After correcting positions, Verlet "automatically" computes the new velocity correctly
+        on the next step — no explicit velocity adjustment needed.
+    </p>
+    <pre><code>// Verlet integration step with constraint solving
+function simulate(particles, constraints, dt) {
+    // 1. Integrate (Verlet)
+    for (const p of particles) {
+        if (p.fixed) continue;
+        const ax = p.fx / p.mass;
+        const ay = p.fy / p.mass;
+        const nx = 2 * p.x - p.px + ax * dt * dt;
+        const ny = 2 * p.y - p.py + ay * dt * dt;
+        p.px = p.x; p.py = p.y; // Save previous
+        p.x = nx; p.y = ny;
+    }
+
+    // 2. Solve constraints iteratively (multiple passes)
+    for (let iter = 0; iter < 8; iter++) {
+        for (const c of constraints) {
+            solveDistanceConstraint(c.a, c.b, c.length, c.stiffness);
+        }
+    }
+}</code></pre>
+
+    <h2>Pendulum — The Classic Constraint Demo</h2>
+    <p>
+        A pendulum is just a distance constraint where one end is <strong>fixed</strong>
+        (infinite mass, never moves). The bob swings freely under gravity, and the constraint
+        keeps it on the invisible "rod."
+    </p>
+    <p>
+        Try increasing the number of links — each additional link adds one more constraint,
+        creating a <em>chain</em>. The Jakobsen solver handles them all automatically.
+    </p>
+
+    <div class="demo-area">
+        <canvas id="canvas" width="720" height="420"></canvas>
+    </div>
+    <div class="controls" id="controls"></div>
+    <div class="readout" id="readout">
+        <span>Links: 1</span>
+        <span>Iterations: 8</span>
+        <span>Constraint error: 0.000</span>
+        <span>Mode: Pendulum</span>
+    </div>
+
+    <h2>The Code (full simulation)</h2>
+    <pre><code>class Particle {
+    constructor(x, y, mass, fixed = false) {
+        this.x = x; this.y = y;
+        this.px = x; this.py = y; // Previous position (Verlet)
+        this.mass = mass;
+        this.fixed = fixed;       // Fixed particles have infinite mass
+        this.fx = 0; this.fy = 0; // Forces
+    }
+}
+
+class DistanceConstraint {
+    constructor(a, b, stiffness = 1.0) {
+        this.a = a; this.b = b;
+        // Rest length = current distance at creation time
+        this.length = Math.hypot(b.x - a.x, b.y - a.y);
+        this.stiffness = stiffness;
+    }
+
+    solve() {
+        const dx = this.b.x - this.a.x;
+        const dy = this.b.y - this.a.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < 0.001) return;
+
+        const error = (dist - this.length) / dist;
+        const invA = this.a.fixed ? 0 : 1 / this.a.mass;
+        const invB = this.b.fixed ? 0 : 1 / this.b.mass;
+        const invTotal = invA + invB;
+        if (invTotal === 0) return;
+
+        const corrX = dx * error * this.stiffness;
+        const corrY = dy * error * this.stiffness;
+        if (!this.a.fixed) {
+            this.a.x += corrX * (invA / invTotal);
+            this.a.y += corrY * (invA / invTotal);
+        }
+        if (!this.b.fixed) {
+            this.b.x -= corrX * (invB / invTotal);
+            this.b.y -= corrY * (invB / invTotal);
+        }
+    }
+}</code></pre>
+
+    <h2>Exercises</h2>
+    <ol>
+        <li>Set links to 1, iterations to 1. Notice the pendulum stretches — the rod is not rigid enough.</li>
+        <li>Set iterations to 8 (default). The constraint holds tightly.</li>
+        <li>Set links to 5. A chain pendulum with complex multi-body dynamics emerges.</li>
+        <li>Try "Rope" mode. Lower stiffness creates a soft, elastic constraint.</li>
+        <li>Drag the pivot point. The constraint system adapts instantly.</li>
+    </ol>
+
+    <div class="key-idea">
+        <strong>Constraints vs Forces — when to use each</strong>
+        Constraint solving (position-based) is preferred when you need rigid connections —
+        ropes, chains, cloth, ragdolls. It stays stable at large timesteps and is easy to tune.
+        Force-based springs are appropriate for soft, elastic connections where the spring
+        constant is meaningful. Real physics engines like Bullet use constraint solving internally;
+        the "spring" is just a very stiff constraint with a target length that changes.
+    </div>
+
+    <div class="nav-footer">
+        <a href="./02-torque-and-rolling.html">← Previous: Torque & Rolling</a>
+        <a href="./04-performance.html">Next: Performance →</a>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+
+    // ── Simulation parameters ──────────────────────────────────────────────
+    const GRAVITY = 800;       // px/s²
+    let numLinks = 1;
+    let numIterations = 8;
+    let linkLength = 80;       // px
+    let stiffness = 1.0;
+    let mode = 'pendulum';     // 'pendulum' | 'rope' | 'chain'
+    let damping = 0.999;       // Verlet damping (slight energy loss)
+
+    // ── Simulation state ───────────────────────────────────────────────────
+    let particles = [];
+    let constraints = [];
+    let pivotX = W / 2, pivotY = 80;
+    let draggingPivot = false;
+    let lastConstraintError = 0;
+    let fixedTimestep = 1 / 120;
+    let accumulator = 0;
+
+    // ── Build chain from pivot ─────────────────────────────────────────────
+    function buildChain() {
+        particles = [];
+        constraints = [];
+
+        // Fixed pivot (anchor)
+        const pivot = { x: pivotX, y: pivotY, px: pivotX, py: pivotY, mass: 1, fixed: true, fx: 0, fy: 0, r: 8 };
+        particles.push(pivot);
+
+        // Chain of links hanging down
+        let prev = pivot;
+        for (let i = 0; i < numLinks; i++) {
+            const startY = pivotY + (i + 1) * linkLength;
+            // Give each non-last link a small horizontal nudge so it swings
+            const nudge = (i === numLinks - 1) ? linkLength * 1.5 : 0;
+            const p = {
+                x: pivotX + nudge,
+                y: startY,
+                px: pivotX + nudge * 0.8, // slight velocity from offset
+                py: startY,
+                mass: 1,
+                fixed: false,
+                fx: 0, fy: 0,
+                r: i === numLinks - 1 ? 18 : 6  // bob is bigger
+            };
+            particles.push(p);
+            constraints.push({ a: prev, b: p, length: linkLength, stiffness });
+            prev = p;
+        }
+    }
+
+    // ── Physics step (Verlet + constraint solving) ─────────────────────────
+    function step(dt) {
+        dt = Math.min(dt, 0.033);
+
+        // Update each free particle
+        for (const p of particles) {
+            if (p.fixed) continue;
+
+            // Gravity as force
+            p.fy = p.mass * GRAVITY;
+            p.fx = 0;
+
+            // Verlet integration: x_new = 2*x - x_prev + a*dt²
+            const ax = p.fx / p.mass;
+            const ay = p.fy / p.mass;
+            const nx = p.x * (1 + damping) - p.px * damping + ax * dt * dt;
+            const ny = p.y * (1 + damping) - p.py * damping + ay * dt * dt;
+
+            // Damping: blend toward position to lose a tiny bit of energy
+            // (Standard Verlet damping: scale velocity)
+            p.px = p.x + (p.x - p.px) * (damping - 1);
+            p.py = p.y + (p.y - p.py) * (damping - 1);
+
+            // Simpler correct Verlet with damping
+            const vx = (p.x - p.px) * damping;
+            const vy = (p.y - p.py) * damping;
+            p.px = p.x;
+            p.py = p.y;
+            p.x += vx + ax * dt * dt;
+            p.y += vy + ay * dt * dt;
+        }
+
+        // Constrain to canvas bounds (bob hits walls/floor)
+        const bob = particles[particles.length - 1];
+        if (!bob.fixed) {
+            if (bob.x - bob.r < 0) { bob.x = bob.r; const vx = (bob.x - bob.px); bob.px = bob.x + vx * 0.5; }
+            if (bob.x + bob.r > W) { bob.x = W - bob.r; const vx = (bob.x - bob.px); bob.px = bob.x + vx * 0.5; }
+            if (bob.y + bob.r > H - 20) { bob.y = H - 20 - bob.r; const vy = (bob.y - bob.py); bob.py = bob.y + vy * 0.3; }
+        }
+
+        // Solve constraints (multiple iterations for stiffness)
+        let totalError = 0;
+        for (let iter = 0; iter < numIterations; iter++) {
+            for (const c of constraints) {
+                const dx = c.b.x - c.a.x;
+                const dy = c.b.y - c.a.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                if (dist < 0.001) continue;
+
+                const error = (dist - c.length) / dist;
+                if (iter === numIterations - 1) totalError += Math.abs(dist - c.length);
+
+                const invA = c.a.fixed ? 0 : 1 / c.a.mass;
+                const invB = c.b.fixed ? 0 : 1 / c.b.mass;
+                const invTotal = invA + invB;
+                if (invTotal === 0) continue;
+
+                const corrX = dx * error * c.stiffness;
+                const corrY = dy * error * c.stiffness;
+                if (!c.a.fixed) {
+                    c.a.x += corrX * (invA / invTotal);
+                    c.a.y += corrY * (invA / invTotal);
+                }
+                if (!c.b.fixed) {
+                    c.b.x -= corrX * (invB / invTotal);
+                    c.b.y -= corrY * (invB / invTotal);
+                }
+            }
+        }
+        lastConstraintError = totalError / constraints.length;
+    }
+
+    // ── Rendering ──────────────────────────────────────────────────────────
+    function draw() {
+        ctx.clearRect(0, 0, W, H);
+
+        // Background
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(0, 0, W, H);
+
+        // Ceiling bar
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(0, 0, W, 18);
+        // Ceiling texture lines
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 1;
+        for (let x = 20; x < W; x += 40) {
+            ctx.beginPath();
+            ctx.moveTo(x, 0); ctx.lineTo(x - 14, 18);
+            ctx.stroke();
+        }
+
+        if (particles.length === 0) return;
+
+        // Draw links (rods)
+        for (const c of constraints) {
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 3;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(c.a.x, c.a.y);
+            ctx.lineTo(c.b.x, c.b.y);
+            ctx.stroke();
+
+            // Constraint length indicator (small tick at midpoint)
+            const mx = (c.a.x + c.b.x) / 2, my = (c.a.y + c.b.y) / 2;
+            const dx = c.b.x - c.a.x, dy = c.b.y - c.a.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            const nx = -dy / dist, ny = dx / dist;
+            const errPx = Math.min(Math.abs(dist - c.length), 10);
+            const errColor = dist > c.length ? '#f97316' : '#3b82f6';
+            if (errPx > 0.5) {
+                ctx.strokeStyle = errColor;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(mx - nx * errPx, my - ny * errPx);
+                ctx.lineTo(mx + nx * errPx, my + ny * errPx);
+                ctx.stroke();
+            }
+        }
+
+        // Draw particles
+        for (let i = 0; i < particles.length; i++) {
+            const p = particles[i];
+            const isBob = i === particles.length - 1 && !p.fixed;
+            const isJoint = !p.fixed && !isBob;
+
+            if (p.fixed) {
+                // Pivot anchor: pin symbol
+                ctx.fillStyle = '#1e293b';
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#94a3b8';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Pin lines to ceiling
+                ctx.strokeStyle = '#475569';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(p.x - 8, 0); ctx.lineTo(p.x, p.y);
+                ctx.moveTo(p.x + 8, 0); ctx.lineTo(p.x, p.y);
+                ctx.stroke();
+            } else if (isBob) {
+                // Bob: sphere with gradient
+                const grad = ctx.createRadialGradient(p.x - 6, p.y - 6, 2, p.x, p.y, p.r);
+                grad.addColorStop(0, '#93c5fd');
+                grad.addColorStop(1, '#1d4ed8');
+
+                // Shadow
+                ctx.beginPath();
+                ctx.arc(p.x + 4, p.y + 4, p.r, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(0,0,0,0.15)';
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fillStyle = grad;
+                ctx.fill();
+                ctx.strokeStyle = '#1e40af';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Speed indicator (velocity magnitude from Verlet)
+                const vx = p.x - p.px, vy = p.y - p.py;
+                const speed = Math.sqrt(vx * vx + vy * vy) / fixedTimestep;
+                if (speed > 20) {
+                    ctx.fillStyle = '#1e293b';
+                    ctx.font = '11px monospace';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(`${(speed).toFixed(0)} px/s`, p.x, p.y + p.r + 14);
+                }
+            } else {
+                // Intermediate joint
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fillStyle = '#475569';
+                ctx.fill();
+            }
+        }
+
+        // Pivot drag hint
+        ctx.fillStyle = '#64748b';
+        ctx.font = '12px system-ui';
+        ctx.textAlign = 'left';
+        ctx.fillText('Drag pivot to move', 10, H - 8);
+
+        // Update readout
+        const ro = document.getElementById('readout');
+        ro.children[0].textContent = `Links: ${numLinks}`;
+        ro.children[1].textContent = `Iterations: ${numIterations}`;
+        ro.children[2].textContent = `Constraint error: ${lastConstraintError.toFixed(3)} px`;
+        ro.children[3].textContent = `Mode: ${mode.charAt(0).toUpperCase() + mode.slice(1)}`;
+    }
+
+    // ── Controls ───────────────────────────────────────────────────────────
+    const panel = document.getElementById('controls');
+
+    function mkSlider(label, min, max, value, step_v, onChange) {
+        const g = document.createElement('div'); g.className = 'control-group';
+        const lbl = document.createElement('label'); lbl.textContent = label;
+        const disp = document.createElement('span'); disp.className = 'value-display'; disp.textContent = value.toFixed(step_v < 0.1 ? 2 : 0);
+        const sl = document.createElement('input'); sl.type = 'range'; sl.min = min; sl.max = max; sl.step = step_v; sl.value = value;
+        sl.addEventListener('input', () => {
+            const v = parseFloat(sl.value);
+            disp.textContent = v.toFixed(step_v < 0.1 ? 2 : 0);
+            onChange(v);
+        });
+        g.append(lbl, disp, sl); panel.appendChild(g);
+    }
+
+    mkSlider('Links', 1, 8, 1, 1, v => {
+        numLinks = Math.round(v);
+        buildChain();
+    });
+    mkSlider('Constraint Iterations', 1, 20, 8, 1, v => {
+        numIterations = Math.round(v);
+    });
+    mkSlider('Link Length (px)', 30, 120, 80, 5, v => {
+        linkLength = v;
+        buildChain();
+    });
+    mkSlider('Stiffness', 0.1, 1.0, 1.0, 0.05, v => {
+        stiffness = v;
+        constraints.forEach(c => c.stiffness = v);
+    });
+    mkSlider('Damping', 0.95, 1.0, 0.999, 0.001, v => {
+        damping = v;
+    });
+
+    // Mode buttons
+    const btnRow = document.createElement('div'); btnRow.className = 'control-group';
+
+    const pendulumBtn = document.createElement('button');
+    pendulumBtn.textContent = 'Pendulum';
+    pendulumBtn.addEventListener('click', () => { mode = 'pendulum'; buildChain(); });
+
+    const ropeBtn = document.createElement('button');
+    ropeBtn.textContent = 'Rope (soft)'; ropeBtn.className = 'secondary';
+    ropeBtn.addEventListener('click', () => {
+        mode = 'rope';
+        numLinks = 8; linkLength = 40; stiffness = 0.3; damping = 0.998;
+        buildChain();
+    });
+
+    const resetBtn = document.createElement('button');
+    resetBtn.textContent = 'Reset'; resetBtn.className = 'secondary';
+    resetBtn.addEventListener('click', () => { buildChain(); });
+
+    btnRow.append(pendulumBtn, ropeBtn, resetBtn);
+    panel.appendChild(btnRow);
+
+    // ── Mouse drag pivot ───────────────────────────────────────────────────
+    canvas.addEventListener('mousedown', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const mx = (e.clientX - rect.left) * (W / rect.width);
+        const my = (e.clientY - rect.top) * (H / rect.height);
+        const pivot = particles[0];
+        if (!pivot) return;
+        const d = Math.hypot(mx - pivot.x, my - pivot.y);
+        if (d < 24) draggingPivot = true;
+    });
+
+    canvas.addEventListener('mousemove', (e) => {
+        if (!draggingPivot) return;
+        const rect = canvas.getBoundingClientRect();
+        const mx = (e.clientX - rect.left) * (W / rect.width);
+        const my = (e.clientY - rect.top) * (H / rect.height);
+        pivotX = Math.max(20, Math.min(W - 20, mx));
+        pivotY = Math.max(20, Math.min(H / 3, my));
+        // Move pivot particle directly (it's fixed)
+        if (particles[0]) {
+            particles[0].x = pivotX;
+            particles[0].y = pivotY;
+            particles[0].px = pivotX;
+            particles[0].py = pivotY;
+        }
+    });
+
+    canvas.addEventListener('mouseup', () => { draggingPivot = false; });
+    canvas.addEventListener('mouseleave', () => { draggingPivot = false; });
+
+    // Touch support for pivot drag
+    canvas.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        const rect = canvas.getBoundingClientRect();
+        const t = e.touches[0];
+        const mx = (t.clientX - rect.left) * (W / rect.width);
+        const my = (t.clientY - rect.top) * (H / rect.height);
+        const pivot = particles[0];
+        if (!pivot) return;
+        if (Math.hypot(mx - pivot.x, my - pivot.y) < 32) draggingPivot = true;
+    }, { passive: false });
+
+    canvas.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        if (!draggingPivot) return;
+        const rect = canvas.getBoundingClientRect();
+        const t = e.touches[0];
+        pivotX = Math.max(20, Math.min(W - 20, (t.clientX - rect.left) * (W / rect.width)));
+        pivotY = Math.max(20, Math.min(H / 3, (t.clientY - rect.top) * (H / rect.height)));
+        if (particles[0]) {
+            particles[0].x = pivotX; particles[0].y = pivotY;
+            particles[0].px = pivotX; particles[0].py = pivotY;
+        }
+    }, { passive: false });
+
+    canvas.addEventListener('touchend', () => { draggingPivot = false; });
+    canvas.style.cursor = 'grab';
+
+    // ── Main loop (fixed timestep) ─────────────────────────────────────────
+    buildChain();
+
+    let lastTime = performance.now();
+    function loop(now) {
+        const frameTime = Math.min((now - lastTime) / 1000, 0.05);
+        lastTime = now;
+        accumulator += frameTime;
+
+        while (accumulator >= fixedTimestep) {
+            step(fixedTimestep);
+            accumulator -= fixedTimestep;
+        }
+
+        draw();
+        requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+</script>
+</body>
+</html>

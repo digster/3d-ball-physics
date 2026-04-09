@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lesson 10.4 — Free Kick Trajectories</title>
+  <link rel="stylesheet" href="../style.css" />
+  <style>
+    body { background: #0f1117; color: #e2e8f0; font-family: 'Segoe UI', system-ui, sans-serif; margin: 0; padding: 0; }
+    .page-wrap { max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+    h1 { font-size: 2rem; font-weight: 700; color: #f8fafc; margin-bottom: 0.25rem; }
+    .subtitle { color: #94a3b8; margin-bottom: 2rem; font-size: 1.05rem; }
+    h2 { font-size: 1.3rem; font-weight: 600; color: #cbd5e1; margin: 2rem 0 0.75rem; border-left: 3px solid #22c55e; padding-left: 0.75rem; }
+    p { line-height: 1.75; color: #cbd5e1; margin: 0.5rem 0 1rem; }
+    code { background: #1e2a3a; padding: 0.15em 0.4em; border-radius: 4px; font-size: 0.88em; color: #93c5fd; }
+
+    /* ── Demo ── */
+    #demo-wrap { background: #0d1420; border: 1px solid #1e2a3a; border-radius: 12px; padding: 0; overflow: hidden; margin: 1.5rem 0; }
+    #three-canvas { display: block; width: 100%; height: 460px; }
+
+    /* ── Shot presets ── */
+    .shot-tabs { display: flex; border-bottom: 1px solid #1e2a3a; }
+    .stab { flex: 1; padding: 0.8rem; text-align: center; font-size: 0.88rem; color: #64748b; cursor: pointer; border-bottom: 3px solid transparent; transition: all 0.18s; }
+    .stab.active { color: #4ade80; border-color: #22c55e; background: #0d1a10; }
+    .stab:hover:not(.active) { background: #141e2e; color: #94a3b8; }
+
+    /* ── Control panel ── */
+    .ctrl-panel { padding: 1rem 1.25rem; background: #0d1420; border-top: 1px solid #1e2a3a; }
+    .ctrl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.8rem; }
+    .ctrl-group label { display: flex; justify-content: space-between; font-size: 0.84rem; color: #94a3b8; margin-bottom: 0.3rem; }
+    .ctrl-group label span { color: #e2e8f0; font-family: monospace; }
+    input[type=range] { width: 100%; accent-color: #22c55e; cursor: pointer; }
+
+    .info-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; margin: 1.25rem 0; }
+    .info-card { background: #141e2e; border: 1px solid #1e2a3a; border-radius: 8px; padding: 0.75rem 1rem; }
+    .info-card h3 { font-size: 0.9rem; color: #4ade80; margin: 0 0 0.4rem; }
+    .info-card p { font-size: 0.82rem; color: #94a3b8; margin: 0; line-height: 1.6; }
+
+    .stat-bar { display: flex; gap: 1rem; flex-wrap: wrap; padding: 0.75rem 1.25rem; background: #080d18; border-top: 1px solid #1e2a3a; }
+    .stat-pill { font-size: 0.83rem; color: #64748b; }
+    .stat-pill span { color: #e2e8f0; font-family: monospace; }
+
+    .insight { background: #1a2533; border-left: 4px solid #22c55e; border-radius: 0 8px 8px 0; padding: 1rem 1.25rem; margin: 1.25rem 0; }
+    .insight strong { color: #4ade80; }
+    .nav-row { display: flex; justify-content: space-between; margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid #1e2a3a; }
+    .nav-btn { background: #1e2433; border: 1px solid #334155; border-radius: 8px; padding: 0.6rem 1.2rem; color: #93c5fd; text-decoration: none; font-size: 0.9rem; transition: background 0.2s; }
+    .nav-btn:hover { background: #243050; }
+    .chapter-badge { display: inline-block; background: #14532d; color: #4ade80; border-radius: 6px; padding: 0.2rem 0.7rem; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.04em; margin-bottom: 1rem; }
+  </style>
+</head>
+<body>
+<div class="page-wrap">
+
+  <div class="chapter-badge">Chapter 10 · Soccer Simulation</div>
+  <h1>Lesson 10.4 — Free Kick Trajectories</h1>
+  <p class="subtitle">The banana kick, the knuckleball, and the dipping shot — the three archetypes of free kick physics in 3D.</p>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>Three Free Kick Archetypes</h2>
+
+  <div class="info-cards">
+    <div class="info-card">
+      <h3>Banana Kick</h3>
+      <p>Heavy sidespin curves the ball laterally around a defensive wall. Spin rate 60–100 rad/s. Classic: Roberto Carlos 1997.</p>
+    </div>
+    <div class="info-card">
+      <h3>Knuckleball</h3>
+      <p>Minimal spin leaves the ball at the mercy of the drag crisis. Small Cd fluctuations cause chaotic trajectory oscillation.</p>
+    </div>
+    <div class="info-card">
+      <h3>Dipping Shot</h3>
+      <p>Heavy topspin pulls the ball downward. Ball clears the wall then dips sharply, forcing the goalkeeper to dive low.</p>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>3D Interactive Demo</h2>
+  <p>
+    Choose a shot type, then adjust the parameters. The trail shows the full trajectory from kick point
+    to landing (or goal). The defensive wall is shown as a grey barrier. Orbit with mouse/touch.
+  </p>
+
+  <div id="demo-wrap">
+    <div class="shot-tabs">
+      <div class="stab active" id="tab-banana">Banana Kick</div>
+      <div class="stab" id="tab-knuckle">Knuckleball</div>
+      <div class="stab" id="tab-dip">Dipping Shot</div>
+    </div>
+    <canvas id="three-canvas"></canvas>
+    <div class="stat-bar">
+      <div class="stat-pill">Speed: <span id="s-spd">—</span></div>
+      <div class="stat-pill">Sidespin: <span id="s-side">—</span></div>
+      <div class="stat-pill">Topspin: <span id="s-top">—</span></div>
+      <div class="stat-pill">Max lateral: <span id="s-lat">—</span></div>
+      <div class="stat-pill">Range: <span id="s-rng">—</span></div>
+    </div>
+    <div class="ctrl-panel">
+      <div class="ctrl-grid">
+        <div class="ctrl-group">
+          <label>Speed <span id="lbl-spd">32</span> m/s</label>
+          <input type="range" id="sl-spd" min="15" max="45" step="0.5" value="32" />
+        </div>
+        <div class="ctrl-group">
+          <label>Sidespin <span id="lbl-side">70</span> rad/s</label>
+          <input type="range" id="sl-side" min="-120" max="120" step="5" value="70" />
+        </div>
+        <div class="ctrl-group">
+          <label>Topspin <span id="lbl-top">0</span> rad/s</label>
+          <input type="range" id="sl-top" min="-120" max="120" step="5" value="0" />
+        </div>
+        <div class="ctrl-group">
+          <label>Launch angle <span id="lbl-ang">18</span>°</label>
+          <input type="range" id="sl-ang" min="5" max="45" step="1" value="18" />
+        </div>
+        <div class="ctrl-group">
+          <label>Lateral aim <span id="lbl-aim">3</span>°</label>
+          <input type="range" id="sl-aim" min="-15" max="15" step="1" value="3" />
+        </div>
+        <div class="ctrl-group">
+          <label>Wall distance <span id="lbl-wall">9.15</span> m</label>
+          <input type="range" id="sl-wall" min="5" max="25" step="0.5" value="9.15" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>The Physics Behind Each Shot</h2>
+
+  <p>
+    <strong>Banana kick:</strong> The sidespin generates a Magnus force perpendicular to both spin axis
+    and velocity. Because both spin and velocity are relatively constant in direction during flight
+    (though decreasing in magnitude), the force consistently pushes the ball laterally, creating a curved arc.
+    The wall acts as a reference: the ball is aimed to the side of the wall, then curves back toward goal.
+  </p>
+
+  <p>
+    <strong>Knuckleball:</strong> With minimal spin, the ball has no Magnus force to stabilize it.
+    Instead, the asymmetric shedding of vortices (due to the drag crisis) creates small but rapidly
+    changing sideways forces. These are essentially random — producing the characteristic "dancing"
+    motion that goalkeepers find so difficult. The ball needs to be struck at exactly the right speed
+    (≈25–35 m/s) to stay in the drag crisis zone throughout its flight.
+  </p>
+
+  <p>
+    <strong>Dipping shot:</strong> Topspin creates a downward Magnus force (the ball's top surface moves
+    backward, creating higher pressure above — pushing the ball down). This means the ball drops faster
+    than gravity alone would cause. A well-struck dipping shot clears the wall at normal height but
+    hits the ground 3–4 metres closer than the goalkeeper expects.
+  </p>
+
+  <div class="insight">
+    <strong>Roberto Carlos 1997 vs Brazil:</strong> The famous free kick was struck at approximately
+    37 m/s with an estimated 88 rad/s of sidespin. Physics models predict the ball deflected roughly
+    3–4 metres laterally over its 35-metre flight. The defender standing to the right of the wall
+    stepped aside because the ball appeared to be heading well wide — only for it to curve back in.
+    Try setting speed to 37, sidespin to 88 in the banana kick mode above.
+  </div>
+
+  <!-- Navigation -->
+  <div class="nav-row">
+    <a href="03-kick-physics.html" class="nav-btn">← 10.3 Kick Physics</a>
+    <a href="05-spin-decay.html" class="nav-btn">10.5 Spin Decay →</a>
+  </div>
+
+</div><!-- /page-wrap -->
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.174.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PHYSICS
+// ─────────────────────────────────────────────────────────────────────────────
+const MASS     = 0.43;
+const RADIUS   = 0.11;
+const AREA     = Math.PI * RADIUS * RADIUS;
+const CD       = 0.47;
+const MAGNUS_S = 0.00041;
+const G        = 9.81;
+const RHO      = 1.225;
+const DT       = 0.003;
+
+// For knuckleball: small random perturbation per step (simulates vortex shedding)
+let knuckleMode = false;
+
+function integrate(params) {
+  const { speed, angleV, angleH, spinSide, spinTop } = params;
+
+  // Launch direction: angleH = horizontal aim (left/right), angleV = vertical
+  const sinH = Math.sin(angleH * Math.PI / 180);
+  const cosH = Math.cos(angleH * Math.PI / 180);
+  const sinV = Math.sin(angleV * Math.PI / 180);
+  const cosV = Math.cos(angleV * Math.PI / 180);
+
+  // Forward = +z in Three.js world (toward goal)
+  // Right = +x, Up = +y
+  let vx = speed * cosV * sinH;     // lateral
+  let vy = speed * sinV;             // vertical
+  let vz = speed * cosV * cosH;     // forward (toward goal)
+
+  let px = 0, py = 0, pz = 0;
+  const pts = [{ x: px, y: py, z: pz }];
+
+  for (let t = 0; t < 20; t += DT) {
+    const v = Math.sqrt(vx*vx + vy*vy + vz*vz) + 1e-9;
+    const fD = 0.5 * RHO * CD * AREA * v * v / MASS;
+
+    // Drag opposes velocity
+    let ax = -fD * (vx / v);
+    let ay = -G - fD * (vy / v);
+    let az = -fD * (vz / v);
+
+    // Magnus: F = S × (ω × v)
+    // ω = (0, spinSide, spinTop) → spinSide rotates around Y (creates lateral), spinTop rotates around X (creates vertical)
+    // (ω × v) with ω = (0, spinSide, spinTop):
+    //   x: spinSide * vz - spinTop * vy
+    //   y: spinTop * vx - 0
+    //   z: 0 - spinSide * vx
+    const fMx = MAGNUS_S * (spinSide * vz - spinTop * vy) / MASS;
+    const fMy = MAGNUS_S * (spinTop  * vx)                / MASS;
+    const fMz = MAGNUS_S * (-spinSide * vx)               / MASS;
+
+    ax += fMx;
+    ay += fMy;
+    az += fMz;
+
+    // Knuckleball: random perturbation (vortex shedding model)
+    if (knuckleMode && v > 20 && v < 40) {
+      const kickStrength = 0.5 * (1 - Math.abs(v - 30) / 10);
+      ax += (Math.random() - 0.5) * kickStrength;
+      ay += (Math.random() - 0.5) * kickStrength * 0.3;
+    }
+
+    vx += ax * DT;
+    vy += ay * DT;
+    vz += az * DT;
+
+    px += vx * DT;
+    py += vy * DT;
+    pz += vz * DT;
+
+    if (py < 0) {
+      const last = pts[pts.length - 1];
+      const f = last.y / (last.y - py);
+      pts.push({
+        x: last.x + f * (px - last.x),
+        y: 0,
+        z: last.z + f * (pz - last.z),
+      });
+      break;
+    }
+    pts.push({ x: px, y: py, z: pz });
+  }
+  return pts;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// THREE.JS SCENE
+// ─────────────────────────────────────────────────────────────────────────────
+const canvas   = document.getElementById('three-canvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type    = THREE.PCFSoftShadowMap;
+renderer.toneMapping       = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+
+function resize() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+
+const scene  = new THREE.Scene();
+scene.background = new THREE.Color(0x0a1020);
+scene.fog        = new THREE.FogExp2(0x0a1020, 0.018);
+
+const camera = new THREE.PerspectiveCamera(50, canvas.clientWidth / canvas.clientHeight, 0.1, 200);
+camera.position.set(-12, 8, -15);
+camera.lookAt(0, 2, 20);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 2, 20);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+
+// ── Lighting ──
+scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+const sunLight = new THREE.DirectionalLight(0xfff8e0, 1.8);
+sunLight.position.set(10, 30, 10);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.setScalar(1024);
+scene.add(sunLight);
+scene.add(new THREE.HemisphereLight(0x87ceeb, 0x1e4020, 0.4));
+
+// ── Ground (grass) ──
+const groundGeo = new THREE.PlaneGeometry(60, 80);
+const groundMat = new THREE.MeshLambertMaterial({ color: 0x1a5c2a });
+const ground    = new THREE.Mesh(groundGeo, groundMat);
+ground.rotation.x = -Math.PI / 2;
+ground.position.z = 20;
+ground.receiveShadow = true;
+scene.add(ground);
+
+// ── Field lines ──
+function makeLine(pts3d, color = 0xffffff, opacity = 0.6) {
+  const geo = new THREE.BufferGeometry().setFromPoints(pts3d.map(p => new THREE.Vector3(...p)));
+  const mat = new THREE.LineBasicMaterial({ color, transparent: true, opacity });
+  return new THREE.Line(geo, mat);
+}
+// Centre line
+scene.add(makeLine([[-20, 0.01, 20], [20, 0.01, 20]]));
+// Penalty arc area (simplified)
+scene.add(makeLine([[-10, 0.01, 40], [10, 0.01, 40], [10, 0.01, 52], [-10, 0.01, 52], [-10, 0.01, 40]]));
+
+// ── Goal ──
+const goalColor  = 0xffffff;
+const goalMat    = new THREE.MeshStandardMaterial({ color: goalColor, roughness: 0.5 });
+function goalPost(x, y, z, w, h, d) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), goalMat);
+  m.position.set(x, y, z);
+  m.castShadow = true;
+  scene.add(m);
+}
+// Goal at z=50 (far end), width 7.32m, height 2.44m
+goalPost(0,  2.44 / 2, 50, 7.32, 0.08, 0.08); // crossbar
+goalPost(-3.66, 1.22, 50, 0.08, 2.44, 0.08);  // left post
+goalPost( 3.66, 1.22, 50, 0.08, 2.44, 0.08);  // right post
+
+// ── Net (plane) ──
+const netMat = new THREE.MeshBasicMaterial({ color: 0xaaaaaa, transparent: true, opacity: 0.15, side: THREE.DoubleSide, wireframe: false });
+const netGeo = new THREE.PlaneGeometry(7.32, 2.44);
+const net    = new THREE.Mesh(netGeo, netMat);
+net.position.set(0, 1.22, 51);
+scene.add(net);
+
+// ── Ball ──
+const ballGeo = new THREE.SphereGeometry(RADIUS, 24, 24);
+const ballMat = new THREE.MeshStandardMaterial({ color: 0xf0f0f0, roughness: 0.6 });
+const ball    = new THREE.Mesh(ballGeo, ballMat);
+ball.castShadow = true;
+scene.add(ball);
+
+// ── Trail ──
+let trailLine = null;
+function buildTrail(pts) {
+  if (trailLine) { scene.remove(trailLine); trailLine.geometry.dispose(); }
+  if (pts.length < 2) return;
+  const geo = new THREE.BufferGeometry().setFromPoints(
+    pts.map(p => new THREE.Vector3(p.x, Math.max(p.y, 0.01), p.z))
+  );
+  const mat = new THREE.LineBasicMaterial({ color: 0xfb923c, transparent: true, opacity: 0.8, linewidth: 2 });
+  trailLine = new THREE.Line(geo, mat);
+  scene.add(trailLine);
+}
+
+// ── Wall ──
+let wallMesh = null;
+function buildWall(wallZ) {
+  if (wallMesh) { scene.remove(wallMesh); wallMesh.geometry.dispose(); }
+  const wGeo = new THREE.BoxGeometry(5, 1.9, 0.4);
+  const wMat = new THREE.MeshLambertMaterial({ color: 0x3a4a5a, transparent: true, opacity: 0.7 });
+  wallMesh = new THREE.Mesh(wGeo, wMat);
+  wallMesh.position.set(0, 0.95, wallZ);
+  scene.add(wallMesh);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SIMULATION STATE
+// ─────────────────────────────────────────────────────────────────────────────
+let simPts  = [];
+let simIdx  = 0;
+let playing = true;
+
+function readParams() {
+  return {
+    speed:    parseFloat(document.getElementById('sl-spd').value),
+    angleV:   parseFloat(document.getElementById('sl-ang').value),
+    angleH:   parseFloat(document.getElementById('sl-aim').value),
+    spinSide: parseFloat(document.getElementById('sl-side').value),
+    spinTop:  parseFloat(document.getElementById('sl-top').value),
+    wallZ:    parseFloat(document.getElementById('sl-wall').value),
+  };
+}
+
+function recompute() {
+  const p = readParams();
+  simPts  = integrate(p);
+  simIdx  = 0;
+  playing = true;
+  buildWall(p.wallZ);
+  buildTrail(simPts);
+
+  // Stats
+  const last   = simPts[simPts.length - 1];
+  const maxLat = Math.max(...simPts.map(pt => Math.abs(pt.x)));
+  document.getElementById('s-spd').textContent  = p.speed.toFixed(1) + ' m/s';
+  document.getElementById('s-side').textContent = p.spinSide + ' rad/s';
+  document.getElementById('s-top').textContent  = p.spinTop + ' rad/s';
+  document.getElementById('s-lat').textContent  = maxLat.toFixed(2) + ' m';
+  document.getElementById('s-rng').textContent  = last.z.toFixed(1) + ' m';
+
+  // Update labels
+  document.getElementById('lbl-spd').textContent  = p.speed.toFixed(1);
+  document.getElementById('lbl-side').textContent = p.spinSide;
+  document.getElementById('lbl-top').textContent  = p.spinTop;
+  document.getElementById('lbl-ang').textContent  = p.angleV;
+  document.getElementById('lbl-aim').textContent  = p.angleH;
+  document.getElementById('lbl-wall').textContent = p.wallZ.toFixed(2);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// TABS
+// ─────────────────────────────────────────────────────────────────────────────
+function setSliders(spd, ang, aim, side, top, wall) {
+  document.getElementById('sl-spd').value  = spd;
+  document.getElementById('sl-ang').value  = ang;
+  document.getElementById('sl-aim').value  = aim;
+  document.getElementById('sl-side').value = side;
+  document.getElementById('sl-top').value  = top;
+  document.getElementById('sl-wall').value = wall;
+  recompute();
+}
+
+function activateTab(id) {
+  document.querySelectorAll('.stab').forEach(t => t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+document.getElementById('tab-banana').addEventListener('click', () => {
+  knuckleMode = false;
+  activateTab('tab-banana');
+  setSliders(32, 18, 3, 75, 0, 9.15);
+});
+document.getElementById('tab-knuckle').addEventListener('click', () => {
+  knuckleMode = true;
+  activateTab('tab-knuckle');
+  setSliders(28, 15, 0, 5, 5, 9.15);
+});
+document.getElementById('tab-dip').addEventListener('click', () => {
+  knuckleMode = false;
+  activateTab('tab-dip');
+  setSliders(30, 22, 0, 0, -80, 9.15);
+});
+
+// Sliders
+['sl-spd','sl-ang','sl-aim','sl-side','sl-top','sl-wall'].forEach(id => {
+  document.getElementById(id).addEventListener('input', recompute);
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ANIMATION LOOP
+// ─────────────────────────────────────────────────────────────────────────────
+let lastT = 0;
+
+function animate(t) {
+  requestAnimationFrame(animate);
+  const dt = Math.min((t - lastT) / 1000, 0.05);
+  lastT    = t;
+
+  if (playing && simPts.length > 0) {
+    // Advance ball position along trajectory at approx real-time speed
+    simIdx += 2;
+    if (simIdx >= simPts.length) {
+      simIdx = simPts.length - 1;
+      // Restart after pause
+      setTimeout(() => { simIdx = 0; }, 1200);
+    }
+    const pt = simPts[simIdx];
+    ball.position.set(pt.x, Math.max(pt.y, RADIUS), pt.z);
+
+    // Rotate ball to show spin visually
+    ball.rotation.x += 2 * dt;
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+window.addEventListener('resize', resize);
+resize();
+recompute();
+animate(0);
+</script>
+</body>
+</html>

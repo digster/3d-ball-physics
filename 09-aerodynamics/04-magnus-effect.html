@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>9.4 — The Magnus Effect | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸
+        <a href="./01-air-resistance-deep-dive.html">Chapter 9: Aerodynamics</a> ▸
+        The Magnus Effect
+    </div>
+
+    <h1>9.4 — The Magnus Effect</h1>
+    <p class="subtitle">A spinning ball curves because spin creates asymmetric pressure. The Magnus force is proportional to ω × v.</p>
+
+    <h2>The Formula</h2>
+    <p>
+        The Magnus force on a spinning sphere is:
+    </p>
+    <div class="formula">F⃗<sub>magnus</sub> = S × (ω⃗ × v⃗)</div>
+    <p>
+        Where:
+    </p>
+    <ul>
+        <li><strong>S</strong> — Magnus coefficient (depends on ball properties, roughly S ≈ ½ρ × C<sub>L</sub> × A × r for a sphere)</li>
+        <li><strong>ω⃗</strong> — angular velocity vector (rad/s) — points along the spin axis</li>
+        <li><strong>v⃗</strong> — velocity vector of the ball (m/s)</li>
+        <li><strong>×</strong> — cross product. The result is perpendicular to both ω and v.</li>
+    </ul>
+    <p>
+        The cross product <code>ω × v</code> gives the direction of the Magnus force.
+        Its magnitude grows with both spin rate and ball speed.
+    </p>
+
+    <h2>Spin Presets and Their Effects</h2>
+    <table>
+        <tr><th>Spin Type</th><th>ω direction</th><th>Effect on flight</th></tr>
+        <tr><td>Topspin</td><td>Left (−X) in right-flying ball</td><td>Ball dips downward faster</td></tr>
+        <tr><td>Backspin</td><td>Right (+X) in right-flying ball</td><td>Ball floats — Magnus lifts it</td></tr>
+        <tr><td>Right sidespin</td><td>Up (+Y)</td><td>Ball curves right (toward positive Z)</td></tr>
+        <tr><td>Left sidespin</td><td>Down (−Y)</td><td>Ball curves left (toward negative Z)</td></tr>
+        <tr><td>No spin</td><td>(0, 0, 0)</td><td>No Magnus force — pure parabola + drag</td></tr>
+    </table>
+
+    <h2>Practical Magnitudes</h2>
+    <p>
+        A well-struck soccer free kick at 30 m/s with 8 rev/s (≈ 50 rad/s) of sidespin generates:
+    </p>
+    <pre><code>S ≈ 0.5 * 1.225 * 0.3 * π * 0.11² ≈ 0.007 kg/m
+|F_magnus| = S × |ω| × |v| = 0.007 × 50 × 30 ≈ 10.5 N</code></pre>
+    <p>
+        That's about 2.5× the ball's weight — enough to deflect the ball several meters sideways
+        over a 30-meter free kick. This is the <strong>banana kick</strong>.
+    </p>
+
+    <h2>The Code</h2>
+    <pre><code>/**
+ * Compute Magnus force vector.
+ * @param {Vec3} velocity - ball velocity (m/s)
+ * @param {Vec3} omega    - angular velocity (rad/s)
+ * @param {number} radius - ball radius (m)
+ * @param {number} rho    - air density (kg/m³)
+ * @param {number} Cl     - lift coefficient (default 0.3 for soccer ball)
+ * @returns {Vec3} Magnus force in Newtons
+ */
+function magnusForce(velocity, omega, radius, rho = 1.225, Cl = 0.3) {
+    const A = Math.PI * radius * radius;  // Cross-sectional area
+    const S = 0.5 * rho * Cl * A * radius; // Magnus coefficient
+
+    // Cross product ω × v
+    const fx = omega.y * velocity.z - omega.z * velocity.y;
+    const fy = omega.z * velocity.x - omega.x * velocity.z;
+    const fz = omega.x * velocity.y - omega.y * velocity.x;
+
+    return { x: S * fx, y: S * fy, z: S * fz };
+}
+
+// Per-frame integration
+function step(ball, dt) {
+    const drag = dragForce(ball.vel, rho, Cd, ball.r);
+    const magnus = magnusForce(ball.vel, ball.omega, ball.r, rho, Cl);
+    const gravity = { x: 0, y: -9.81 * ball.mass, z: 0 };
+
+    // Sum all forces
+    const totalFx = drag.x + magnus.x + gravity.x;
+    const totalFy = drag.y + magnus.y + gravity.y;
+    const totalFz = drag.z + magnus.z + gravity.z;
+
+    // Accelerate
+    ball.vel.x += (totalFx / ball.mass) * dt;
+    ball.vel.y += (totalFy / ball.mass) * dt;
+    ball.vel.z += (totalFz / ball.mass) * dt;
+
+    // Move
+    ball.pos.x += ball.vel.x * dt;
+    ball.pos.y += ball.vel.y * dt;
+    ball.pos.z += ball.vel.z * dt;
+
+    // Spin decay (air friction on spin)
+    const decay = Math.pow(0.98, dt * 60);
+    ball.omega.x *= decay;
+    ball.omega.y *= decay;
+    ball.omega.z *= decay;
+}</code></pre>
+
+    <h2>Interactive Demo — Curved Ball Trajectories</h2>
+    <p>
+        Adjust spin type and magnitude. Watch the ball curve in 3D. The trail shows where it's been;
+        the colored arrows show force vectors in real time.
+    </p>
+
+    <div class="demo-area" id="demo-container" style="height: 460px; position: relative;"></div>
+    <div class="controls" id="controls"></div>
+    <div class="readout" id="readout">
+        <span>Speed: 0.00 m/s</span>
+        <span>Magnus: 0.00 N</span>
+        <span>Drag: 0.00 N</span>
+        <span>Lateral drift: 0.00 m</span>
+        <span>Height: 0.00 m</span>
+    </div>
+
+    <h2>Exercises</h2>
+    <ol>
+        <li>Set "Sidespin" preset at 30 m/s. The ball curves noticeably sideways — this is the banana kick.</li>
+        <li>Set "Topspin" at 25 m/s. The ball dips faster than without spin — used to make long-range shots dip under the crossbar.</li>
+        <li>Set "Backspin" at 20 m/s. The ball seems to float longer — backspin lifts it. Useful in lofted crosses.</li>
+        <li>Increase spin to maximum (50 rad/s) with sidespin. The curvature becomes extreme — unrealistic for a soccer ball, but illustrates the physics.</li>
+        <li>Reduce launch speed to 10 m/s. Magnus effect becomes proportionally larger (drag and Magnus both scale with v, but gravity is constant).</li>
+    </ol>
+
+    <div class="key-idea">
+        <strong>Roberto Carlos's 1997 Free Kick</strong>
+        Carlos struck the ball with the outside of his left foot from 35m out, at roughly
+        ~37 m/s with ~88 rad/s of left-to-right sidespin. The ball initially curved so far
+        to the right that a ball boy ducked — then the Magnus force bent it back and it curled
+        into the top-left corner. The deflection was over 3 meters. At the time, French defender
+        Bixente Lizarazu said "It's impossible. It doesn't happen." The physics says otherwise.
+    </div>
+
+    <div class="nav-footer">
+        <a href="./03-bernoulli-and-pressure.html">← Previous: Bernoulli &amp; Pressure</a>
+        <a href="./05-wind-and-environment.html">Next: Wind &amp; Environment →</a>
+    </div>
+</div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.174.0/examples/jsm/"}}
+</script>
+<script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // ── Scene ──────────────────────────────────────────────────────────────
+    const container = document.getElementById('demo-container');
+    const W = container.clientWidth, H = container.clientHeight;
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0d1b2a);
+    scene.fog = new THREE.FogExp2(0x0d1b2a, 0.015);
+
+    const camera = new THREE.PerspectiveCamera(55, W / H, 0.1, 200);
+    camera.position.set(-5, 8, 25);
+    camera.lookAt(15, 2, 0);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(W, H);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.1;
+    container.appendChild(renderer.domElement);
+
+    scene.add(new THREE.AmbientLight(0x6688cc, 0.5));
+    const sun = new THREE.DirectionalLight(0xffeedd, 1.2);
+    sun.position.set(10, 20, 10);
+    scene.add(sun);
+
+    // ── Field ──────────────────────────────────────────────────────────────
+    const fieldGeo = new THREE.PlaneGeometry(80, 40);
+    const fieldMat = new THREE.MeshStandardMaterial({ color: 0x1a4a1a, roughness: 0.95 });
+    const field = new THREE.Mesh(fieldGeo, fieldMat);
+    field.rotation.x = -Math.PI / 2;
+    scene.add(field);
+
+    // Field markings
+    const lineMat = new THREE.LineBasicMaterial({ color: 0x4ade80, transparent: true, opacity: 0.4 });
+    function addLine(points) {
+        const geo = new THREE.BufferGeometry().setFromPoints(points.map(p => new THREE.Vector3(...p)));
+        scene.add(new THREE.Line(geo, lineMat));
+    }
+    addLine([[-40, 0.01, -20], [40, 0.01, -20], [40, 0.01, 20], [-40, 0.01, 20], [-40, 0.01, -20]]);
+    addLine([[0, 0.01, -20], [0, 0.01, 20]]);
+
+    // Goal posts at x=40
+    const postMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc });
+    function addPost(x, y, z, h) {
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, h), postMat);
+        m.position.set(x, y + h / 2, z); scene.add(m);
+    }
+    addPost(38, 0, -3.66, 2.44); addPost(38, 0, 3.66, 2.44);
+    const crossbarGeo = new THREE.CylinderGeometry(0.06, 0.06, 7.32);
+    crossbarGeo.rotateX(Math.PI / 2);
+    const crossbar = new THREE.Mesh(crossbarGeo, postMat);
+    crossbar.position.set(38, 2.44, 0); scene.add(crossbar);
+
+    // ── Ball mesh ──────────────────────────────────────────────────────────
+    // Canvas texture for visible rotation
+    const texCanvas = document.createElement('canvas');
+    texCanvas.width = 256; texCanvas.height = 256;
+    const tc = texCanvas.getContext('2d');
+    tc.fillStyle = '#ffffff'; tc.fillRect(0, 0, 256, 256);
+    tc.fillStyle = '#1a1a2e';
+    // Pentagon-like patches
+    for (let i = 0; i < 6; i++) {
+        const cx = 128 + Math.cos(i * Math.PI / 3) * 80;
+        const cy = 128 + Math.sin(i * Math.PI / 3) * 80;
+        tc.beginPath(); tc.arc(cx, cy, 30, 0, Math.PI * 2); tc.fill();
+    }
+    tc.beginPath(); tc.arc(128, 128, 35, 0, Math.PI * 2); tc.fill();
+
+    const ballMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.11, 32, 24),
+        new THREE.MeshStandardMaterial({
+            map: new THREE.CanvasTexture(texCanvas),
+            roughness: 0.6
+        })
+    );
+    scene.add(ballMesh);
+
+    // ── Force arrows ───────────────────────────────────────────────────────
+    const arrowGroup = new THREE.Group();
+    scene.add(arrowGroup);
+
+    function makeArrow(color) {
+        const dir = new THREE.Vector3(0, 1, 0);
+        const arr = new THREE.ArrowHelper(dir, new THREE.Vector3(), 1, color, 0.2, 0.1);
+        arrowGroup.add(arr);
+        return arr;
+    }
+    const gravArrow = makeArrow(0xfbbf24);
+    const dragArrow = makeArrow(0xef4444);
+    const magnusArrow = makeArrow(0x22c55e);
+
+    // ── Trail ──────────────────────────────────────────────────────────────
+    const MAX_TRAIL = 300;
+    const trailPositions = new Float32Array(MAX_TRAIL * 3);
+    const trailGeo = new THREE.BufferGeometry();
+    trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPositions, 3));
+    trailGeo.setDrawRange(0, 0);
+    const trailLine = new THREE.Line(
+        trailGeo,
+        new THREE.LineBasicMaterial({ color: 0x60a5fa, transparent: true, opacity: 0.7 })
+    );
+    scene.add(trailLine);
+    let trailCount = 0;
+
+    // ── Physics state ──────────────────────────────────────────────────────
+    const RHO = 1.225, G = 9.81;
+    const BALL_R = 0.11, BALL_MASS = 0.43;
+    const CD = 0.47, CL = 0.30;
+    const A = Math.PI * BALL_R * BALL_R;
+
+    let launchSpeed = 28; // m/s
+    let spinPreset = 'sidespin';
+    let spinRate = 30;    // rad/s
+
+    let ball = null;
+    let running = false;
+
+    function getOmega() {
+        // Spin axis in world coords (ball flies in +X direction)
+        switch (spinPreset) {
+            case 'topspin':   return new THREE.Vector3(-spinRate, 0, 0); // ω in -X → dips
+            case 'backspin':  return new THREE.Vector3( spinRate, 0, 0); // ω in +X → floats
+            case 'sidespin':  return new THREE.Vector3(0,  spinRate, 0); // ω in +Y → curves
+            case 'rsidespin': return new THREE.Vector3(0, -spinRate, 0); // ω in -Y → curves other way
+            default:          return new THREE.Vector3(0, 0, 0);
+        }
+    }
+
+    function resetBall() {
+        ball = {
+            pos: new THREE.Vector3(0, 0.5, 0),
+            vel: new THREE.Vector3(launchSpeed, 0.1, 0), // tiny upward component
+            omega: getOmega(),
+            rx: 0, ry: 0, rz: 0
+        };
+        trailCount = 0;
+        trailGeo.setDrawRange(0, 0);
+        running = false;
+    }
+
+    function launch() {
+        resetBall();
+        running = true;
+    }
+
+    function computeMagnus(vel, omega) {
+        const fx = omega.y * vel.z - omega.z * vel.y;
+        const fy = omega.z * vel.x - omega.x * vel.z;
+        const fz = omega.x * vel.y - omega.y * vel.x;
+        const S = 0.5 * RHO * CL * A * BALL_R;
+        return new THREE.Vector3(fx * S, fy * S, fz * S);
+    }
+
+    function computeDrag(vel) {
+        const speed = vel.length();
+        if (speed < 0.001) return new THREE.Vector3();
+        const mag = 0.5 * RHO * CD * A * speed * speed;
+        return vel.clone().normalize().multiplyScalar(-mag);
+    }
+
+    let lateralDrift = 0;
+
+    function step(dt) {
+        if (!ball || !running) return;
+        dt = Math.min(dt, 0.016);
+
+        const drag = computeDrag(ball.vel);
+        const magnus = computeMagnus(ball.vel, ball.omega);
+        const gravity = new THREE.Vector3(0, -G * BALL_MASS, 0);
+
+        const totalF = drag.clone().add(magnus).add(gravity);
+
+        ball.vel.addScaledVector(totalF, dt / BALL_MASS);
+        ball.pos.addScaledVector(ball.vel, dt);
+
+        // Visual rotation from angular velocity
+        ball.rx += ball.omega.x * dt;
+        ball.ry += ball.omega.y * dt;
+        ball.rz += ball.omega.z * dt;
+
+        // Spin decay
+        const decay = Math.pow(0.99, dt * 60);
+        ball.omega.multiplyScalar(decay);
+
+        // Trail
+        if (trailCount < MAX_TRAIL) {
+            trailPositions[trailCount * 3]     = ball.pos.x;
+            trailPositions[trailCount * 3 + 1] = ball.pos.y;
+            trailPositions[trailCount * 3 + 2] = ball.pos.z;
+            trailCount++;
+            trailGeo.attributes.position.needsUpdate = true;
+            trailGeo.setDrawRange(0, trailCount);
+        }
+
+        lateralDrift = ball.pos.z;
+
+        // Update force arrows
+        const ASCALE = 0.08;
+        const gravitySc = gravity.clone().multiplyScalar(ASCALE);
+        const dragSc = drag.clone().multiplyScalar(ASCALE * 3);
+        const magnusSc = magnus.clone().multiplyScalar(ASCALE * 3);
+
+        updateArrow(gravArrow, ball.pos, gravitySc);
+        updateArrow(dragArrow, ball.pos, dragSc);
+        updateArrow(magnusArrow, ball.pos, magnusSc);
+
+        // Stop on landing
+        if (ball.pos.y < 0) {
+            ball.pos.y = 0;
+            running = false;
+        }
+
+        // Readout
+        const speed = ball.vel.length();
+        const magnusMag = magnus.length();
+        const dragMag = drag.length();
+        const ro = document.getElementById('readout');
+        ro.children[0].textContent = `Speed: ${speed.toFixed(2)} m/s`;
+        ro.children[1].textContent = `Magnus: ${magnusMag.toFixed(2)} N`;
+        ro.children[2].textContent = `Drag: ${dragMag.toFixed(2)} N`;
+        ro.children[3].textContent = `Lateral drift: ${lateralDrift.toFixed(2)} m`;
+        ro.children[4].textContent = `Height: ${Math.max(0, ball.pos.y).toFixed(2)} m`;
+    }
+
+    function updateArrow(arrow, origin, force) {
+        const len = force.length();
+        arrow.visible = len > 0.05;
+        if (arrow.visible) {
+            arrow.position.copy(origin);
+            arrow.setDirection(force.clone().normalize());
+            arrow.setLength(Math.min(len * 8, 5), 0.4, 0.2);
+        }
+    }
+
+    // ── Controls ───────────────────────────────────────────────────────────
+    const panel = document.getElementById('controls');
+
+    function mkSlider(label, min, max, value, step_v, decimals, onChange) {
+        const g = document.createElement('div'); g.className = 'control-group';
+        const lbl = document.createElement('label'); lbl.textContent = label;
+        const disp = document.createElement('span'); disp.className = 'value-display'; disp.textContent = value.toFixed(decimals);
+        const sl = document.createElement('input'); sl.type = 'range'; sl.min = min; sl.max = max; sl.step = step_v; sl.value = value;
+        sl.addEventListener('input', () => {
+            const v = parseFloat(sl.value);
+            disp.textContent = v.toFixed(decimals);
+            onChange(v);
+        });
+        g.append(lbl, disp, sl); panel.appendChild(g);
+    }
+
+    mkSlider('Launch Speed (m/s)', 5, 45, 28, 1, 0, v => { launchSpeed = v; });
+    mkSlider('Spin Rate (rad/s)', 0, 50, 30, 1, 0, v => { spinRate = v; });
+
+    // Preset buttons
+    const presetRow = document.createElement('div'); presetRow.className = 'control-group';
+    const presets = [
+        { label: 'Sidespin (banana)', key: 'sidespin' },
+        { label: 'Topspin (dip)', key: 'topspin' },
+        { label: 'Backspin (float)', key: 'backspin' },
+        { label: 'No spin', key: 'none' },
+    ];
+    presets.forEach(p => {
+        const btn = document.createElement('button');
+        btn.textContent = p.label;
+        btn.className = p.key === 'sidespin' ? '' : 'secondary';
+        btn.addEventListener('click', () => {
+            spinPreset = p.key;
+            presetRow.querySelectorAll('button').forEach(b => b.className = 'secondary');
+            btn.className = '';
+        });
+        presetRow.appendChild(btn);
+    });
+    panel.appendChild(presetRow);
+
+    const btnRow = document.createElement('div'); btnRow.className = 'control-group';
+    const launchBtn = document.createElement('button');
+    launchBtn.textContent = 'Launch!';
+    launchBtn.addEventListener('click', launch);
+
+    const resetBtn = document.createElement('button');
+    resetBtn.textContent = 'Reset'; resetBtn.className = 'secondary';
+    resetBtn.addEventListener('click', resetBall);
+
+    // Legend
+    const legendDiv = document.createElement('div');
+    legendDiv.style.cssText = 'display:flex;gap:12px;align-items:center;padding:4px 0;font-size:11px;';
+    legendDiv.innerHTML = `
+        <span style="color:#fbbf24">■ Gravity</span>
+        <span style="color:#ef4444">■ Drag</span>
+        <span style="color:#22c55e">■ Magnus</span>
+        <span style="color:#60a5fa">— Trail</span>`;
+    btnRow.append(launchBtn, resetBtn, legendDiv);
+    panel.appendChild(btnRow);
+
+    // ── Orbit controls ──────────────────────────────────────────────────────
+    const orbit = new OrbitControls(camera, renderer.domElement);
+    orbit.enableDamping = true; orbit.dampingFactor = 0.07;
+    orbit.target.set(15, 2, 0);
+
+    // ── Main loop ──────────────────────────────────────────────────────────
+    resetBall();
+
+    const clock = new THREE.Clock();
+    function animate() {
+        const dt = clock.getDelta();
+        step(dt);
+
+        if (ball) {
+            ballMesh.position.copy(ball.pos);
+            ballMesh.rotation.set(ball.rx, ball.ry, ball.rz);
+        }
+
+        orbit.update();
+        renderer.render(scene, camera);
+    }
+    renderer.setAnimationLoop(animate);
+
+    window.addEventListener('resize', () => {
+        const w = container.clientWidth, h = container.clientHeight;
+        camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h);
+    });
+</script>
+</body>
+</html>

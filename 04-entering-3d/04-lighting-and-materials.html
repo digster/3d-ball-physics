@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>4.4 — Lighting & Materials | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸
+        <a href="./01-how-3d-graphics-work.html">Chapter 4: Entering 3D</a> ▸
+        Lighting & Materials
+    </div>
+
+    <h1>4.4 — Lighting & Materials</h1>
+    <p class="subtitle">Light + material = what you actually see. Without light, everything is invisible.</p>
+
+    <h2>Why Lighting Matters</h2>
+    <p>
+        In the real world, you see objects because light bounces off them into your eyes.
+        A 3D object with no light source is just black — you can't see its shape at all.
+        Three.js simulates this by defining light sources and materials that respond to them.
+    </p>
+    <p>
+        <em>Exception</em>: <code>MeshBasicMaterial</code> ignores light entirely — it always shows
+        at full brightness. Useful for things like debug lines or backgrounds.
+    </p>
+
+    <h2>The Four Light Types</h2>
+    <table>
+        <tr><th>Light</th><th>Analogy</th><th>Casts Shadows</th></tr>
+        <tr><td><code>AmbientLight</code></td><td>Cloudy sky (everywhere equally)</td><td>No</td></tr>
+        <tr><td><code>DirectionalLight</code></td><td>The Sun (parallel rays)</td><td>Yes</td></tr>
+        <tr><td><code>PointLight</code></td><td>A light bulb (radiates in all directions)</td><td>Yes</td></tr>
+        <tr><td><code>SpotLight</code></td><td>A flashlight (cone)</td><td>Yes</td></tr>
+    </table>
+
+    <h2>The Three Material Types We'll Use</h2>
+    <ul>
+        <li><strong>MeshBasicMaterial</strong> — flat color, ignores all light. Good for wireframes and outlines.</li>
+        <li><strong>MeshStandardMaterial</strong> — physically-based rendering (PBR). Has <code>roughness</code> and <code>metalness</code>. Looks most realistic. <em>This is what we'll use for our ball.</em></li>
+        <li><strong>MeshPhongMaterial</strong> — older shading model. Has shiny specular highlights. Good for plastic/glossy objects.</li>
+    </ul>
+
+    <div class="key-idea">
+        <strong>PBR: Roughness & Metalness</strong>
+        MeshStandardMaterial uses two key properties:
+        <ul>
+            <li><strong>roughness</strong> (0–1): 0 = mirror-smooth, 1 = completely diffuse (matte)</li>
+            <li><strong>metalness</strong> (0–1): 0 = non-metal (plastic, rubber), 1 = full metal (iron, gold)</li>
+        </ul>
+        A soccer ball would be: roughness ≈ 0.8, metalness = 0.0.
+        A chrome ball: roughness ≈ 0.05, metalness = 1.0.
+    </div>
+
+    <h2>Interactive Demo</h2>
+    <p>Toggle lights, switch materials, and adjust properties to see the effect.</p>
+
+    <div class="demo-area" id="demo-container" style="height: 450px; position: relative;"></div>
+    <div class="controls" id="controls"></div>
+
+    <h2>The Code</h2>
+    <pre><code>// Ambient light — soft base illumination, no shadows
+const ambient = new THREE.AmbientLight(0xffffff, 0.4);
+scene.add(ambient);
+
+// Directional light — like the sun
+const sun = new THREE.DirectionalLight(0xffffff, 1.0);
+sun.position.set(5, 10, 5);
+sun.castShadow = true;
+scene.add(sun);
+
+// Point light — like a light bulb
+const bulb = new THREE.PointLight(0xffa500, 1.0, 20); // color, intensity, distance
+bulb.position.set(-3, 4, 2);
+scene.add(bulb);
+
+// MeshStandardMaterial — physically-based
+const material = new THREE.MeshStandardMaterial({
+    color: 0x3b82f6,    // blue
+    roughness: 0.5,     // medium roughness
+    metalness: 0.0      // non-metal
+});
+
+// MeshPhongMaterial — older, shinier model
+const shinyMat = new THREE.MeshPhongMaterial({
+    color: 0x3b82f6,
+    shininess: 100   // higher = sharper specular highlight
+});
+
+const sphere = new THREE.Mesh(new THREE.SphereGeometry(1.5, 32, 32), material);
+scene.add(sphere);</code></pre>
+
+    <h2>Exercises</h2>
+    <ol>
+        <li>Turn off all lights. What do you see? Why?</li>
+        <li>Try MeshBasicMaterial with all lights off. Can you see the sphere?</li>
+        <li>Set roughness to 0 and metalness to 1 on MeshStandard. The sphere becomes a chrome mirror ball.</li>
+        <li>Enable only AmbientLight. Notice there are no shadows — the sphere looks flat.</li>
+    </ol>
+
+    <div class="nav-footer">
+        <a href="./03-camera-and-projection.html">← Previous: Camera & Projection</a>
+        <a href="./05-sphere-geometry.html">Next: Sphere Geometry →</a>
+    </div>
+</div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.174.0/examples/jsm/"}}
+</script>
+<script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const container = document.getElementById('demo-container');
+    const W = container.clientWidth;
+    const H = container.clientHeight;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x1e293b);
+
+    const camera = new THREE.PerspectiveCamera(50, W / H, 0.1, 100);
+    camera.position.set(0, 2, 6);
+    camera.lookAt(0, 0, 0);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(W, H);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    // --- Lights ---
+    const ambient = new THREE.AmbientLight(0xffffff, 0.4);
+    const sunLight = new THREE.DirectionalLight(0xffffff, 1.0);
+    sunLight.position.set(5, 10, 5);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.width = 1024;
+    sunLight.shadow.mapSize.height = 1024;
+
+    const pointLight = new THREE.PointLight(0xff9900, 1.5, 15);
+    pointLight.position.set(-3, 4, 2);
+
+    // Visualize point light position
+    const pointLightHelper = new THREE.PointLightHelper(pointLight, 0.3);
+
+    scene.add(ambient, sunLight);
+
+    // --- Sphere ---
+    const sphereGeo = new THREE.SphereGeometry(1.5, 64, 64);
+
+    const materials = {
+        standard: new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.5, metalness: 0.0 }),
+        phong:    new THREE.MeshPhongMaterial({ color: 0x3b82f6, shininess: 100 }),
+        basic:    new THREE.MeshBasicMaterial({ color: 0x3b82f6 }),
+    };
+    let currentMatKey = 'standard';
+
+    const sphere = new THREE.Mesh(sphereGeo, materials.standard);
+    sphere.castShadow = true;
+    sphere.receiveShadow = true;
+    scene.add(sphere);
+
+    // --- Floor ---
+    const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(20, 20),
+        new THREE.MeshStandardMaterial({ color: 0x334155 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    // --- OrbitControls ---
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+
+    // --- UI ---
+    const panel = document.getElementById('controls');
+
+    // Helper function to make a toggle button row
+    function addToggle(label, initial, onToggle) {
+        const g = document.createElement('div');
+        g.className = 'control-group';
+        const lbl = document.createElement('label');
+        lbl.textContent = label;
+        const btn = document.createElement('button');
+        let state = initial;
+        btn.textContent = state ? 'ON' : 'OFF';
+        btn.className = state ? '' : 'secondary';
+        btn.addEventListener('click', () => {
+            state = !state;
+            btn.textContent = state ? 'ON' : 'OFF';
+            btn.className = state ? '' : 'secondary';
+            onToggle(state);
+        });
+        g.append(lbl, btn);
+        panel.appendChild(g);
+        return { setState: (v) => { state = v; btn.textContent = v ? 'ON' : 'OFF'; btn.className = v ? '' : 'secondary'; } };
+    }
+
+    function addSlider(label, min, max, value, step, onChange) {
+        const g = document.createElement('div');
+        g.className = 'control-group';
+        const lbl = document.createElement('label');
+        lbl.textContent = label;
+        const disp = document.createElement('span');
+        disp.className = 'value-display';
+        disp.textContent = value.toFixed(2);
+        const sl = document.createElement('input');
+        sl.type = 'range'; sl.min = min; sl.max = max; sl.step = step; sl.value = value;
+        sl.addEventListener('input', () => {
+            const v = parseFloat(sl.value);
+            disp.textContent = v.toFixed(2);
+            onChange(v);
+        });
+        g.append(lbl, disp, sl);
+        panel.appendChild(g);
+    }
+
+    // Light toggles
+    addToggle('Ambient Light', true, (on) => {
+        if (on) scene.add(ambient); else scene.remove(ambient);
+    });
+    addToggle('Directional Light (Sun)', true, (on) => {
+        if (on) scene.add(sunLight); else scene.remove(sunLight);
+    });
+    addToggle('Point Light (Bulb)', false, (on) => {
+        if (on) { scene.add(pointLight); scene.add(pointLightHelper); }
+        else { scene.remove(pointLight); scene.remove(pointLightHelper); }
+    });
+
+    // Material selector
+    const matGroup = document.createElement('div');
+    matGroup.className = 'control-group';
+    const matLabel = document.createElement('label');
+    matLabel.textContent = 'Material';
+    const matSel = document.createElement('select');
+    [['standard', 'MeshStandardMaterial (PBR)'], ['phong', 'MeshPhongMaterial'], ['basic', 'MeshBasicMaterial']]
+        .forEach(([val, txt]) => {
+            const opt = document.createElement('option');
+            opt.value = val; opt.textContent = txt;
+            matSel.appendChild(opt);
+        });
+    matSel.style.padding = '4px 8px';
+    matSel.style.borderRadius = '6px';
+    matSel.style.border = '1px solid #e2e8f0';
+    matSel.addEventListener('change', () => {
+        currentMatKey = matSel.value;
+        sphere.material = materials[currentMatKey];
+    });
+    matGroup.append(matLabel, matSel);
+    panel.appendChild(matGroup);
+
+    // Material property sliders
+    addSlider('Roughness (Standard)', 0, 1, 0.5, 0.01, (v) => { materials.standard.roughness = v; });
+    addSlider('Metalness (Standard)', 0, 1, 0.0, 0.01, (v) => { materials.standard.metalness = v; });
+    addSlider('Shininess (Phong)', 0, 200, 100, 1, (v) => { materials.phong.shininess = v; });
+
+    // Color picker
+    const colorGroup = document.createElement('div');
+    colorGroup.className = 'control-group';
+    const colorLabel = document.createElement('label');
+    colorLabel.textContent = 'Ball Color';
+    const colorPicker = document.createElement('input');
+    colorPicker.type = 'color';
+    colorPicker.value = '#3b82f6';
+    colorPicker.style.width = '100%'; colorPicker.style.height = '32px';
+    colorPicker.style.border = 'none'; colorPicker.style.borderRadius = '4px'; colorPicker.style.cursor = 'pointer';
+    colorPicker.addEventListener('input', () => {
+        const hex = parseInt(colorPicker.value.replace('#', '0x'), 16);
+        Object.values(materials).forEach(m => m.color.setHex(hex));
+    });
+    colorGroup.append(colorLabel, colorPicker);
+    panel.appendChild(colorGroup);
+
+    // --- Animate ---
+    function animate() {
+        controls.update();
+        renderer.render(scene, camera);
+    }
+    renderer.setAnimationLoop(animate);
+
+    window.addEventListener('resize', () => {
+        const w = container.clientWidth, h = container.clientHeight;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+    });
+</script>
+</body>
+</html>

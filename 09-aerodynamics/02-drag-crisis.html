@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>9.2 — The Drag Crisis | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸
+        <a href="./01-air-resistance-deep-dive.html">Chapter 9: Aerodynamics</a> ▸
+        The Drag Crisis
+    </div>
+
+    <h1>9.2 — The Drag Crisis</h1>
+    <p class="subtitle">At high speeds, drag suddenly drops by more than half. This is why fast balls behave so strangely.</p>
+
+    <h2>Reynolds Number — The Speed That Matters</h2>
+    <p>
+        Before we understand the drag crisis, we need the <strong>Reynolds number</strong> (Re) —
+        a dimensionless quantity that characterizes the ratio of inertial to viscous forces in the flow:
+    </p>
+    <div class="formula">Re = v × d / ν</div>
+    <p>
+        Where v is flow speed (m/s), d is the ball's diameter (m), and ν (nu) is the kinematic
+        viscosity of air (≈ 1.48 × 10⁻⁵ m²/s at sea level). For a soccer ball at 30 m/s:
+    </p>
+    <div class="formula">Re = 30 × 0.22 / 1.48×10⁻⁵ ≈ 446,000</div>
+
+    <h2>Two Flow Regimes</h2>
+    <p>
+        At <strong>low Re</strong> (slow speed), airflow around the ball is <em>laminar</em>:
+        streamlines stay smooth and attached, but they separate early at the back of the ball,
+        leaving a large turbulent wake. High drag (C<sub>d</sub> ≈ 0.47).
+    </p>
+    <p>
+        At <strong>high Re</strong> (fast speed), the boundary layer itself becomes turbulent.
+        Counterintuitively, a turbulent boundary layer <em>stays attached longer</em> around
+        the ball, reducing the size of the wake. The drag suddenly drops — this is the
+        <strong>drag crisis</strong> — and C<sub>d</sub> falls to around 0.1–0.2.
+    </p>
+
+    <h2>The Cd vs Re Curve</h2>
+    <p>
+        The characteristic "dimple" in the drag curve for smooth spheres occurs at Re ≈ 100,000–300,000.
+        Sports equipment engineers exploit this deliberately:
+    </p>
+    <ul>
+        <li><strong>Golf ball dimples</strong> — trip the boundary layer turbulent at lower Re (lower speeds), keeping C<sub>d</sub> low at golf-shot speeds. Without dimples, a golf ball would travel roughly half as far.</li>
+        <li><strong>Soccer ball seams</strong> — similar effect; the raised seams promote turbulence.</li>
+        <li><strong>Smooth or thermally-bonded soccer balls</strong> (e.g. Jabulani 2010) — transition near full kick speed, causing the drag to fluctuate unpredictably. The ball moves erratically — a "knuckling" effect.</li>
+    </ul>
+
+    <h2>Modeling the Drag Crisis in Code</h2>
+    <p>
+        We model the drag crisis with a smooth sigmoid transition between high-Re and low-Re drag:
+    </p>
+    <pre><code>const AIR_VISCOSITY = 1.48e-5; // m²/s kinematic viscosity of air
+
+function reynoldsNumber(speed, diameter) {
+    return speed * diameter / AIR_VISCOSITY;
+}
+
+/**
+ * Drag coefficient as a function of Reynolds number.
+ * Smooth sphere: Cd ≈ 0.47 at low Re, drops to ~0.12 at high Re.
+ * The transition happens as a smooth S-curve around Re = 200,000.
+ */
+function dragCoefficient(re) {
+    const CD_LOW  = 0.47;   // Laminar regime
+    const CD_HIGH = 0.12;   // Turbulent regime (post drag crisis)
+    const RE_MID  = 2e5;    // Midpoint of transition
+    const STEEPNESS = 5e-6; // Controls how sharp the transition is
+
+    // Logistic (sigmoid) function: smooth S-curve
+    const sigmoid = 1 / (1 + Math.exp(-(re - RE_MID) * STEEPNESS));
+    return CD_LOW + (CD_HIGH - CD_LOW) * sigmoid;
+}
+
+// Per-frame integration now uses Re-dependent Cd
+function step(ball, dt, rho = 1.225) {
+    const speed = Math.hypot(ball.vx, ball.vy);
+    const re = reynoldsNumber(speed, ball.diameter);
+    const cd = dragCoefficient(re);
+    const A = Math.PI * (ball.diameter / 2) ** 2;
+    const dragMag = 0.5 * rho * cd * A * speed * speed;
+    // ... apply as before
+}</code></pre>
+
+    <h2>Interactive Demo — Drag Crisis Visualizer</h2>
+    <p>
+        Top panel: the Cd vs Re curve. The red dot shows where your launch speed sits.
+        Bottom: trajectory comparison — constant Cd vs. Re-dependent Cd.
+        At low speeds the difference is tiny. At high speeds it's dramatic.
+    </p>
+
+    <div class="demo-area">
+        <canvas id="canvas" width="720" height="420"></canvas>
+    </div>
+    <div class="controls" id="controls"></div>
+    <div class="readout" id="readout">
+        <span>Launch Re: 0</span>
+        <span>Launch Cd (fixed): 0.47</span>
+        <span>Launch Cd (Re-dep): 0.00</span>
+        <span>Fixed range: 0.0 m</span>
+        <span>Re-dep range: 0.0 m</span>
+    </div>
+
+    <h2>Exercises</h2>
+    <ol>
+        <li>Launch at 20 m/s (72 km/h). Both trajectories are nearly the same — you're in the laminar regime.</li>
+        <li>Launch at 35 m/s (126 km/h). Now you're in the transition zone — the Re-dependent ball goes significantly farther.</li>
+        <li>Launch at 50 m/s (180 km/h). Well past the drag crisis — the Re-dependent ball can fly almost 50% farther!</li>
+        <li>Reduce ball diameter to 0.04 m (golf ball). Notice the drag crisis occurs at a lower speed for smaller balls.</li>
+    </ol>
+
+    <div class="key-idea">
+        <strong>The Jabulani Controversy (2010 World Cup)</strong>
+        The Adidas Jabulani had a very smooth, thermally-bonded surface. At typical shooting speeds
+        (~25–33 m/s), it sat right at the drag crisis transition zone — sometimes behaving
+        like a low-drag ball, sometimes like a high-drag ball depending on tiny speed changes.
+        This unpredictability made it knuckle erratically. Goalkeepers found it nearly impossible
+        to predict. The 2014 Brazuca ball was redesigned with longer, deeper seams to push the
+        transition to lower Re numbers, making it more predictably turbulent at game speeds.
+    </div>
+
+    <div class="nav-footer">
+        <a href="./01-air-resistance-deep-dive.html">← Previous: Air Resistance</a>
+        <a href="./03-bernoulli-and-pressure.html">Next: Bernoulli & Pressure →</a>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+
+    // ── Physics constants ──────────────────────────────────────────────────
+    const NU = 1.48e-5;  // kinematic viscosity of air (m²/s)
+    const RHO = 1.225;   // air density (kg/m³)
+    const G = 9.81;      // gravity (m/s²)
+
+    // ── Parameters ─────────────────────────────────────────────────────────
+    let launchSpeedMs = 35;
+    let launchAngleDeg = 35;
+    let diameter = 0.22;   // soccer ball diameter
+    let mass = 0.43;
+    let fixedCd = 0.47;
+
+    // ── Drag crisis model ──────────────────────────────────────────────────
+    const CD_LOW = 0.47, CD_HIGH = 0.12, RE_MID = 2e5, STEEPNESS = 5e-6;
+
+    function reFromSpeed(speed) { return speed * diameter / NU; }
+    function cdFromRe(re) {
+        const sigmoid = 1 / (1 + Math.exp(-(re - RE_MID) * STEEPNESS));
+        return CD_LOW + (CD_HIGH - CD_LOW) * sigmoid;
+    }
+    function cdFromSpeed(speed) { return cdFromRe(reFromSpeed(speed)); }
+
+    // ── Trajectory simulation ──────────────────────────────────────────────
+    function simulate(useReDependentCd) {
+        const angle = launchAngleDeg * Math.PI / 180;
+        let x = 0, y = 0.5;
+        let vx = launchSpeedMs * Math.cos(angle);
+        let vy = launchSpeedMs * Math.sin(angle);
+        const r = diameter / 2;
+        const A = Math.PI * r * r;
+        const dt = 0.005;
+        const path = [{ x, y }];
+
+        for (let t = 0; t < 30; t += dt) {
+            const speed = Math.sqrt(vx*vx + vy*vy);
+            if (speed < 0.001) break;
+            const cd = useReDependentCd ? cdFromSpeed(speed) : fixedCd;
+            const dragMag = 0.5 * RHO * cd * A * speed * speed;
+            const ax = -(dragMag / mass) * (vx / speed);
+            const ay = -G - (dragMag / mass) * (vy / speed);
+            vx += ax * dt; vy += ay * dt;
+            x += vx * dt; y += vy * dt;
+            path.push({ x, y: Math.max(0, y) });
+            if (y <= 0) break;
+        }
+        return path;
+    }
+
+    // ── Layout ─────────────────────────────────────────────────────────────
+    const GRAPH_H = 160;  // top Cd vs Re graph height
+    const TRAJ_H = H - GRAPH_H - 20; // trajectory area below
+
+    // Cd graph axes
+    const RE_MIN = 1e3, RE_MAX = 8e5;
+    const GRAPH_L = 60, GRAPH_R = W - 20;
+    const GRAPH_T = 15, GRAPH_B = GRAPH_T + GRAPH_H - 30;
+
+    function reToGX(re) {
+        return GRAPH_L + (Math.log10(re) - Math.log10(RE_MIN)) / (Math.log10(RE_MAX) - Math.log10(RE_MIN)) * (GRAPH_R - GRAPH_L);
+    }
+    function cdToGY(cd) {
+        return GRAPH_B - (cd / 0.6) * (GRAPH_B - GRAPH_T);
+    }
+
+    // Trajectory area
+    const FIELD_W = 100, FIELD_H = 25; // meters shown
+    const TRAJ_T = GRAPH_H + 20;
+    const MARGIN_L = 40, MARGIN_B = 30;
+    const TRAJ_AREA_H = H - TRAJ_T - MARGIN_B;
+    const SX = (W - MARGIN_L - 10) / FIELD_W;
+    const SY = TRAJ_AREA_H / FIELD_H;
+
+    function worldToTraj(x, y) {
+        return {
+            sx: MARGIN_L + x * SX,
+            sy: TRAJ_T + TRAJ_AREA_H - y * SY
+        };
+    }
+
+    // ── Draw ───────────────────────────────────────────────────────────────
+    function draw() {
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = '#f8fafc'; ctx.fillRect(0, 0, W, H);
+
+        drawCdGraph();
+        drawTrajectoryPanel();
+        updateReadout();
+    }
+
+    function drawCdGraph() {
+        // Background
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(GRAPH_L, GRAPH_T, GRAPH_R - GRAPH_L, GRAPH_B - GRAPH_T);
+
+        // Grid lines
+        ctx.strokeStyle = '#334155'; ctx.lineWidth = 0.5;
+        for (const cd of [0.1, 0.2, 0.3, 0.4, 0.5]) {
+            const y = cdToGY(cd);
+            ctx.beginPath(); ctx.moveTo(GRAPH_L, y); ctx.lineTo(GRAPH_R, y); ctx.stroke();
+            ctx.fillStyle = '#64748b'; ctx.font = '10px monospace'; ctx.textAlign = 'right';
+            ctx.fillText(cd.toFixed(1), GRAPH_L - 3, y + 3);
+        }
+        for (const re of [1e4, 1e5, 2e5, 4e5, 8e5]) {
+            const x = reToGX(re);
+            ctx.beginPath(); ctx.moveTo(x, GRAPH_T); ctx.lineTo(x, GRAPH_B); ctx.stroke();
+            ctx.fillStyle = '#64748b'; ctx.textAlign = 'center';
+            const label = re >= 1e6 ? `${re/1e6}M` : re >= 1e5 ? `${re/1e5}×10⁵` : `${re/1e4}×10⁴`;
+            ctx.fillText(label, x, GRAPH_B + 14);
+        }
+
+        // Curve: Re-dependent Cd
+        ctx.beginPath();
+        let first = true;
+        for (let re = RE_MIN; re <= RE_MAX; re += 2000) {
+            const cd = cdFromRe(re);
+            const gx = reToGX(re), gy = cdToGY(cd);
+            if (first) { ctx.moveTo(gx, gy); first = false; }
+            else ctx.lineTo(gx, gy);
+        }
+        ctx.strokeStyle = '#f97316'; ctx.lineWidth = 2.5; ctx.stroke();
+
+        // Fixed Cd line
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(GRAPH_L, cdToGY(fixedCd));
+        ctx.lineTo(GRAPH_R, cdToGY(fixedCd));
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Current launch point
+        const launchRe = reFromSpeed(launchSpeedMs);
+        const launchCd = cdFromSpeed(launchSpeedMs);
+        const dotX = reToGX(launchRe), dotY = cdToGY(launchCd);
+
+        if (dotX >= GRAPH_L && dotX <= GRAPH_R) {
+            ctx.beginPath(); ctx.arc(dotX, dotY, 6, 0, Math.PI * 2);
+            ctx.fillStyle = '#ef4444'; ctx.fill();
+            ctx.strokeStyle = '#fca5a5'; ctx.lineWidth = 2; ctx.stroke();
+
+            ctx.fillStyle = '#fca5a5'; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'left';
+            ctx.fillText(`Re=${(launchRe/1e5).toFixed(1)}×10⁵, Cd=${launchCd.toFixed(2)}`, dotX + 8, dotY - 4);
+        }
+
+        // Labels
+        ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'left';
+        ctx.fillText('Cd vs Reynolds Number (log scale)', GRAPH_L + 8, GRAPH_T + 16);
+
+        ctx.fillStyle = '#f97316'; ctx.fillText('— Re-dependent Cd', W - 220, GRAPH_T + 16);
+        ctx.fillStyle = '#94a3b8'; ctx.fillText('--- Fixed Cd=0.47', W - 220, GRAPH_T + 32);
+    }
+
+    function drawTrajectoryPanel() {
+        // Ground
+        const gnd = worldToTraj(0, 0);
+        ctx.fillStyle = '#86efac';
+        ctx.fillRect(MARGIN_L, gnd.sy, W - MARGIN_L - 10, H - gnd.sy);
+        ctx.strokeStyle = '#16a34a'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(MARGIN_L, gnd.sy); ctx.lineTo(W - 10, gnd.sy); ctx.stroke();
+
+        // Height lines
+        ctx.fillStyle = '#64748b'; ctx.font = '10px monospace'; ctx.textAlign = 'right';
+        for (let h = 5; h <= 25; h += 5) {
+            const { sy } = worldToTraj(0, h);
+            if (sy < TRAJ_T) break;
+            ctx.fillText(`${h}m`, MARGIN_L - 3, sy + 3);
+            ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 0.5;
+            ctx.beginPath(); ctx.moveTo(MARGIN_L, sy); ctx.lineTo(W - 10, sy); ctx.stroke();
+        }
+
+        // Fixed Cd trajectory (gray)
+        drawTrajPath(simulate(false), '#94a3b8', `Fixed Cd=${fixedCd}`);
+        // Re-dependent trajectory (orange)
+        drawTrajPath(simulate(true), '#f97316', 'Re-dep Cd');
+    }
+
+    function drawTrajPath(path, color, label) {
+        if (path.length < 2) return;
+        ctx.beginPath();
+        const p0 = worldToTraj(path[0].x, path[0].y);
+        ctx.moveTo(p0.sx, p0.sy);
+        for (const p of path) {
+            const { sx, sy } = worldToTraj(p.x, p.y);
+            ctx.lineTo(sx, sy);
+        }
+        ctx.strokeStyle = color; ctx.lineWidth = 2.5; ctx.stroke();
+
+        // Landing range
+        const last = path[path.length - 1];
+        const { sx } = worldToTraj(last.x, 0);
+        const gnd = worldToTraj(0, 0);
+        ctx.fillStyle = color; ctx.font = '11px system-ui'; ctx.textAlign = 'center';
+        ctx.fillText(`${last.x.toFixed(1)}m`, Math.min(sx, W - 30), gnd.sy + 18);
+    }
+
+    function updateReadout() {
+        const launchRe = reFromSpeed(launchSpeedMs);
+        const launchCdRe = cdFromSpeed(launchSpeedMs);
+        const pathFixed = simulate(false);
+        const pathReDep = simulate(true);
+        const rangeFixed = pathFixed[pathFixed.length - 1].x;
+        const rangeReDep = pathReDep[pathReDep.length - 1].x;
+
+        const ro = document.getElementById('readout');
+        ro.children[0].textContent = `Launch Re: ${(launchRe / 1e5).toFixed(2)} × 10⁵`;
+        ro.children[1].textContent = `Launch Cd (fixed): ${fixedCd.toFixed(2)}`;
+        ro.children[2].textContent = `Launch Cd (Re-dep): ${launchCdRe.toFixed(3)}`;
+        ro.children[3].textContent = `Fixed Cd range: ${rangeFixed.toFixed(1)} m`;
+        ro.children[4].textContent = `Re-dep range: ${rangeReDep.toFixed(1)} m (${rangeReDep > rangeFixed ? '+' : ''}${(rangeReDep - rangeFixed).toFixed(1)} m)`;
+    }
+
+    // ── Controls ───────────────────────────────────────────────────────────
+    const panel = document.getElementById('controls');
+
+    function mkSlider(label, min, max, value, step_v, decimals, onChange) {
+        const g = document.createElement('div'); g.className = 'control-group';
+        const lbl = document.createElement('label'); lbl.textContent = label;
+        const disp = document.createElement('span'); disp.className = 'value-display'; disp.textContent = value.toFixed(decimals);
+        const sl = document.createElement('input'); sl.type = 'range'; sl.min = min; sl.max = max; sl.step = step_v; sl.value = value;
+        sl.addEventListener('input', () => {
+            const v = parseFloat(sl.value);
+            disp.textContent = v.toFixed(decimals);
+            onChange(v);
+        });
+        g.append(lbl, disp, sl); panel.appendChild(g);
+    }
+
+    mkSlider('Launch Speed (m/s)', 5, 60, 35, 1, 0, v => { launchSpeedMs = v; });
+    mkSlider('Launch Angle (°)', 10, 75, 35, 1, 0, v => { launchAngleDeg = v; });
+    mkSlider('Ball Diameter (m)', 0.04, 0.30, 0.22, 0.005, 3, v => { diameter = v; });
+    mkSlider('Ball Mass (kg)', 0.05, 1.5, 0.43, 0.01, 2, v => { mass = v; });
+    mkSlider('Fixed Cd', 0.1, 0.8, 0.47, 0.01, 2, v => { fixedCd = v; });
+
+    // ── Main loop ──────────────────────────────────────────────────────────
+    function loop() { draw(); requestAnimationFrame(loop); }
+    requestAnimationFrame(loop);
+</script>
+</body>
+</html>

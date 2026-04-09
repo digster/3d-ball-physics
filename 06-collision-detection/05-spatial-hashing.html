@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>6.5 — Spatial Hashing | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸
+        <a href="./01-sphere-plane.html">Chapter 6: Collision Detection</a> ▸
+        Spatial Hashing
+    </div>
+
+    <h1>6.5 — Spatial Hashing</h1>
+    <p class="subtitle">A memory-efficient way to do fast broad-phase collision detection — no fixed grid array needed.</p>
+
+    <h2>The Problem with Fixed Grids</h2>
+    <p>
+        The uniform grid from lesson 6.3 had a limitation: it requires allocating a fixed-size array
+        for all cells, even empty ones. A scene 1000m across with 2m cells = 500,000 cells — most empty.
+        That wastes a lot of memory.
+    </p>
+
+    <h2>Spatial Hashing: Only Store Occupied Cells</h2>
+    <p>
+        Instead of a 2D/3D array, use a <strong>hash map</strong> (JavaScript's <code>Map</code>).
+        A ball at position <code>(x, y, z)</code> maps to a cell coordinate:
+    </p>
+    <div class="formula">cellX = floor(x / cellSize), cellY = floor(y / cellSize), cellZ = floor(z / cellSize)</div>
+    <p>
+        These three integers are combined into a single string key: <code>"cellX,cellY,cellZ"</code>.
+        Only occupied cells exist in the map — zero memory for empty space.
+    </p>
+
+    <h2>Why "Hashing"?</h2>
+    <p>
+        The name comes from how the key is generated: we're "hashing" 3D coordinates into
+        a compact key. JavaScript's <code>Map</code> handles the hash table internally.
+        You can also use a numeric hash function (e.g., <code>x * 73856093 ^ y * 19349663 ^ z * 83492791</code>)
+        for even faster lookups.
+    </p>
+
+    <h2>Live Demo — Many Balls Bouncing</h2>
+    <p>
+        Balls bouncing in a box using spatial hashing for collision detection. Click cells to see which balls they contain. FPS counter shows performance.
+    </p>
+
+    <div class="demo-area">
+        <canvas id="canvas" width="720" height="400"></canvas>
+    </div>
+    <div class="controls" id="controls"></div>
+    <div class="readout" id="readout">
+        <span>Balls: 80</span>
+        <span>Cell size: 60px</span>
+        <span>Occupied cells: 0</span>
+        <span>Pairs checked: 0</span>
+    </div>
+
+    <h2>The Full SpatialHashGrid Code (3D)</h2>
+    <pre><code>class SpatialHashGrid {
+    constructor(cellSize) {
+        this.cellSize = cellSize;
+        this.cells = new Map();
+    }
+
+    /** Convert world position to integer cell coordinates */
+    _cellCoords(position) {
+        return {
+            cx: Math.floor(position.x / this.cellSize),
+            cy: Math.floor(position.y / this.cellSize),
+            cz: Math.floor(position.z / this.cellSize)
+        };
+    }
+
+    /** Hash cell coords to a string key */
+    _key(cx, cy, cz) { return `${cx},${cy},${cz}`; }
+
+    clear() { this.cells.clear(); }
+
+    insert(ball) {
+        const { cx, cy, cz } = this._cellCoords(ball.position);
+        const key = this._key(cx, cy, cz);
+        if (!this.cells.has(key)) this.cells.set(key, []);
+        this.cells.get(key).push(ball);
+    }
+
+    /** Returns all potential collision partners (excluding self) */
+    query(ball) {
+        const { cx, cy, cz } = this._cellCoords(ball.position);
+        const nearby = [];
+        // Check 3×3×3 neighborhood (27 cells in 3D)
+        for (let dx = -1; dx <= 1; dx++) {
+            for (let dy = -1; dy <= 1; dy++) {
+                for (let dz = -1; dz <= 1; dz++) {
+                    const key = this._key(cx + dx, cy + dy, cz + dz);
+                    const cell = this.cells.get(key);
+                    if (cell) {
+                        for (const other of cell) {
+                            if (other !== ball) nearby.push(other);
+                        }
+                    }
+                }
+            }
+        }
+        return nearby;
+    }
+}
+
+// Usage in physics loop (called every frame):
+const hashGrid = new SpatialHashGrid(ballRadius * 2.5);
+
+function simulationStep(dt) {
+    // 1. Broad phase: populate grid
+    hashGrid.clear();
+    for (const ball of balls) hashGrid.insert(ball);
+
+    // 2. Check collisions using spatial hash
+    const checked = new Set(); // Avoid checking pair (A,B) AND (B,A)
+    for (const ballA of balls) {
+        const candidates = hashGrid.query(ballA);
+        for (const ballB of candidates) {
+            const pairKey = ballA.id < ballB.id
+                ? `${ballA.id}-${ballB.id}`
+                : `${ballB.id}-${ballA.id}`;
+            if (checked.has(pairKey)) continue;
+            checked.add(pairKey);
+
+            const contact = narrowPhase(ballA, ballB); // Precise check
+            if (contact) resolveCollision(ballA, ballB, contact);
+        }
+    }
+}</code></pre>
+
+    <div class="note">
+        <strong>Choosing Cell Size</strong>
+        The optimal cell size is 2× the maximum ball radius. Smaller cells = more cells queried
+        per ball, more overhead. Larger cells = more false-positive pairs, wasted narrow phase work.
+        2× radius means a ball can only overlap with neighbors in adjacent cells.
+    </div>
+
+    <h2>Exercises</h2>
+    <ol>
+        <li>Increase balls to 120. Notice pairs checked stays roughly linear — spatial hashing scales well.</li>
+        <li>Set cell size very small (20px). What happens to "occupied cells"? What happens to performance?</li>
+        <li>Set cell size very large (200px). Many balls share one cell — broad phase becomes less helpful.</li>
+    </ol>
+
+    <div class="nav-footer">
+        <a href="./04-narrow-phase.html">← Previous: Narrow Phase</a>
+        <a href="../07-collision-response/01-impulse-resolution.html">Next: Impulse Resolution →</a>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+
+    let numBalls = 80;
+    let cellSizePx = 60;
+    const BALL_RADIUS = 12;
+    const RESTITUTION = 0.85;
+
+    function makeBalls(n) {
+        return Array.from({ length: n }, (_, i) => ({
+            id: i,
+            x: BALL_RADIUS + Math.random() * (W - BALL_RADIUS * 2),
+            y: BALL_RADIUS + Math.random() * (H - BALL_RADIUS * 2),
+            vx: (Math.random() * 2 - 1) * 150,
+            vy: (Math.random() * 2 - 1) * 150,
+            color: `hsl(${Math.random() * 360}, 70%, 60%)`
+        }));
+    }
+
+    let balls = makeBalls(numBalls);
+
+    class SpatialHash2D {
+        constructor(cs) { this.cellSize = cs; this.cells = new Map(); }
+        _key(cx, cy) { return `${cx},${cy}`; }
+        _cell(x, y) { return { cx: Math.floor(x / this.cellSize), cy: Math.floor(y / this.cellSize) }; }
+        clear() { this.cells.clear(); }
+        insert(b) {
+            const { cx, cy } = this._cell(b.x, b.y);
+            const k = this._key(cx, cy);
+            if (!this.cells.has(k)) this.cells.set(k, []);
+            this.cells.get(k).push(b);
+        }
+        query(b) {
+            const { cx, cy } = this._cell(b.x, b.y);
+            const r = [];
+            for (let dx = -1; dx <= 1; dx++)
+                for (let dy = -1; dy <= 1; dy++) {
+                    const c = this.cells.get(this._key(cx + dx, cy + dy));
+                    if (c) for (const o of c) if (o !== b) r.push(o);
+                }
+            return r;
+        }
+    }
+
+    const hashGrid = new SpatialHash2D(cellSizePx);
+    let pairsChecked = 0;
+    let lastTime = performance.now();
+    let fps = 0;
+    let fpsFrames = 0;
+    let fpsLast = performance.now();
+
+    function step(dt) {
+        // Move
+        for (const b of balls) {
+            b.x += b.vx * dt;
+            b.y += b.vy * dt;
+            // Wall bounce
+            if (b.x < BALL_RADIUS) { b.x = BALL_RADIUS; b.vx = Math.abs(b.vx) * RESTITUTION; }
+            if (b.x > W - BALL_RADIUS) { b.x = W - BALL_RADIUS; b.vx = -Math.abs(b.vx) * RESTITUTION; }
+            if (b.y < BALL_RADIUS) { b.y = BALL_RADIUS; b.vy = Math.abs(b.vy) * RESTITUTION; }
+            if (b.y > H - BALL_RADIUS) { b.y = H - BALL_RADIUS; b.vy = -Math.abs(b.vy) * RESTITUTION; }
+        }
+
+        // Broad phase
+        hashGrid.cellSize = cellSizePx;
+        hashGrid.clear();
+        for (const b of balls) hashGrid.insert(b);
+
+        // Narrow phase
+        const checked = new Set();
+        pairsChecked = 0;
+        for (const a of balls) {
+            for (const b of hashGrid.query(a)) {
+                const pairKey = a.id < b.id ? `${a.id}-${b.id}` : `${b.id}-${a.id}`;
+                if (checked.has(pairKey)) continue;
+                checked.add(pairKey);
+                pairsChecked++;
+
+                const dx = a.x - b.x, dy = a.y - b.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                const minDist = BALL_RADIUS * 2;
+                if (dist < minDist && dist > 0.001) {
+                    // Separate
+                    const depth = minDist - dist;
+                    const nx = dx / dist, ny = dy / dist;
+                    a.x += nx * depth * 0.5; a.y += ny * depth * 0.5;
+                    b.x -= nx * depth * 0.5; b.y -= ny * depth * 0.5;
+                    // Exchange velocity along normal
+                    const relVn = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
+                    if (relVn < 0) {
+                        const j = -(1 + RESTITUTION) * relVn / 2;
+                        a.vx += nx * j; a.vy += ny * j;
+                        b.vx -= nx * j; b.vy -= ny * j;
+                    }
+                }
+            }
+        }
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = '#f8fafc'; ctx.fillRect(0, 0, W, H);
+
+        // Grid lines
+        ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 0.5;
+        for (let x = 0; x < W; x += cellSizePx) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+        for (let y = 0; y < H; y += cellSizePx) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+        // Highlight occupied cells
+        for (const [key, cell] of hashGrid.cells.entries()) {
+            const [cx, cy] = key.split(',').map(Number);
+            ctx.fillStyle = `rgba(59, 130, 246, ${Math.min(0.15, cell.length * 0.04)})`;
+            ctx.fillRect(cx * cellSizePx, cy * cellSizePx, cellSizePx, cellSizePx);
+        }
+
+        // Balls
+        for (const b of balls) {
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, BALL_RADIUS, 0, Math.PI * 2);
+            ctx.fillStyle = b.color;
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(0,0,0,0.2)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+        }
+
+        // Readout
+        const ro = document.getElementById('readout');
+        ro.children[0].textContent = `Balls: ${numBalls}`;
+        ro.children[1].textContent = `Cell size: ${cellSizePx}px`;
+        ro.children[2].textContent = `Occupied cells: ${hashGrid.cells.size}`;
+        ro.children[3].textContent = `Pairs checked (this frame): ${pairsChecked}`;
+    }
+
+    function loop(now) {
+        const dt = Math.min((now - lastTime) / 1000, 0.03);
+        lastTime = now;
+
+        fpsFrames++;
+        if (now - fpsLast > 1000) {
+            fps = fpsFrames;
+            fpsFrames = 0;
+            fpsLast = now;
+        }
+
+        step(dt);
+        draw();
+        requestAnimationFrame(loop);
+    }
+    requestAnimationFrame((t) => { lastTime = t; loop(t); });
+
+    // UI
+    const panel = document.getElementById('controls');
+    function mkSlider(label, min, max, value, step, onChange) {
+        const g = document.createElement('div'); g.className = 'control-group';
+        const lbl = document.createElement('label'); lbl.textContent = label;
+        const disp = document.createElement('span'); disp.className = 'value-display'; disp.textContent = value;
+        const sl = document.createElement('input'); sl.type = 'range'; sl.min = min; sl.max = max; sl.step = step; sl.value = value;
+        sl.addEventListener('input', () => { const v = parseInt(sl.value); disp.textContent = v; onChange(v); });
+        g.append(lbl, disp, sl); panel.appendChild(g);
+    }
+    mkSlider('Number of Balls', 20, 150, 80, 5, v => { numBalls = v; balls = makeBalls(v); });
+    mkSlider('Cell Size (px)', 20, 200, 60, 5, v => { cellSizePx = v; });
+</script>
+</body>
+</html>

@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lesson 10.5 — Spin Decay &amp; Ground Interaction</title>
+  <link rel="stylesheet" href="../style.css" />
+  <style>
+    body { background: #0f1117; color: #e2e8f0; font-family: 'Segoe UI', system-ui, sans-serif; margin: 0; padding: 0; }
+    .page-wrap { max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+    h1 { font-size: 2rem; font-weight: 700; color: #f8fafc; margin-bottom: 0.25rem; }
+    .subtitle { color: #94a3b8; margin-bottom: 2rem; font-size: 1.05rem; }
+    h2 { font-size: 1.3rem; font-weight: 600; color: #cbd5e1; margin: 2rem 0 0.75rem; border-left: 3px solid #22c55e; padding-left: 0.75rem; }
+    p { line-height: 1.75; color: #cbd5e1; margin: 0.5rem 0 1rem; }
+    code { background: #1e2a3a; padding: 0.15em 0.4em; border-radius: 4px; font-size: 0.88em; color: #93c5fd; }
+
+    .formula-box { background: #1e2433; border: 1px solid #334155; border-radius: 8px; padding: 1rem 1.5rem; margin: 1rem 0; font-family: 'Courier New', monospace; font-size: 0.9rem; color: #93c5fd; }
+    .formula-box .label { color: #94a3b8; font-size: 0.78rem; display: block; margin-bottom: 0.2rem; }
+
+    #demo-wrap { background: #0d1420; border: 1px solid #1e2a3a; border-radius: 12px; overflow: hidden; margin: 1.5rem 0; }
+    canvas#sim-canvas { display: block; width: 100%; border-radius: 0; }
+
+    .ctrl-panel { padding: 1rem 1.25rem; background: #0d1420; border-top: 1px solid #1e2a3a; }
+    .ctrl-grid  { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 0.8rem; }
+    .ctrl-group label { display: flex; justify-content: space-between; font-size: 0.84rem; color: #94a3b8; margin-bottom: 0.3rem; }
+    .ctrl-group label span { color: #e2e8f0; font-family: monospace; }
+    input[type=range] { width: 100%; accent-color: #22c55e; cursor: pointer; }
+
+    .legend { display: flex; gap: 1.5rem; flex-wrap: wrap; padding: 0.6rem 1.25rem; background: #0a0f1a; }
+    .legend-item { display: flex; align-items: center; gap: 0.5rem; font-size: 0.86rem; color: #cbd5e1; }
+    .legend-dot  { width: 18px; height: 4px; border-radius: 2px; }
+
+    .stat-bar { display: flex; gap: 1rem; flex-wrap: wrap; padding: 0.6rem 1.25rem; background: #080d18; border-top: 1px solid #1e2a3a; font-size: 0.83rem; color: #64748b; }
+    .stat-bar span { color: #e2e8f0; font-family: monospace; }
+
+    .insight { background: #1a2533; border-left: 4px solid #22c55e; border-radius: 0 8px 8px 0; padding: 1rem 1.25rem; margin: 1.25rem 0; }
+    .insight strong { color: #4ade80; }
+
+    .nav-row { display: flex; justify-content: space-between; margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid #1e2a3a; }
+    .nav-btn { background: #1e2433; border: 1px solid #334155; border-radius: 8px; padding: 0.6rem 1.2rem; color: #93c5fd; text-decoration: none; font-size: 0.9rem; transition: background 0.2s; }
+    .nav-btn:hover { background: #243050; }
+    .chapter-badge { display: inline-block; background: #14532d; color: #4ade80; border-radius: 6px; padding: 0.2rem 0.7rem; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.04em; margin-bottom: 1rem; }
+  </style>
+</head>
+<body>
+<div class="page-wrap">
+
+  <div class="chapter-badge">Chapter 10 · Soccer Simulation</div>
+  <h1>Lesson 10.5 — Spin Decay &amp; Ground Interaction</h1>
+  <p class="subtitle">Spin fades in flight from air friction, then dramatically changes trajectory at the bounce — topspin accelerates forward, backspin reverses.</p>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>Spin Decay in Flight</h2>
+  <p>
+    While a ball flies through the air, the viscous friction between the rotating ball surface and the
+    surrounding air gradually <strong>slows the spin</strong>. This "spin decay" is proportional to
+    the current spin rate and a drag-like coefficient:
+  </p>
+
+  <div class="formula-box">
+    <span class="label">Spin decay (exponential decay model):</span>
+    dω/dt = −k_spin · ω<br><br>
+    Solving: ω(t) = ω₀ · e^(−k_spin · t)<br><br>
+    <span class="label">Typical k_spin for soccer ball in flight:</span>
+    k_spin ≈ 0.05 to 0.15 s⁻¹ (slower than translational drag)
+  </div>
+
+  <p>
+    At <code>k_spin = 0.08 s⁻¹</code>, a ball kicked with 80 rad/s retains about 60 rad/s after 3 seconds
+    of flight — a meaningful but not dramatic reduction. The Magnus force weakens proportionally.
+    Over a typical 1.5-second free kick flight, the ball retains roughly 85% of its initial spin.
+  </p>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>Spin at the Bounce</h2>
+  <p>
+    When a spinning ball bounces on the ground, the contact friction acts to <em>transfer</em> spin
+    into forward velocity (or vice versa). The physics:
+  </p>
+
+  <div class="formula-box">
+    <span class="label">Bounce with spin — tangential velocity at contact point:</span>
+    v_contact = v_forward − ω · R  (positive = sliding forward)<br><br>
+    <span class="label">Friction impulse (Coulomb model, limited by sliding):</span>
+    J_friction = μ_ground · m · (1 + e) · |v_y|   (horizontal impulse)<br><br>
+    <span class="label">Post-bounce velocity changes:</span>
+    Δv_x = −J_friction / m   (forward speed changes)<br>
+    Δω   = J_friction · R / I  (spin changes from friction)
+  </div>
+
+  <p>
+    Result:
+  </p>
+  <ul style="color:#cbd5e1;line-height:2;padding-left:1.5rem;">
+    <li><strong>Topspin</strong> (ball top moves forward) — contact point slides backward → friction acts forward → ball accelerates after bounce, stays low</li>
+    <li><strong>Backspin</strong> (ball top moves backward) — contact point slides forward → friction acts backward → ball decelerates, may stop, or even reverse direction</li>
+    <li><strong>Pure rolling</strong> — no sliding → no friction impulse change → bounce is "clean", normal restitution</li>
+  </ul>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>Interactive Demo</h2>
+  <p>
+    Watch the ball bounce multiple times. The coloured trajectory traces how spin changes
+    the post-bounce direction. The spin wheel on the ball shows current spin rate.
+    Use the sliders to set initial spin and see how it decays and interacts with the ground.
+  </p>
+
+  <div id="demo-wrap">
+    <canvas id="sim-canvas" width="860" height="380"></canvas>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#60a5fa"></div> No spin</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#4ade80"></div> Backspin</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#f87171"></div> Topspin</div>
+    </div>
+    <div class="stat-bar">
+      Current spin: <span id="s-spin">—</span> &nbsp;|&nbsp;
+      Speed: <span id="s-spd">—</span> &nbsp;|&nbsp;
+      Bounce count: <span id="s-bounce">0</span>
+    </div>
+    <div class="ctrl-panel">
+      <div class="ctrl-grid">
+        <div class="ctrl-group">
+          <label>Initial speed <span id="lbl-spd">18</span> m/s</label>
+          <input type="range" id="sl-spd" min="5" max="35" step="0.5" value="18" />
+        </div>
+        <div class="ctrl-group">
+          <label>Launch angle <span id="lbl-ang">25</span>°</label>
+          <input type="range" id="sl-ang" min="5" max="60" step="1" value="25" />
+        </div>
+        <div class="ctrl-group">
+          <label>Spin (back− / top+) <span id="lbl-spin">−60</span> rad/s</label>
+          <input type="range" id="sl-spin" min="-120" max="120" step="5" value="-60" />
+        </div>
+        <div class="ctrl-group">
+          <label>Restitution <span id="lbl-rest">0.7</span></label>
+          <input type="range" id="sl-rest" min="0.2" max="0.95" step="0.05" value="0.7" />
+        </div>
+        <div class="ctrl-group">
+          <label>Ground friction μ <span id="lbl-mu">0.5</span></label>
+          <input type="range" id="sl-mu" min="0" max="1" step="0.05" value="0.5" />
+        </div>
+        <div class="ctrl-group">
+          <label>Spin decay k <span id="lbl-kd">0.08</span></label>
+          <input type="range" id="sl-kd" min="0" max="0.4" step="0.01" value="0.08" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>Why This Matters in Soccer</h2>
+  <p>
+    A low-driven topspin shot doesn't just bounce straight — it accelerates along the ground after
+    the first bounce, moving faster than expected and staying low, making it harder to block.
+    A chipped backspin cross that lands in the penalty area can "sit up" or even roll back toward
+    the passer, giving attackers time to set up for a volley.
+  </p>
+  <p>
+    Goalkeepers dealing with a spinning ball off the post must account for this: a topspin shot hitting
+    the post and bouncing back into play will roll toward them with added forward momentum.
+    A backspin shot may skid awkwardly away.
+  </p>
+
+  <div class="insight">
+    <strong>Rolling without slipping:</strong> A ball in "pure rolling" contact has zero relative velocity
+    at the contact point: <code>v_forward = ω · R</code>. If the ball arrives at this state during ground
+    contact, friction stops acting — the ball rolls freely. This is the "rolling equilibrium" that
+    balls settle into on a flat surface.
+  </div>
+
+  <!-- Navigation -->
+  <div class="nav-row">
+    <a href="04-free-kick-trajectories.html" class="nav-btn">← 10.4 Free Kick Trajectories</a>
+    <a href="06-soccer-field.html" class="nav-btn">10.6 Soccer Field →</a>
+  </div>
+
+</div><!-- /page-wrap -->
+
+<script>
+// ─────────────────────────────────────────────────────────────────────────────
+// PHYSICS CONSTANTS
+// ─────────────────────────────────────────────────────────────────────────────
+const MASS   = 0.43;
+const RADIUS = 0.11;
+const AREA   = Math.PI * RADIUS * RADIUS;
+const I_BALL = 0.4 * MASS * RADIUS * RADIUS;
+const CD     = 0.47;
+const MAGNUS_S = 0.00041;
+const G      = 9.81;
+const RHO    = 1.225;
+const DT     = 0.003;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// INTEGRATE ONE TRAJECTORY (with spin, bounces, spin decay)
+// Returns array of {x, y, omega, bounced} points
+// ─────────────────────────────────────────────────────────────────────────────
+function integrate(speed, angleDeg, spinInit, restitution, mu, kSpin) {
+  const a = angleDeg * Math.PI / 180;
+  let vx = speed * Math.cos(a);
+  let vy = speed * Math.sin(a);
+  let px = 0, py = 0;
+  let omega = spinInit; // rad/s (positive = topspin, negative = backspin)
+
+  const pts = [{ x: px, y: py, omega, bounced: false }];
+  let bounceCount = 0;
+
+  for (let t = 0; t < 25 && bounceCount < 5; t += DT) {
+    // Spin decay (exponential)
+    omega -= kSpin * omega * DT;
+
+    // Air drag
+    const v = Math.sqrt(vx * vx + vy * vy) + 1e-9;
+    const fD = 0.5 * RHO * CD * AREA * v * v / MASS;
+    // Magnus: topspin (positive omega) → downward force (omega rotates around z-axis)
+    // F_magnus_y = -S * omega * vx (perpendicular to motion in 2D)
+    const fMy = -MAGNUS_S * omega * vx / MASS;
+
+    const ax = -fD * (vx / v);
+    const ay = -G - fD * (vy / v) + fMy;
+
+    vx += ax * DT;
+    vy += ay * DT;
+    px += vx * DT;
+    py += vy * DT;
+
+    if (py < RADIUS * 0.1) {
+      // Ground collision
+      py = RADIUS * 0.1; // prevent sinking
+
+      // Normal impulse (vertical)
+      vy = -vy * restitution;
+
+      // Tangential velocity at contact point: v_contact = vx - omega * R
+      const v_contact = vx - omega * RADIUS;
+
+      // Maximum friction impulse (Coulomb): J_max = mu * m * |delta_vy|
+      const J_normal  = MASS * (1 + restitution) * Math.abs(vy / restitution);
+      const J_max     = mu * J_normal;
+
+      // Friction impulse (limited so it doesn't over-reverse)
+      // Required to eliminate sliding: J_req = m * v_contact / (1 + m*R²/I)
+      const denom  = 1 + (MASS * RADIUS * RADIUS / I_BALL);
+      const J_req  = MASS * v_contact / denom;
+      const J_fric = Math.sign(J_req) * Math.min(Math.abs(J_req), J_max);
+
+      // Apply friction impulse
+      vx    -= J_fric / MASS;
+      omega += J_fric * RADIUS / I_BALL;
+
+      bounceCount++;
+      pts.push({ x: px, y: py, omega, bounced: true });
+      continue;
+    }
+
+    pts.push({ x: px, y: py, omega, bounced: false });
+  }
+  return pts;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// DRAW
+// ─────────────────────────────────────────────────────────────────────────────
+const canvas = document.getElementById('sim-canvas');
+const ctx    = canvas.getContext('2d');
+let animTrajs  = null; // trajectories for current params
+
+function drawAll() {
+  const speed = parseFloat(document.getElementById('sl-spd').value);
+  const angle = parseFloat(document.getElementById('sl-ang').value);
+  const spin  = parseFloat(document.getElementById('sl-spin').value);
+  const rest  = parseFloat(document.getElementById('sl-rest').value);
+  const mu    = parseFloat(document.getElementById('sl-mu').value);
+  const kd    = parseFloat(document.getElementById('sl-kd').value);
+
+  // Update labels
+  document.getElementById('lbl-spd').textContent  = speed.toFixed(1);
+  document.getElementById('lbl-ang').textContent  = angle;
+  document.getElementById('lbl-spin').textContent = (spin >= 0 ? '+' : '') + spin;
+  document.getElementById('lbl-rest').textContent = rest.toFixed(2);
+  document.getElementById('lbl-mu').textContent   = mu.toFixed(2);
+  document.getElementById('lbl-kd').textContent   = kd.toFixed(2);
+
+  // Three trajectories: no spin, input spin as backspin, input spin as topspin
+  const noSpinPts  = integrate(speed, angle, 0,            rest, mu, kd);
+  const backPts    = integrate(speed, angle, -Math.abs(spin), rest, mu, kd);
+  const topPts     = integrate(speed, angle,  Math.abs(spin), rest, mu, kd);
+
+  animTrajs = [
+    { pts: noSpinPts, color: '#60a5fa' },
+    { pts: backPts,   color: '#4ade80' },
+    { pts: topPts,    color: '#f87171' },
+  ];
+
+  redraw();
+}
+
+function redraw() {
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  ctx.fillStyle = '#0a0f1a';
+  ctx.fillRect(0, 0, W, H);
+
+  if (!animTrajs) return;
+
+  const allPts = animTrajs.flatMap(t => t.pts);
+  const maxX   = Math.max(...allPts.map(p => p.x), 1);
+  const maxY   = Math.max(...allPts.map(p => p.y), 0.5);
+
+  const PAD_L = 50, PAD_R = 20, PAD_T = 20, PAD_B = 40;
+  const dW = W - PAD_L - PAD_R;
+  const dH = H - PAD_T - PAD_B;
+  const xS = dW / (maxX * 1.05);
+  const yS = dH / (maxY * 1.25);
+
+  // Grid
+  ctx.strokeStyle = '#1e2a3a';
+  ctx.lineWidth   = 1;
+  ctx.setLineDash([4, 4]);
+  for (let i = 0; i <= 4; i++) {
+    const y = PAD_T + (i / 4) * dH;
+    ctx.beginPath(); ctx.moveTo(PAD_L, y); ctx.lineTo(W - PAD_R, y); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+
+  // Ground line
+  ctx.strokeStyle = '#1e4030';
+  ctx.lineWidth   = 2;
+  ctx.beginPath();
+  ctx.moveTo(PAD_L, PAD_T + dH);
+  ctx.lineTo(W - PAD_R, PAD_T + dH);
+  ctx.stroke();
+
+  // Axis ticks
+  ctx.fillStyle  = '#475569';
+  ctx.font       = '10px monospace';
+  ctx.textAlign  = 'center';
+  for (let i = 0; i <= 6; i++) {
+    const v = (i / 6) * maxX * 1.05;
+    ctx.fillText(v.toFixed(0) + 'm', PAD_L + (i / 6) * dW, PAD_T + dH + 18);
+  }
+  ctx.textAlign = 'right';
+  for (let i = 0; i <= 4; i++) {
+    const v = (i / 4) * maxY * 1.25;
+    ctx.fillText(v.toFixed(1), PAD_L - 6, PAD_T + dH - (i / 4) * dH + 4);
+  }
+
+  // Trajectories
+  for (const { pts, color } of animTrajs) {
+    ctx.beginPath();
+    ctx.strokeStyle = color;
+    ctx.lineWidth   = 2.5;
+    for (let i = 0; i < pts.length; i++) {
+      const cx = PAD_L + pts[i].x * xS;
+      const cy = PAD_T + dH - pts[i].y * yS;
+      if (i === 0 || pts[i].bounced) ctx.moveTo(cx, cy);
+      else                           ctx.lineTo(cx, cy);
+    }
+    ctx.stroke();
+
+    // Bounce dots
+    for (const p of pts.filter(q => q.bounced)) {
+      ctx.beginPath();
+      ctx.arc(PAD_L + p.x * xS, PAD_T + dH - p.y * yS, 4, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
+  }
+
+  // Spin wheel on the "topspin" ball — draw at mid-flight point
+  const tPts = animTrajs[2].pts;
+  const midIdx = Math.floor(tPts.length / 3);
+  if (midIdx < tPts.length) {
+    const mp = tPts[midIdx];
+    const bx = PAD_L + mp.x * xS;
+    const by = PAD_T + dH - mp.y * yS;
+    const br = 10;
+    ctx.beginPath();
+    ctx.arc(bx, by, br, 0, Math.PI * 2);
+    ctx.fillStyle   = '#f87171';
+    ctx.fill();
+    // Spin indicator line
+    const spinAngle = (Date.now() / 200) * Math.sign(mp.omega);
+    ctx.beginPath();
+    ctx.moveTo(bx, by);
+    ctx.lineTo(bx + br * Math.cos(spinAngle), by + br * Math.sin(spinAngle));
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth   = 2;
+    ctx.stroke();
+  }
+
+  // Update stats for "spin" trajectory
+  const last = animTrajs[2].pts[animTrajs[2].pts.length - 1];
+  document.getElementById('s-spin').textContent   = last.omega.toFixed(0) + ' rad/s (at landing)';
+  document.getElementById('s-spd').textContent    = parseFloat(document.getElementById('sl-spd').value).toFixed(1) + ' m/s initial';
+  document.getElementById('s-bounce').textContent = animTrajs[2].pts.filter(p => p.bounced).length;
+}
+
+// Redraw loop for spin wheel animation
+function loop() {
+  requestAnimationFrame(loop);
+  redraw();
+}
+
+['sl-spd','sl-ang','sl-spin','sl-rest','sl-mu','sl-kd'].forEach(id => {
+  document.getElementById(id).addEventListener('input', drawAll);
+});
+
+drawAll();
+loop();
+</script>
+</body>
+</html>

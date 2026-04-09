@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>8.1 — Angular Velocity | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸
+        <a href="./01-angular-velocity.html">Chapter 8: Advanced Topics</a> ▸
+        Angular Velocity
+    </div>
+
+    <h1>8.1 — Angular Velocity</h1>
+    <p class="subtitle">Rotation is a vector. The direction tells you the spin axis; the magnitude tells you how fast.</p>
+
+    <h2>Linear vs Rotational Motion</h2>
+    <table>
+        <tr><th>Linear</th><th>Rotational</th><th>Relationship</th></tr>
+        <tr><td>Position (m)</td><td>Orientation (quaternion)</td><td>—</td></tr>
+        <tr><td>Velocity (m/s)</td><td>Angular velocity ω (rad/s)</td><td>v = ω × r</td></tr>
+        <tr><td>Acceleration (m/s²)</td><td>Angular acceleration α (rad/s²)</td><td>α = τ / I</td></tr>
+        <tr><td>Mass (kg)</td><td>Moment of inertia I (kg·m²)</td><td>I = 2/5 × m × r² (solid sphere)</td></tr>
+        <tr><td>Force F</td><td>Torque τ</td><td>τ = r × F</td></tr>
+    </table>
+
+    <h2>Angular Velocity as a Vector</h2>
+    <p>
+        In 3D, angular velocity ω is a vector whose direction is the <strong>spin axis</strong>
+        (by the right-hand rule: curl right-hand fingers in the direction of spin, thumb points along ω)
+        and whose magnitude is the spin speed in radians per second.
+    </p>
+    <ul>
+        <li>ω = (1, 0, 0) — spinning around the X axis</li>
+        <li>ω = (0, 5, 0) — spinning around the Y axis at 5 rad/s ≈ 47.7 RPM</li>
+        <li>|ω| = ω.magnitude() in rad/s; divide by 2π for revolutions per second</li>
+    </ul>
+
+    <h2>Updating Orientation: Quaternions</h2>
+    <p>
+        Three.js represents rotations as <strong>quaternions</strong> — 4-component values (x, y, z, w)
+        that avoid gimbal lock and are easy to compose. To update orientation from angular velocity:
+    </p>
+    <pre><code>// ω is a THREE.Vector3 (rad/s), dt is time step
+function applyAngularVelocity(mesh, omega, dt) {
+    if (omega.lengthSq() < 0.0001) return; // Not spinning
+
+    // The rotation this frame
+    const angle = omega.length() * dt;           // Radians rotated this frame
+    const axis = omega.clone().normalize();       // Unit rotation axis
+
+    // Create a small quaternion for this frame's rotation
+    const deltaQ = new THREE.Quaternion()
+        .setFromAxisAngle(axis, angle);
+
+    // Apply it to the mesh's current rotation
+    mesh.quaternion.multiplyQuaternions(deltaQ, mesh.quaternion);
+}</code></pre>
+
+    <h2>Interactive Demo — Spinning Ball</h2>
+    <p>
+        A textured ball (with markings so you can see the rotation) spinning in 3D.
+        Adjust the angular velocity components.
+    </p>
+
+    <div class="demo-area" id="demo-container" style="height: 440px; position: relative;"></div>
+    <div class="controls" id="controls"></div>
+    <div class="readout" id="readout">
+        <span>ωx: 0.00 rad/s</span>
+        <span>ωy: 2.00 rad/s</span>
+        <span>ωz: 0.00 rad/s</span>
+        <span>Speed: 2.00 rad/s</span>
+    </div>
+
+    <h2>Exercises</h2>
+    <ol>
+        <li>Set ωy = 5. Notice the ball spins around its vertical axis.</li>
+        <li>Set ωx = 3, ωy = 0. The ball tumbles forward.</li>
+        <li>Combine all three axes. The ball tumbles in a complex pattern (superposition of rotations).</li>
+        <li>What is 5 rad/s in RPM? (Answer: 5 / (2π) × 60 ≈ 47.7 RPM)</li>
+    </ol>
+
+    <div class="nav-footer">
+        <a href="../07-collision-response/05-stacking-and-resting.html">← Previous: Stacking & Resting</a>
+        <a href="./02-torque-and-rolling.html">Next: Torque & Rolling →</a>
+    </div>
+</div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.174.0/examples/jsm/"}}
+</script>
+<script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const container = document.getElementById('demo-container');
+    const W = container.clientWidth, H = container.clientHeight;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x1e293b);
+
+    const camera = new THREE.PerspectiveCamera(50, W / H, 0.1, 100);
+    camera.position.set(0, 2, 7);
+    camera.lookAt(0, 0, 0);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(W, H);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    container.appendChild(renderer.domElement);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+    const sun = new THREE.DirectionalLight(0xffffff, 1.0);
+    sun.position.set(5, 10, 5); scene.add(sun);
+
+    // Create a textured ball (using canvas texture with visible markings)
+    const texCanvas = document.createElement('canvas');
+    texCanvas.width = 512; texCanvas.height = 512;
+    const tc = texCanvas.getContext('2d');
+
+    // Base color
+    tc.fillStyle = '#3b82f6';
+    tc.fillRect(0, 0, 512, 512);
+
+    // White stripes / markings (like a soccer ball panel)
+    tc.strokeStyle = 'white';
+    tc.lineWidth = 6;
+    // Horizontal bands
+    for (let y = 64; y < 512; y += 128) {
+        tc.beginPath(); tc.moveTo(0, y); tc.lineTo(512, y); tc.stroke();
+    }
+    // Vertical line
+    tc.beginPath(); tc.moveTo(256, 0); tc.lineTo(256, 512); tc.stroke();
+    // Circle
+    tc.beginPath(); tc.arc(256, 256, 100, 0, Math.PI * 2); tc.stroke();
+    // Dots at poles
+    tc.fillStyle = 'white';
+    tc.beginPath(); tc.arc(256, 30, 12, 0, Math.PI * 2); tc.fill();
+    tc.beginPath(); tc.arc(256, 482, 12, 0, Math.PI * 2); tc.fill();
+    tc.beginPath(); tc.arc(30, 256, 12, 0, Math.PI * 2); tc.fill();
+    tc.beginPath(); tc.arc(482, 256, 12, 0, Math.PI * 2); tc.fill();
+
+    const texture = new THREE.CanvasTexture(texCanvas);
+    const ballMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(1.5, 64, 64),
+        new THREE.MeshStandardMaterial({ map: texture, roughness: 0.6 })
+    );
+    ballMesh.castShadow = true;
+    scene.add(ballMesh);
+
+    // Axis arrows for reference
+    scene.add(new THREE.AxesHelper(3));
+
+    // Angular velocity state
+    const omega = new THREE.Vector3(0, 2, 0); // rad/s
+
+    const orbit = new OrbitControls(camera, renderer.domElement);
+    orbit.enableDamping = true;
+
+    // Controls
+    const panel = document.getElementById('controls');
+    function mkSlider(label, color, min, max, value, axis) {
+        const g = document.createElement('div'); g.className = 'control-group';
+        const lbl = document.createElement('label'); lbl.textContent = label; lbl.style.color = color;
+        const disp = document.createElement('span'); disp.className = 'value-display'; disp.style.color = color; disp.textContent = value.toFixed(1);
+        const sl = document.createElement('input');
+        sl.type = 'range'; sl.min = min; sl.max = max; sl.step = 0.1; sl.value = value;
+        sl.style.accentColor = color;
+        sl.addEventListener('input', () => {
+            const v = parseFloat(sl.value);
+            disp.textContent = v.toFixed(1);
+            omega[axis] = v;
+        });
+        g.append(lbl, disp, sl); panel.appendChild(g);
+    }
+    mkSlider('ωx (spin around X)', '#ef4444', -6, 6, 0, 'x');
+    mkSlider('ωy (spin around Y)', '#22c55e', -6, 6, 2, 'y');
+    mkSlider('ωz (spin around Z)', '#3b82f6', -6, 6, 0, 'z');
+
+    const stopBtn = document.createElement('button');
+    stopBtn.textContent = 'Stop Spinning'; stopBtn.className = 'secondary';
+    stopBtn.addEventListener('click', () => { omega.set(0, 0, 0); });
+    panel.appendChild(stopBtn);
+
+    const clock = new THREE.Clock();
+
+    function animate() {
+        const dt = Math.min(clock.getDelta(), 0.1);
+
+        // Apply angular velocity to ball orientation
+        const speed = omega.length();
+        if (speed > 0.001) {
+            const angle = speed * dt;
+            const axis = omega.clone().normalize();
+            const deltaQ = new THREE.Quaternion().setFromAxisAngle(axis, angle);
+            ballMesh.quaternion.multiplyQuaternions(deltaQ, ballMesh.quaternion);
+        }
+
+        // Update readout
+        const ro = document.getElementById('readout');
+        ro.children[0].textContent = `ωx: ${omega.x.toFixed(2)} rad/s`;
+        ro.children[1].textContent = `ωy: ${omega.y.toFixed(2)} rad/s`;
+        ro.children[2].textContent = `ωz: ${omega.z.toFixed(2)} rad/s`;
+        ro.children[3].textContent = `|ω|: ${speed.toFixed(2)} rad/s = ${(speed / (2 * Math.PI) * 60).toFixed(1)} RPM`;
+
+        orbit.update();
+        renderer.render(scene, camera);
+    }
+    renderer.setAnimationLoop(animate);
+
+    window.addEventListener('resize', () => {
+        const w = container.clientWidth, h = container.clientHeight;
+        camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h);
+    });
+</script>
+</body>
+</html>

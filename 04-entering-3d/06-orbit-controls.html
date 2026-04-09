@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>4.6 — OrbitControls | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸
+        <a href="./01-how-3d-graphics-work.html">Chapter 4: Entering 3D</a> ▸
+        OrbitControls
+    </div>
+
+    <h1>4.6 — OrbitControls</h1>
+    <p class="subtitle">Drag to orbit, scroll to zoom, right-click to pan — interactive 3D navigation.</p>
+
+    <h2>What Are OrbitControls?</h2>
+    <p>
+        OrbitControls is a Three.js addon that lets users rotate the camera around a target point
+        using mouse or touch input. Without it, your 3D scene is stuck at a fixed viewpoint —
+        the user can't explore the simulation from different angles.
+    </p>
+
+    <h3>Controls</h3>
+    <ul>
+        <li><strong>Left click + drag</strong> — orbit (rotate the camera around the target)</li>
+        <li><strong>Scroll wheel</strong> — zoom in/out</li>
+        <li><strong>Right click + drag</strong> (or two-finger drag on mobile) — pan</li>
+        <li><strong>Touch</strong> — one finger to orbit, pinch to zoom</li>
+    </ul>
+
+    <h2>Key Settings</h2>
+    <pre><code>import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const controls = new OrbitControls(camera, renderer.domElement);
+
+// Smooth deceleration when you stop dragging (feels more natural)
+controls.enableDamping = true;
+controls.dampingFactor = 0.05;   // Lower = more drag/momentum
+
+// Zoom limits
+controls.minDistance = 2;        // Can't zoom closer than 2 units
+controls.maxDistance = 50;       // Can't zoom farther than 50 units
+
+// Vertical angle limits (prevent going below the floor)
+controls.maxPolarAngle = Math.PI / 2;  // Can't go below the horizontal
+
+// The point the camera orbits around
+controls.target.set(0, 1, 0);   // Orbit around this world position
+
+// Auto-rotate (useful for showcase/idle animations)
+controls.autoRotate = true;
+controls.autoRotateSpeed = 2.0;  // Degrees per second
+
+// IMPORTANT: call this every frame for damping/auto-rotate to work
+function animate() {
+    controls.update();
+    renderer.render(scene, camera);
+}
+renderer.setAnimationLoop(animate);</code></pre>
+
+    <div class="key-idea">
+        <strong>Always call controls.update() in the animation loop</strong>
+        Without this, damping and auto-rotate won't work. It's easy to forget and wonder why the camera feels snappy.
+    </div>
+
+    <h2>Interactive Demo — Our Foundation Scene</h2>
+    <p>
+        This scene will be the starting point for all 3D ball physics demos going forward:
+        a ball on a floor with an interactive camera. Drag the scene to explore it.
+    </p>
+
+    <div class="demo-area" id="demo-container" style="height: 480px; position: relative;">
+        <div style="position:absolute;bottom:12px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.5);color:white;padding:6px 14px;border-radius:20px;font-size:0.8rem;pointer-events:none;">
+            Drag to orbit · Scroll to zoom · Right-drag to pan
+        </div>
+    </div>
+    <div class="controls" id="controls"></div>
+
+    <h2>Chapter 4 Summary</h2>
+    <p>
+        You now know how Three.js works:
+    </p>
+    <ul>
+        <li>3D objects are meshes made of triangles (vertices → faces → mesh)</li>
+        <li>The <strong>Scene</strong> holds everything, the <strong>Camera</strong> defines the view, the <strong>Renderer</strong> draws to canvas</li>
+        <li>Perspective vs Orthographic projection — we'll use Perspective</li>
+        <li>Lights and materials determine appearance — we'll use <code>MeshStandardMaterial</code></li>
+        <li><code>SphereGeometry(r, 32, 32)</code> gives us a smooth ball</li>
+        <li>OrbitControls let users navigate the 3D scene</li>
+    </ul>
+    <p>
+        In Chapter 5, we combine this with the physics we learned in Chapters 2–3 to make
+        the ball actually fall, bounce, and move realistically.
+    </p>
+
+    <div class="nav-footer">
+        <a href="./05-sphere-geometry.html">← Previous: Sphere Geometry</a>
+        <a href="../05-3d-ball-simulation/01-ball-falling-3d.html">Next: Ball Falling in 3D →</a>
+    </div>
+</div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.174.0/examples/jsm/"}}
+</script>
+<script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const container = document.getElementById('demo-container');
+    const W = container.clientWidth, H = container.clientHeight;
+
+    // --- Scene ---
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xf1f5f9);
+
+    // --- Camera ---
+    const camera = new THREE.PerspectiveCamera(55, W / H, 0.1, 100);
+    camera.position.set(5, 5, 8);
+    camera.lookAt(0, 0, 0);
+
+    // --- Renderer ---
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(W, H);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    // --- Lights ---
+    scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+    const sun = new THREE.DirectionalLight(0xffffff, 1.0);
+    sun.position.set(5, 10, 5);
+    sun.castShadow = true;
+    sun.shadow.mapSize.setScalar(1024);
+    scene.add(sun);
+
+    // --- Floor ---
+    const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(12, 12),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.9 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+    scene.add(new THREE.GridHelper(12, 12, 0xb0b8c8, 0xd0d8e4));
+
+    // --- Ball ---
+    const ball = new THREE.Mesh(
+        new THREE.SphereGeometry(0.7, 32, 32),
+        new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.6, metalness: 0.0 })
+    );
+    ball.position.set(0, 0.7, 0);
+    ball.castShadow = true;
+    scene.add(ball);
+
+    // Shadow on floor (disk shadow, simple but effective)
+    const shadowDisk = new THREE.Mesh(
+        new THREE.CircleGeometry(0.7, 32),
+        new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.15 })
+    );
+    shadowDisk.rotation.x = -Math.PI / 2;
+    shadowDisk.position.y = 0.001;
+    scene.add(shadowDisk);
+
+    // --- OrbitControls ---
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.05;
+    controls.minDistance = 2;
+    controls.maxDistance = 30;
+    controls.maxPolarAngle = Math.PI / 2 - 0.05; // Don't go below floor
+    controls.target.set(0, 0.7, 0); // Orbit around ball center
+
+    // --- UI Controls ---
+    const panel = document.getElementById('controls');
+
+    function mkToggle(label, initial, onToggle) {
+        const g = document.createElement('div'); g.className = 'control-group';
+        const lbl = document.createElement('label'); lbl.textContent = label;
+        let state = initial;
+        const btn = document.createElement('button');
+        btn.textContent = state ? 'ON' : 'OFF';
+        btn.className = state ? '' : 'secondary';
+        btn.addEventListener('click', () => {
+            state = !state;
+            btn.textContent = state ? 'ON' : 'OFF';
+            btn.className = state ? '' : 'secondary';
+            onToggle(state);
+        });
+        g.append(lbl, btn);
+        panel.appendChild(g);
+    }
+
+    function mkSlider(label, min, max, value, step, onChange) {
+        const g = document.createElement('div'); g.className = 'control-group';
+        const lbl = document.createElement('label'); lbl.textContent = label;
+        const disp = document.createElement('span'); disp.className = 'value-display';
+        disp.textContent = value.toFixed(2);
+        const sl = document.createElement('input');
+        sl.type = 'range'; sl.min = min; sl.max = max; sl.step = step; sl.value = value;
+        sl.addEventListener('input', () => {
+            const v = parseFloat(sl.value);
+            disp.textContent = v.toFixed(2);
+            onChange(v);
+        });
+        g.append(lbl, disp, sl);
+        panel.appendChild(g);
+    }
+
+    mkToggle('Damping', true, (on) => {
+        controls.enableDamping = on;
+        controls.dampingFactor = 0.05;
+    });
+    mkToggle('Auto Rotate', false, (on) => { controls.autoRotate = on; });
+    mkSlider('Damping Factor', 0.01, 0.5, 0.05, 0.01, (v) => { controls.dampingFactor = v; });
+    mkSlider('Auto Rotate Speed', 0.5, 10, 2, 0.5, (v) => { controls.autoRotateSpeed = v; });
+    mkSlider('Max Zoom Distance', 5, 40, 30, 1, (v) => { controls.maxDistance = v; });
+
+    // --- Animate ---
+    function animate() {
+        controls.update(); // Required for damping + auto-rotate
+        renderer.render(scene, camera);
+    }
+    renderer.setAnimationLoop(animate);
+
+    window.addEventListener('resize', () => {
+        const w = container.clientWidth, h = container.clientHeight;
+        camera.aspect = w / h; camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+    });
+</script>
+</body>
+</html>

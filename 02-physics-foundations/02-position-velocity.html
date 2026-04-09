@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2.2 — Position & Velocity | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸ <a href="./01-what-is-simulation.html">Chapter 2: Physics Foundations</a> ▸ Position & Velocity
+    </div>
+
+    <h1>2.2 — Position & Velocity</h1>
+    <p class="subtitle">Position is where you are. Velocity is how fast and in what direction you're moving.</p>
+
+    <h2>Position: A Point in Space</h2>
+    <p>
+        In 2D, the position of an object is described by two numbers: <code>x</code> and <code>y</code>.
+        Together, they form a <strong>coordinate</strong> that tells you exactly where the object is
+        on the screen (or in the world).
+    </p>
+    <p>
+        For example, a ball at position <code>(200, 150)</code> is 200 pixels from the left edge
+        and 150 pixels from the top. In a physics simulation, we track position as a pair of values
+        that change over time.
+    </p>
+
+    <h2>Velocity: Speed with a Direction</h2>
+    <p>
+        <strong>Velocity</strong> tells you two things at once:
+    </p>
+    <ul>
+        <li><strong>How fast</strong> the object is moving (its speed, or magnitude)</li>
+        <li><strong>In what direction</strong> it's moving</li>
+    </ul>
+    <p>
+        Velocity is a <strong>vector</strong> — it has both a magnitude and a direction.
+        In 2D, we break velocity into two components: <code>vx</code> (horizontal speed)
+        and <code>vy</code> (vertical speed).
+    </p>
+    <p>
+        A ball with velocity <code>(3, -2)</code> is moving 3 units/second to the right
+        and 2 units/second upward (negative y is up on most screens).
+    </p>
+
+    <div class="formula">
+        speed = sqrt(vx² + vy²) &nbsp;&nbsp;|&nbsp;&nbsp; direction = atan2(vy, vx)
+    </div>
+
+    <h2>The Fundamental Update</h2>
+    <p>
+        Every frame, we update the ball's position using a simple rule:
+    </p>
+
+    <div class="formula">
+        new_position = old_position + velocity × dt
+    </div>
+
+    <p>
+        In code:
+    </p>
+    <pre><code>// dt = time elapsed since last frame (in seconds)
+ball.x += ball.vx * dt;
+ball.y += ball.vy * dt;</code></pre>
+
+    <h3>What is <code>dt</code>?</h3>
+    <p>
+        <code>dt</code> stands for <strong>delta time</strong> — the time between the current frame
+        and the previous one, measured in seconds. At 60 frames per second, dt is roughly
+        <code>0.0167</code> seconds (1/60th of a second).
+    </p>
+    <p>
+        Why multiply by <code>dt</code>? Because velocity is measured in units <em>per second</em>,
+        but we update many times per second. Multiplying by dt scales the movement correctly
+        regardless of the frame rate. Without it, a faster computer would make everything
+        move faster.
+    </p>
+
+    <div class="note">
+        <strong>Why dt Matters</strong>
+        Without dt, your simulation would run at different speeds on different devices.
+        A 120 Hz monitor would make everything move twice as fast as a 60 Hz monitor.
+        Multiplying by dt makes the simulation <em>frame-rate independent</em>.
+    </div>
+
+    <h2>Try It — Control the Velocity</h2>
+    <p>
+        Use the sliders below to set the ball's horizontal and vertical velocity.
+        The arrow on the ball shows the velocity vector. The ball wraps around when
+        it leaves the canvas.
+    </p>
+
+    <div class="demo-area">
+        <canvas id="demoCanvas" width="740" height="400"></canvas>
+    </div>
+
+    <div class="controls">
+        <div class="control-group">
+            <label>Velocity X (vx)</label>
+            <input type="range" id="vxSlider" min="-300" max="300" value="120" step="10">
+            <span class="value-display" id="vxValue">120 px/s</span>
+        </div>
+        <div class="control-group">
+            <label>Velocity Y (vy)</label>
+            <input type="range" id="vySlider" min="-300" max="300" value="80" step="10">
+            <span class="value-display" id="vyValue">80 px/s</span>
+        </div>
+        <button id="resetBtn">Reset Position</button>
+    </div>
+
+    <div class="readout" id="readout">
+        <span>x: 370</span> <span>y: 200</span> <span>speed: 144</span>
+    </div>
+
+    <h2>The Code</h2>
+    <p>Here's the core update loop for the demo above:</p>
+    <pre><code>function update(dt) {
+    // Move ball by its velocity, scaled by dt
+    ball.x += ball.vx * dt;
+    ball.y += ball.vy * dt;
+
+    // Wraparound: if the ball leaves one edge, it appears on the opposite
+    if (ball.x > canvas.width + radius)  ball.x = -radius;
+    if (ball.x < -radius)               ball.x = canvas.width + radius;
+    if (ball.y > canvas.height + radius) ball.y = -radius;
+    if (ball.y < -radius)               ball.y = canvas.height + radius;
+}
+
+function draw() {
+    // Draw ball at current position
+    ctx.arc(ball.x, ball.y, radius, 0, Math.PI * 2);
+
+    // Draw velocity arrow
+    const arrowScale = 0.3;  // Scale so arrow isn't too long
+    const endX = ball.x + ball.vx * arrowScale;
+    const endY = ball.y + ball.vy * arrowScale;
+    drawArrow(ball.x, ball.y, endX, endY);
+}</code></pre>
+
+    <div class="key-idea">
+        <strong>Key Idea</strong>
+        Velocity is a <em>vector</em> — it has both magnitude (speed) and direction.
+        In 2D, we represent it as two numbers: <code>vx</code> and <code>vy</code>.
+        Each frame, we add velocity × dt to position. That's the most fundamental
+        operation in any physics simulation.
+    </div>
+
+    <h2>Exercises</h2>
+    <ol>
+        <li>Set vx to 0 and vy to 200. Which direction does the ball move? Why?</li>
+        <li>Set both vx and vy to 0. What happens? (This is Newton's first law in action!)</li>
+        <li>Set vx to 150 and vy to -150. Calculate the speed using the formula above. Then check with the readout.</li>
+        <li>What would happen if we forgot to multiply by <code>dt</code>?</li>
+    </ol>
+
+    <div class="nav-footer">
+        <a href="./01-what-is-simulation.html">← Previous: What is Simulation?</a>
+        <a href="./03-acceleration-gravity.html">Next: Acceleration & Gravity →</a>
+    </div>
+</div>
+
+<script>
+    // ── Position & Velocity Interactive Demo ──
+    const canvas = document.getElementById('demoCanvas');
+    const ctx = canvas.getContext('2d');
+    const radius = 18;
+
+    // Ball state
+    const ball = {
+        x: canvas.width / 2,
+        y: canvas.height / 2,
+        vx: 120,
+        vy: 80
+    };
+
+    // --- Controls ---
+    const vxSlider = document.getElementById('vxSlider');
+    const vySlider = document.getElementById('vySlider');
+    const vxDisplay = document.getElementById('vxValue');
+    const vyDisplay = document.getElementById('vyValue');
+    const readout = document.getElementById('readout');
+    const resetBtn = document.getElementById('resetBtn');
+
+    vxSlider.addEventListener('input', () => {
+        ball.vx = parseFloat(vxSlider.value);
+        vxDisplay.textContent = ball.vx + ' px/s';
+    });
+
+    vySlider.addEventListener('input', () => {
+        ball.vy = parseFloat(vySlider.value);
+        vyDisplay.textContent = ball.vy + ' px/s';
+    });
+
+    resetBtn.addEventListener('click', () => {
+        ball.x = canvas.width / 2;
+        ball.y = canvas.height / 2;
+    });
+
+    // --- Drawing helpers ---
+
+    /** Draws an arrow from (x1,y1) to (x2,y2) */
+    function drawArrow(x1, y1, x2, y2, color) {
+        const headLen = 10;
+        const angle = Math.atan2(y2 - y1, x2 - x1);
+
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // Arrowhead
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - headLen * Math.cos(angle - 0.4), y2 - headLen * Math.sin(angle - 0.4));
+        ctx.lineTo(x2 - headLen * Math.cos(angle + 0.4), y2 - headLen * Math.sin(angle + 0.4));
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+    }
+
+    /** Draws the ball with shadow and highlight */
+    function drawBall() {
+        // Shadow
+        ctx.beginPath();
+        ctx.arc(ball.x + 2, ball.y + 3, radius, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+        ctx.fill();
+
+        // Body
+        ctx.beginPath();
+        ctx.arc(ball.x, ball.y, radius, 0, Math.PI * 2);
+        ctx.fillStyle = '#3b82f6';
+        ctx.fill();
+        ctx.strokeStyle = '#1e40af';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Highlight
+        ctx.beginPath();
+        ctx.arc(ball.x - 5, ball.y - 5, 5, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+        ctx.fill();
+    }
+
+    /** Draws a faint grid for spatial reference */
+    function drawGrid() {
+        ctx.strokeStyle = '#f1f5f9';
+        ctx.lineWidth = 1;
+        for (let x = 0; x < canvas.width; x += 50) {
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, canvas.height);
+            ctx.stroke();
+        }
+        for (let y = 0; y < canvas.height; y += 50) {
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(canvas.width, y);
+            ctx.stroke();
+        }
+    }
+
+    // --- Trail system for showing path history ---
+    const trail = [];
+    const maxTrailLength = 80;
+
+    // --- Main loop ---
+    let lastTime = performance.now();
+
+    function loop(now) {
+        const dt = Math.min((now - lastTime) / 1000, 0.05);
+        lastTime = now;
+
+        // --- Update position ---
+        ball.x += ball.vx * dt;
+        ball.y += ball.vy * dt;
+
+        // Wraparound at edges
+        if (ball.x > canvas.width + radius)  ball.x = -radius;
+        if (ball.x < -radius)               ball.x = canvas.width + radius;
+        if (ball.y > canvas.height + radius) ball.y = -radius;
+        if (ball.y < -radius)               ball.y = canvas.height + radius;
+
+        // Store trail point
+        trail.push({ x: ball.x, y: ball.y });
+        if (trail.length > maxTrailLength) trail.shift();
+
+        // --- Draw ---
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        drawGrid();
+
+        // Draw trail
+        for (let i = 1; i < trail.length; i++) {
+            const alpha = i / trail.length * 0.3;
+            // Skip segments where the ball wrapped around (large jump)
+            const dx = trail[i].x - trail[i - 1].x;
+            const dy = trail[i].y - trail[i - 1].y;
+            if (Math.abs(dx) > canvas.width / 2 || Math.abs(dy) > canvas.height / 2) continue;
+
+            ctx.beginPath();
+            ctx.moveTo(trail[i - 1].x, trail[i - 1].y);
+            ctx.lineTo(trail[i].x, trail[i].y);
+            ctx.strokeStyle = `rgba(59, 130, 246, ${alpha})`;
+            ctx.lineWidth = 3;
+            ctx.stroke();
+        }
+
+        // Draw ball
+        drawBall();
+
+        // Draw velocity arrow (scaled so it's visible but not too long)
+        const speed = Math.sqrt(ball.vx * ball.vx + ball.vy * ball.vy);
+        if (speed > 1) {
+            const arrowScale = 0.3;
+            drawArrow(
+                ball.x, ball.y,
+                ball.x + ball.vx * arrowScale,
+                ball.y + ball.vy * arrowScale,
+                '#ef4444'
+            );
+        }
+
+        // --- Update readout ---
+        const spans = readout.querySelectorAll('span');
+        spans[0].textContent = 'x: ' + ball.x.toFixed(0);
+        spans[1].textContent = 'y: ' + ball.y.toFixed(0);
+        spans[2].textContent = 'speed: ' + speed.toFixed(0);
+
+        requestAnimationFrame(loop);
+    }
+
+    requestAnimationFrame(loop);
+</script>
+</body>
+</html>

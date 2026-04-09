@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>4.5 — Sphere Geometry | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸
+        <a href="./01-how-3d-graphics-work.html">Chapter 4: Entering 3D</a> ▸
+        Sphere Geometry
+    </div>
+
+    <h1>4.5 — Sphere Geometry</h1>
+    <p class="subtitle">Making a ball — and understanding why segment count matters.</p>
+
+    <h2>Spheres Are Made of Triangles</h2>
+    <p>
+        There's no such thing as a "perfect sphere" in real-time 3D graphics — only <strong>approximations</strong>
+        made of many small flat triangles. The more triangles you use, the smoother it looks.
+        This is called <strong>tessellation</strong>.
+    </p>
+    <p>
+        Three.js creates spheres by dividing the surface into a grid of latitude/longitude segments,
+        then splitting each rectangle into two triangles.
+    </p>
+    <div class="formula">
+        SphereGeometry(radius, widthSegments, heightSegments)
+    </div>
+    <ul>
+        <li><strong>radius</strong> — how big the sphere is (in world units)</li>
+        <li><strong>widthSegments</strong> — slices around the equator (longitude)</li>
+        <li><strong>heightSegments</strong> — slices from pole to pole (latitude)</li>
+        <li>Total triangles ≈ <code>2 × widthSegments × heightSegments</code></li>
+    </ul>
+
+    <h2>The Segment Count Tradeoff</h2>
+    <table>
+        <tr><th>Segments</th><th>Triangles</th><th>Look</th><th>Use case</th></tr>
+        <tr><td>4 × 4</td><td>~24</td><td>Octahedron-ish</td><td>Placeholder / debug</td></tr>
+        <tr><td>8 × 8</td><td>~112</td><td>Faceted, clearly polygonal</td><td>Very distant objects</td></tr>
+        <tr><td>16 × 16</td><td>~480</td><td>Slightly faceted</td><td>Background objects</td></tr>
+        <tr><td>32 × 32</td><td>~2000</td><td>Smooth, round</td><td>Our ball (good default)</td></tr>
+        <tr><td>64 × 64</td><td>~8000</td><td>Very smooth</td><td>Rarely needed</td></tr>
+    </table>
+
+    <div class="key-idea">
+        <strong>Our Choice: 32 × 32</strong>
+        For our physics simulation ball, we'll use <code>SphereGeometry(radius, 32, 32)</code>.
+        It's smooth enough to look good, fast enough for real-time simulation.
+    </div>
+
+    <h2>Interactive Demo — Design Your Ball</h2>
+    <p>Drag the scene to rotate. Adjust sliders to customize the sphere.</p>
+
+    <div class="demo-area" id="demo-container" style="height: 450px; position: relative;"></div>
+    <div class="controls" id="controls"></div>
+    <div class="readout" id="readout">
+        <span>Triangles: 2048</span>
+        <span>Segments: 32×32</span>
+        <span>Radius: 1.5</span>
+    </div>
+
+    <h2>The Code</h2>
+    <pre><code>// Create a smooth sphere for our ball
+const radius = 0.5;         // 0.5 meter radius = 1 meter diameter
+const widthSegs = 32;       // 32 longitude slices
+const heightSegs = 32;      // 32 latitude slices
+
+const geometry = new THREE.SphereGeometry(radius, widthSegs, heightSegs);
+
+const material = new THREE.MeshStandardMaterial({
+    color: 0xe44020,    // orange-red (soccer/basketball-ish)
+    roughness: 0.8,     // matte surface
+    metalness: 0.0      // rubber, not metal
+});
+
+const ballMesh = new THREE.Mesh(geometry, material);
+ballMesh.castShadow = true;
+scene.add(ballMesh);
+
+// To update position from physics state each frame:
+ballMesh.position.copy(physicsPosition); // THREE.Vector3
+// or:
+ballMesh.position.set(physics.x, physics.y, physics.z);</code></pre>
+
+    <h2>Exercises</h2>
+    <ol>
+        <li>Set segments to 4. What shape do you get?</li>
+        <li>Enable wireframe to see the actual triangle mesh clearly.</li>
+        <li>Set roughness to 0.05 and metalness to 1.0. The ball becomes a chrome sphere.</li>
+        <li>Try a radius of 3. Notice the triangle count stays the same — segments, not size, determines smoothness.</li>
+    </ol>
+
+    <div class="nav-footer">
+        <a href="./04-lighting-and-materials.html">← Previous: Lighting & Materials</a>
+        <a href="./06-orbit-controls.html">Next: OrbitControls →</a>
+    </div>
+</div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.174.0/examples/jsm/"}}
+</script>
+<script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const container = document.getElementById('demo-container');
+    const W = container.clientWidth;
+    const H = container.clientHeight;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x1e293b);
+
+    const camera = new THREE.PerspectiveCamera(50, W / H, 0.1, 100);
+    camera.position.set(0, 1, 6);
+    camera.lookAt(0, 0, 0);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(W, H);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    container.appendChild(renderer.domElement);
+
+    // Lights
+    scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+    const sun = new THREE.DirectionalLight(0xffffff, 1.2);
+    sun.position.set(5, 10, 5);
+    sun.castShadow = true;
+    scene.add(sun);
+    const fill = new THREE.DirectionalLight(0x88aaff, 0.3);
+    fill.position.set(-5, 3, -5);
+    scene.add(fill);
+
+    // Floor
+    const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(20, 20),
+        new THREE.MeshStandardMaterial({ color: 0x334155 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    // Sphere — we'll rebuild it when parameters change
+    let params = { radius: 1.5, wSegs: 32, hSegs: 32, roughness: 0.7, metalness: 0.0, color: '#e44020', wireframe: false };
+
+    const mat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(params.color),
+        roughness: params.roughness,
+        metalness: params.metalness,
+        wireframe: params.wireframe
+    });
+    let sphere = new THREE.Mesh(new THREE.SphereGeometry(params.radius, params.wSegs, params.hSegs), mat);
+    sphere.castShadow = true;
+    scene.add(sphere);
+
+    function updateSphere() {
+        const geo = new THREE.SphereGeometry(params.radius, params.wSegs, params.hSegs);
+        sphere.geometry.dispose();
+        sphere.geometry = geo;
+        mat.wireframe = params.wireframe;
+        mat.roughness = params.roughness;
+        mat.metalness = params.metalness;
+        mat.color.set(params.color);
+
+        const tris = 2 * params.wSegs * params.hSegs;
+        const readout = document.getElementById('readout');
+        readout.children[0].textContent = `Triangles: ${tris.toLocaleString()}`;
+        readout.children[1].textContent = `Segments: ${params.wSegs}×${params.hSegs}`;
+        readout.children[2].textContent = `Radius: ${params.radius.toFixed(1)}`;
+    }
+
+    // OrbitControls
+    const orbit = new OrbitControls(camera, renderer.domElement);
+    orbit.enableDamping = true;
+
+    // --- Controls UI ---
+    const panel = document.getElementById('controls');
+
+    function mkSlider(label, min, max, value, step, onChange) {
+        const g = document.createElement('div'); g.className = 'control-group';
+        const lbl = document.createElement('label'); lbl.textContent = label;
+        const disp = document.createElement('span'); disp.className = 'value-display';
+        disp.textContent = value.toFixed(step < 1 ? 2 : 0);
+        const sl = document.createElement('input');
+        sl.type = 'range'; sl.min = min; sl.max = max; sl.step = step; sl.value = value;
+        sl.addEventListener('input', () => {
+            const v = parseFloat(sl.value);
+            disp.textContent = v.toFixed(step < 1 ? 2 : 0);
+            onChange(v);
+            updateSphere();
+        });
+        g.append(lbl, disp, sl);
+        panel.appendChild(g);
+    }
+
+    mkSlider('Width Segments', 3, 64, 32, 1, v => { params.wSegs = Math.round(v); });
+    mkSlider('Height Segments', 2, 64, 32, 1, v => { params.hSegs = Math.round(v); });
+    mkSlider('Radius', 0.3, 3, 1.5, 0.1, v => { params.radius = v; });
+    mkSlider('Roughness', 0, 1, 0.7, 0.01, v => { params.roughness = v; });
+    mkSlider('Metalness', 0, 1, 0, 0.01, v => { params.metalness = v; });
+
+    // Color picker
+    const cg = document.createElement('div'); cg.className = 'control-group';
+    const cl = document.createElement('label'); cl.textContent = 'Color';
+    const cp = document.createElement('input');
+    cp.type = 'color'; cp.value = params.color;
+    cp.style.cssText = 'width:100%;height:32px;border:none;border-radius:4px;cursor:pointer;';
+    cp.addEventListener('input', () => { params.color = cp.value; updateSphere(); });
+    cg.append(cl, cp);
+    panel.appendChild(cg);
+
+    // Wireframe toggle
+    const wg = document.createElement('div'); wg.className = 'control-group';
+    const wl = document.createElement('label'); wl.textContent = 'Wireframe';
+    const wb = document.createElement('button'); wb.textContent = 'OFF'; wb.className = 'secondary';
+    wb.addEventListener('click', () => {
+        params.wireframe = !params.wireframe;
+        wb.textContent = params.wireframe ? 'ON' : 'OFF';
+        wb.className = params.wireframe ? '' : 'secondary';
+        updateSphere();
+    });
+    wg.append(wl, wb);
+    panel.appendChild(wg);
+
+    // Animate
+    function animate() {
+        orbit.update();
+        renderer.render(scene, camera);
+    }
+    renderer.setAnimationLoop(animate);
+
+    window.addEventListener('resize', () => {
+        const w = container.clientWidth, h = container.clientHeight;
+        camera.aspect = w / h; camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+    });
+</script>
+</body>
+</html>

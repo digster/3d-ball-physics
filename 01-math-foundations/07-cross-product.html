@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>1.7 — The Cross Product | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸ <a href="./01-number-line.html">Chapter 1: Math Foundations</a> ▸ The Cross Product
+    </div>
+
+    <h1>1.7 — The Cross Product</h1>
+    <p class="subtitle">A way to find a vector perpendicular to two others — essential for 3D physics.</p>
+
+    <!-- ============================================================
+         Section: Why the Cross Product Only Lives in 3D
+         ============================================================ -->
+    <h2>Why Only 3D?</h2>
+    <p>
+        In 2D there is no "perpendicular direction" that sticks <em>out</em> of the plane — you would
+        need a third dimension for that. The cross product takes two 3D vectors and returns a
+        <strong>brand-new vector that is perpendicular to both of them</strong>.
+        This is something the dot product can never do (the dot product returns a single number,
+        not a vector).
+    </p>
+
+    <!-- ============================================================
+         Section: The Formula
+         ============================================================ -->
+    <h2>The Formula</h2>
+    <p>
+        Given two vectors
+        <code>a = (a<sub>x</sub>, a<sub>y</sub>, a<sub>z</sub>)</code> and
+        <code>b = (b<sub>x</sub>, b<sub>y</sub>, b<sub>z</sub>)</code>,
+        their cross product is:
+    </p>
+
+    <div class="formula">
+        a &times; b = (<br>
+        &nbsp;&nbsp;a<sub>y</sub> &middot; b<sub>z</sub> &minus; a<sub>z</sub> &middot; b<sub>y</sub>,<br>
+        &nbsp;&nbsp;a<sub>z</sub> &middot; b<sub>x</sub> &minus; a<sub>x</sub> &middot; b<sub>z</sub>,<br>
+        &nbsp;&nbsp;a<sub>x</sub> &middot; b<sub>y</sub> &minus; a<sub>y</sub> &middot; b<sub>x</sub><br>
+        )
+    </div>
+
+    <p>
+        Each component is built from a 2&times;2 "mini-determinant" of the other two rows.
+        It looks complicated at first, but the pattern becomes second nature once you use it a few times.
+    </p>
+
+    <!-- ============================================================
+         Section: The Result is Perpendicular
+         ============================================================ -->
+    <h2>The Result is Perpendicular</h2>
+    <p>
+        The vector <code>a &times; b</code> is guaranteed to be at a 90&deg; angle to both
+        <code>a</code> and <code>b</code>. If you take the dot product of the result with either
+        input, you always get zero — the mathematical definition of perpendicularity.
+    </p>
+
+    <!-- ============================================================
+         Section: The Right-Hand Rule
+         ============================================================ -->
+    <h2>The Right-Hand Rule</h2>
+    <p>
+        Which <em>direction</em> does the perpendicular vector point? There are two options
+        (up or down, relative to the plane). The answer is determined by the
+        <strong>right-hand rule</strong>:
+    </p>
+    <ol>
+        <li>Point the fingers of your right hand along vector <strong>a</strong>.</li>
+        <li>Curl them toward vector <strong>b</strong>.</li>
+        <li>Your <strong>thumb</strong> points in the direction of <code>a &times; b</code>.</li>
+    </ol>
+
+    <div class="note">
+        <strong>Tip</strong>
+        If you swap the order and compute <code>b &times; a</code>, your thumb points the
+        opposite way. This is why order matters!
+    </div>
+
+    <!-- ============================================================
+         Section: Magnitude and the Parallelogram
+         ============================================================ -->
+    <h2>Magnitude — The Parallelogram Area</h2>
+    <p>
+        The <em>length</em> of the cross product has a beautiful geometric meaning:
+    </p>
+
+    <div class="formula">
+        |a &times; b| = |a| &middot; |b| &middot; sin(&theta;)
+    </div>
+
+    <p>
+        This is exactly the <strong>area of the parallelogram</strong> formed by <code>a</code> and
+        <code>b</code> when you place them tail-to-tail.
+    </p>
+    <ul>
+        <li>When the vectors are parallel (&theta; = 0&deg; or 180&deg;), sin is 0 — no area, cross product is the zero vector.</li>
+        <li>When perpendicular (&theta; = 90&deg;), sin is 1 — maximum area, maximum magnitude.</li>
+    </ul>
+
+    <!-- ============================================================
+         Section: Anti-Commutativity
+         ============================================================ -->
+    <h2>Order Matters: Anti-Commutativity</h2>
+
+    <div class="formula">
+        a &times; b = &minus;(b &times; a)
+    </div>
+
+    <p>
+        Swapping the two vectors <strong>flips the direction</strong> of the result. This is called
+        <em>anti-commutativity</em> — the cross product is <strong>not</strong> commutative like
+        regular multiplication. In the demo below, watch how the green arrow flips when you
+        mentally swap the red and blue vectors.
+    </p>
+
+    <!-- ============================================================
+         Section: Why It Matters for Physics
+         ============================================================ -->
+    <h2>Why It Matters for Physics</h2>
+    <p>
+        The cross product is everywhere in 3D physics:
+    </p>
+    <ul>
+        <li>
+            <strong>Surface normals</strong> — given two edges of a triangle, their cross product
+            gives the normal (the direction the surface "faces"). This is how lighting and collision
+            detection work.
+        </li>
+        <li>
+            <strong>Torque</strong> — when a force <code>F</code> is applied at a distance
+            <code>r</code> from a pivot, the resulting torque is
+            <code>&tau; = r &times; F</code>. The direction of &tau; tells you the spin axis.
+        </li>
+        <li>
+            <strong>Angular velocity</strong> — the velocity of a point on a spinning body is
+            <code>v = &omega; &times; r</code>, where &omega; is the angular velocity vector.
+        </li>
+        <li>
+            <strong>Determining spin direction</strong> — the cross product tells you which way an
+            object would rotate when pushed off-center.
+        </li>
+    </ul>
+
+    <div class="key-idea">
+        <strong>Key Idea</strong>
+        The cross product answers the question: "What direction is perpendicular to these two
+        directions, and how strong is their combined turning effect?" That is exactly what you
+        need for rotation, torque, and surface normals.
+    </div>
+
+    <!-- ============================================================
+         Interactive Demo: Three.js Cross Product Visualizer
+         ============================================================ -->
+    <h2>Try It — Interactive Cross Product</h2>
+    <p>
+        Adjust the sliders to change vectors <strong style="color:#ef4444;">a</strong> (red) and
+        <strong style="color:#3b82f6;">b</strong> (blue). The resulting cross product
+        <strong style="color:#22c55e;">a &times; b</strong> (green) is always perpendicular to both.
+        Drag the scene to rotate the camera.
+    </p>
+
+    <div class="demo-area" id="demo-container" style="height: 450px; position: relative;"></div>
+
+    <!-- Sliders for vector a -->
+    <div class="controls" id="controls-a">
+        <div class="control-group">
+            <label style="color:#ef4444;">A — X</label>
+            <span class="value-display" id="ax-val" style="color:#ef4444;">1.00</span>
+            <input type="range" id="ax" min="-3" max="3" step="0.1" value="1" style="accent-color:#ef4444;">
+        </div>
+        <div class="control-group">
+            <label style="color:#ef4444;">A — Y</label>
+            <span class="value-display" id="ay-val" style="color:#ef4444;">0.00</span>
+            <input type="range" id="ay" min="-3" max="3" step="0.1" value="0" style="accent-color:#ef4444;">
+        </div>
+        <div class="control-group">
+            <label style="color:#ef4444;">A — Z</label>
+            <span class="value-display" id="az-val" style="color:#ef4444;">0.00</span>
+            <input type="range" id="az" min="-3" max="3" step="0.1" value="0" style="accent-color:#ef4444;">
+        </div>
+    </div>
+
+    <!-- Sliders for vector b -->
+    <div class="controls" id="controls-b">
+        <div class="control-group">
+            <label style="color:#3b82f6;">B — X</label>
+            <span class="value-display" id="bx-val" style="color:#3b82f6;">0.00</span>
+            <input type="range" id="bx" min="-3" max="3" step="0.1" value="0" style="accent-color:#3b82f6;">
+        </div>
+        <div class="control-group">
+            <label style="color:#3b82f6;">B — Y</label>
+            <span class="value-display" id="by-val" style="color:#3b82f6;">1.00</span>
+            <input type="range" id="by" min="-3" max="3" step="0.1" value="1" style="accent-color:#3b82f6;">
+        </div>
+        <div class="control-group">
+            <label style="color:#3b82f6;">B — Z</label>
+            <span class="value-display" id="bz-val" style="color:#3b82f6;">0.00</span>
+            <input type="range" id="bz" min="-3" max="3" step="0.1" value="0" style="accent-color:#3b82f6;">
+        </div>
+    </div>
+
+    <!-- Live readout of the cross product -->
+    <div class="readout" id="readout">
+        <span>a &times; b = (</span>
+        <span id="cx-val">0.00</span>,
+        <span id="cy-val">0.00</span>,
+        <span id="cz-val">1.00</span>
+        <span>)</span>
+    </div>
+
+    <!-- ============================================================
+         Code Example
+         ============================================================ -->
+    <h2>The Code</h2>
+    <pre><code>/**
+ * Compute the cross product of two 3D vectors.
+ * Returns a new vector perpendicular to both a and b.
+ *
+ * @param {{ x: number, y: number, z: number }} a - First vector
+ * @param {{ x: number, y: number, z: number }} b - Second vector
+ * @returns {{ x: number, y: number, z: number }}
+ */
+function cross(a, b) {
+    return {
+        x: a.y * b.z - a.z * b.y,
+        y: a.z * b.x - a.x * b.z,
+        z: a.x * b.y - a.y * b.x
+    };
+}
+
+// Example: find a vector perpendicular to (1, 0, 0) and (0, 1, 0)
+const a = { x: 1, y: 0, z: 0 };
+const b = { x: 0, y: 1, z: 0 };
+const result = cross(a, b);
+console.log(result); // { x: 0, y: 0, z: 1 }  — points along the z-axis!
+
+// Verify perpendicularity: dot product with each input should be 0
+function dot(u, v) {
+    return u.x * v.x + u.y * v.y + u.z * v.z;
+}
+console.log(dot(result, a)); // 0
+console.log(dot(result, b)); // 0</code></pre>
+
+    <div class="note">
+        <strong>Three.js shortcut</strong>
+        Three.js has a built-in method:
+        <code>new THREE.Vector3().crossVectors(a, b)</code>. Under the hood it uses the exact
+        same formula shown above.
+    </div>
+
+    <!-- ============================================================
+         Exercises
+         ============================================================ -->
+    <h2>Exercises</h2>
+    <ol>
+        <li>
+            Set <strong>a</strong> = (1, 0, 0) and <strong>b</strong> = (0, 1, 0) using the sliders.
+            What is the cross product? Why does it point along the z-axis?
+        </li>
+        <li>
+            Now swap them: set <strong>a</strong> = (0, 1, 0) and <strong>b</strong> = (1, 0, 0).
+            What changed about the result? (It flipped — anti-commutativity.)
+        </li>
+        <li>
+            Set both vectors to the same value, e.g. <strong>a</strong> = <strong>b</strong> = (1, 1, 0).
+            What is the cross product? Why is it the zero vector? (Parallel vectors have no
+            perpendicular direction.)
+        </li>
+        <li>
+            Compute by hand: <code>(2, 3, 4) &times; (5, 6, 7)</code>. Then verify with the sliders.
+        </li>
+        <li>
+            <strong>Challenge:</strong> Given three vertices of a triangle —
+            P1 = (0, 0, 0), P2 = (1, 0, 0), P3 = (0, 1, 0) — compute the surface normal using
+            the cross product of the edges P2&minus;P1 and P3&minus;P1.
+        </li>
+    </ol>
+
+    <div class="nav-footer">
+        <a href="./06-dot-product.html">&larr; Previous: The Dot Product</a>
+        <a href="./08-trigonometry-basics.html">Next: Trigonometry Basics &rarr;</a>
+    </div>
+</div>
+
+<!-- ================================================================
+     Three.js via CDN importmap
+     ================================================================ -->
+<script type="importmap">
+{
+    "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.174.0/examples/jsm/"
+    }
+}
+</script>
+
+<script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // --- DOM references ---
+    const container = document.getElementById('demo-container');
+    const width  = container.clientWidth;
+    const height = container.clientHeight;
+
+    // --- Scene, camera, renderer ---
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xf8fafc);
+
+    const camera = new THREE.PerspectiveCamera(50, width / height, 0.1, 100);
+    camera.position.set(4, 3, 5);
+    camera.lookAt(0, 0, 0);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(width, height);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    container.appendChild(renderer.domElement);
+
+    // --- Helpers: grid + axes ---
+    scene.add(new THREE.GridHelper(8, 8, 0xcccccc, 0xe8e8e8));
+    scene.add(new THREE.AxesHelper(4));
+
+    // --- Lights ---
+    scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+    dirLight.position.set(5, 10, 5);
+    scene.add(dirLight);
+
+    // --- Orbit controls ---
+    const orbitControls = new OrbitControls(camera, renderer.domElement);
+    orbitControls.enableDamping = true;
+    orbitControls.dampingFactor = 0.08;
+
+    // --- Arrow helpers for the three vectors ---
+    // We start with default directions; updateArrows() will overwrite them immediately.
+    const originPt = new THREE.Vector3(0, 0, 0);
+
+    // Vector a (red)
+    let arrowA = new THREE.ArrowHelper(
+        new THREE.Vector3(1, 0, 0), originPt, 1, 0xef4444, 0.2, 0.12
+    );
+    scene.add(arrowA);
+
+    // Vector b (blue)
+    let arrowB = new THREE.ArrowHelper(
+        new THREE.Vector3(0, 1, 0), originPt, 1, 0x3b82f6, 0.2, 0.12
+    );
+    scene.add(arrowB);
+
+    // Cross product result (green)
+    let arrowC = new THREE.ArrowHelper(
+        new THREE.Vector3(0, 0, 1), originPt, 1, 0x22c55e, 0.2, 0.12
+    );
+    scene.add(arrowC);
+
+    // --- Semi-transparent parallelogram to show area ---
+    const paraGeom = new THREE.BufferGeometry();
+    // Two triangles forming a quad: origin, a, a+b, b
+    const paraPositions = new Float32Array(18); // 6 vertices * 3 components
+    paraGeom.setAttribute('position', new THREE.BufferAttribute(paraPositions, 3));
+    const paraMat = new THREE.MeshBasicMaterial({
+        color: 0x22c55e,
+        transparent: true,
+        opacity: 0.15,
+        side: THREE.DoubleSide,
+        depthWrite: false
+    });
+    const paraMesh = new THREE.Mesh(paraGeom, paraMat);
+    scene.add(paraMesh);
+
+    // --- Axis labels ---
+    function makeLabel(text, color, pos) {
+        const canvas2d = document.createElement('canvas');
+        canvas2d.width = 64; canvas2d.height = 64;
+        const ctx2d = canvas2d.getContext('2d');
+        ctx2d.font = 'bold 48px system-ui';
+        ctx2d.fillStyle = color;
+        ctx2d.textAlign = 'center';
+        ctx2d.textBaseline = 'middle';
+        ctx2d.fillText(text, 32, 32);
+        const texture = new THREE.CanvasTexture(canvas2d);
+        const material = new THREE.SpriteMaterial({ map: texture });
+        const sprite = new THREE.Sprite(material);
+        sprite.position.copy(pos);
+        sprite.scale.set(0.5, 0.5, 1);
+        scene.add(sprite);
+    }
+    makeLabel('X', '#ef4444', new THREE.Vector3(4.4, 0, 0));
+    makeLabel('Y', '#22c55e', new THREE.Vector3(0, 4.4, 0));
+    makeLabel('Z', '#3b82f6', new THREE.Vector3(0, 0, 4.4));
+
+    // --- Update arrows from slider values ---
+    function updateArrows() {
+        const ax = parseFloat(document.getElementById('ax').value);
+        const ay = parseFloat(document.getElementById('ay').value);
+        const az = parseFloat(document.getElementById('az').value);
+        const bx = parseFloat(document.getElementById('bx').value);
+        const by = parseFloat(document.getElementById('by').value);
+        const bz = parseFloat(document.getElementById('bz').value);
+
+        const a = new THREE.Vector3(ax, ay, az);
+        const b = new THREE.Vector3(bx, by, bz);
+
+        // Compute cross product: c = a x b
+        const c = new THREE.Vector3().crossVectors(a, b);
+
+        // Update display values
+        document.getElementById('ax-val').textContent = ax.toFixed(2);
+        document.getElementById('ay-val').textContent = ay.toFixed(2);
+        document.getElementById('az-val').textContent = az.toFixed(2);
+        document.getElementById('bx-val').textContent = bx.toFixed(2);
+        document.getElementById('by-val').textContent = by.toFixed(2);
+        document.getElementById('bz-val').textContent = bz.toFixed(2);
+
+        document.getElementById('cx-val').textContent = c.x.toFixed(2);
+        document.getElementById('cy-val').textContent = c.y.toFixed(2);
+        document.getElementById('cz-val').textContent = c.z.toFixed(2);
+
+        // --- Update arrow A (red) ---
+        const lenA = a.length();
+        scene.remove(arrowA);
+        if (lenA > 0.001) {
+            arrowA = new THREE.ArrowHelper(
+                a.clone().normalize(), originPt, lenA, 0xef4444, 0.2, 0.12
+            );
+        } else {
+            // Zero-length: show a tiny placeholder
+            arrowA = new THREE.ArrowHelper(
+                new THREE.Vector3(1, 0, 0), originPt, 0.001, 0xef4444, 0, 0
+            );
+        }
+        scene.add(arrowA);
+
+        // --- Update arrow B (blue) ---
+        const lenB = b.length();
+        scene.remove(arrowB);
+        if (lenB > 0.001) {
+            arrowB = new THREE.ArrowHelper(
+                b.clone().normalize(), originPt, lenB, 0x3b82f6, 0.2, 0.12
+            );
+        } else {
+            arrowB = new THREE.ArrowHelper(
+                new THREE.Vector3(0, 1, 0), originPt, 0.001, 0x3b82f6, 0, 0
+            );
+        }
+        scene.add(arrowB);
+
+        // --- Update arrow C (green — cross product) ---
+        const lenC = c.length();
+        scene.remove(arrowC);
+        if (lenC > 0.001) {
+            arrowC = new THREE.ArrowHelper(
+                c.clone().normalize(), originPt, lenC, 0x22c55e, 0.2, 0.12
+            );
+        } else {
+            arrowC = new THREE.ArrowHelper(
+                new THREE.Vector3(0, 0, 1), originPt, 0.001, 0x22c55e, 0, 0
+            );
+        }
+        scene.add(arrowC);
+
+        // --- Update parallelogram mesh ---
+        // Quad vertices: origin, a, a+b, b (two triangles)
+        const ab = a.clone().add(b);
+        const pos = paraMesh.geometry.attributes.position.array;
+        // Triangle 1: origin, a, a+b
+        pos[0] = 0;    pos[1] = 0;    pos[2] = 0;
+        pos[3] = a.x;  pos[4] = a.y;  pos[5] = a.z;
+        pos[6] = ab.x; pos[7] = ab.y; pos[8] = ab.z;
+        // Triangle 2: origin, a+b, b
+        pos[9]  = 0;    pos[10] = 0;    pos[11] = 0;
+        pos[12] = ab.x; pos[13] = ab.y; pos[14] = ab.z;
+        pos[15] = b.x;  pos[16] = b.y;  pos[17] = b.z;
+        paraMesh.geometry.attributes.position.needsUpdate = true;
+        paraMesh.geometry.computeBoundingSphere();
+    }
+
+    // --- Hook up all six sliders ---
+    ['ax', 'ay', 'az', 'bx', 'by', 'bz'].forEach(id => {
+        document.getElementById(id).addEventListener('input', updateArrows);
+    });
+
+    // Initial draw
+    updateArrows();
+
+    // --- Animation loop ---
+    function animate() {
+        orbitControls.update();
+        renderer.render(scene, camera);
+    }
+    renderer.setAnimationLoop(animate);
+
+    // --- Responsive resize ---
+    window.addEventListener('resize', () => {
+        const w = container.clientWidth;
+        const h = container.clientHeight;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+    });
+</script>
+</body>
+</html>

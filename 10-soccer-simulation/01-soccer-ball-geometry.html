@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lesson 10.1 — Soccer Ball Geometry</title>
+  <link rel="stylesheet" href="../style.css" />
+  <style>
+    body { background: #0f1117; color: #e2e8f0; font-family: 'Segoe UI', system-ui, sans-serif; margin: 0; padding: 0; }
+    .page-wrap { max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+    h1 { font-size: 2rem; font-weight: 700; color: #f8fafc; margin-bottom: 0.25rem; }
+    .subtitle { color: #94a3b8; margin-bottom: 2rem; font-size: 1.05rem; }
+    h2 { font-size: 1.3rem; font-weight: 600; color: #cbd5e1; margin: 2rem 0 0.75rem; border-left: 3px solid #22c55e; padding-left: 0.75rem; }
+    p { line-height: 1.75; color: #cbd5e1; margin: 0.5rem 0 1rem; }
+    code { background: #1e2a3a; padding: 0.15em 0.4em; border-radius: 4px; font-size: 0.88em; color: #93c5fd; }
+
+    .spec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.75rem; margin: 1rem 0; }
+    .spec-card { background: #141e2e; border: 1px solid #1e3a5f; border-radius: 8px; padding: 0.75rem 1rem; }
+    .spec-card .sc-label { font-size: 0.75rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.3rem; }
+    .spec-card .sc-value { font-size: 1rem; font-weight: 600; color: #93c5fd; font-family: monospace; }
+
+    #demo-wrap { background: #0d1420; border: 1px solid #1e3a5f; border-radius: 12px; overflow: hidden; margin: 1.5rem 0; }
+    #three-canvas { display: block; width: 100%; height: 480px; }
+
+    .controls { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.9rem; padding: 1rem 1.25rem; background: #0d1420; border-top: 1px solid #1e2a3a; }
+    .ctrl-group label { display: flex; justify-content: space-between; font-size: 0.84rem; color: #94a3b8; margin-bottom: 0.4rem; }
+    .ctrl-group label span { color: #e2e8f0; font-family: monospace; }
+    input[type=range] { width: 100%; accent-color: #22c55e; cursor: pointer; }
+
+    .toggle-row { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.75rem 1.25rem; background: #0d1420; border-top: 1px solid #1e2a3a; }
+    .tbtn { background: #141e2e; border: 1px solid #1e3a5f; border-radius: 6px; padding: 0.4rem 0.9rem; font-size: 0.83rem; color: #64748b; cursor: pointer; transition: all 0.18s; }
+    .tbtn.on { background: #14532d; border-color: #22c55e; color: #4ade80; }
+
+    .info-box { background: #141e2e; border: 1px solid #1e3a5f; border-radius: 8px; padding: 1rem 1.25rem; margin: 1rem 0; }
+    .info-box strong { color: #4ade80; }
+
+    .nav-row { display: flex; justify-content: space-between; margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid #1e2a3a; }
+    .nav-btn { background: #1e2433; border: 1px solid #334155; border-radius: 8px; padding: 0.6rem 1.2rem; color: #93c5fd; text-decoration: none; font-size: 0.9rem; transition: background 0.2s; }
+    .nav-btn:hover { background: #243050; }
+
+    .chapter-badge { display: inline-block; background: #14532d; color: #4ade80; border-radius: 6px; padding: 0.2rem 0.7rem; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.04em; margin-bottom: 1rem; }
+    .panel-highlight { color: #fbbf24; font-weight: 600; }
+  </style>
+</head>
+<body>
+<div class="page-wrap">
+
+  <div class="chapter-badge">Chapter 10 · Soccer Simulation</div>
+  <h1>Lesson 10.1 — Soccer Ball Geometry</h1>
+  <p class="subtitle">Real dimensions, panel structure, and building a convincing 3D soccer ball mesh with texture.</p>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>FIFA Specifications</h2>
+  <p>
+    A regulation FIFA soccer ball (size 5) has tightly controlled physical properties that directly
+    affect its aerodynamic behaviour. Here are the values we'll use throughout this chapter:
+  </p>
+
+  <div class="spec-grid">
+    <div class="spec-card">
+      <div class="sc-label">Circumference</div>
+      <div class="sc-value">68–70 cm</div>
+    </div>
+    <div class="spec-card">
+      <div class="sc-label">Radius (r)</div>
+      <div class="sc-value">0.11 m</div>
+    </div>
+    <div class="spec-card">
+      <div class="sc-label">Mass</div>
+      <div class="sc-value">410–450 g</div>
+    </div>
+    <div class="spec-card">
+      <div class="sc-label">Simulation mass</div>
+      <div class="sc-value">0.43 kg</div>
+    </div>
+    <div class="spec-card">
+      <div class="sc-label">Pressure</div>
+      <div class="sc-value">0.6–1.1 bar</div>
+    </div>
+    <div class="spec-card">
+      <div class="sc-label">Panel design</div>
+      <div class="sc-value">32 panels (classic)</div>
+    </div>
+  </div>
+
+  <p>
+    The classic <strong>32-panel ball</strong> is a <em>truncated icosahedron</em> — the same shape as a
+    Buckminster fullerene (C₆₀) or the "buckyball". It has <strong>20 hexagonal</strong> panels and
+    <strong>12 pentagonal</strong> panels. The pentagons are traditionally black, hexagons white.
+  </p>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>From Geometry to Mesh</h2>
+  <p>
+    Modeling 32 precise polygonal panels on a sphere is complex. The practical approach used in games
+    and simulations is to:
+  </p>
+  <ol style="color:#cbd5e1;line-height:2;padding-left:1.5rem;">
+    <li>Create a <strong>UV sphere</strong> (Three.js <code>SphereGeometry</code>) — the physics only cares about the radius.</li>
+    <li>Draw the <strong>panel pattern on a canvas</strong> — using the Voronoi-like projection of a truncated icosahedron.</li>
+    <li>Map that canvas as a <strong>texture</strong> onto the sphere — giving the appearance of panels without geometric complexity.</li>
+    <li>Add a <strong>normal map</strong> for seam depth and surface roughness — making panels look physically raised.</li>
+  </ol>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>Interactive Demo</h2>
+  <p>
+    The ball below uses a procedurally generated canvas texture — no image files required. Drag to rotate,
+    scroll to zoom. Use the controls to explore the geometry: segment count, seam visibility, and spin.
+  </p>
+
+  <div id="demo-wrap">
+    <canvas id="three-canvas"></canvas>
+    <div class="toggle-row">
+      <button class="tbtn on" id="btn-wireframe">Wireframe off</button>
+      <button class="tbtn on" id="btn-seams">Seams on</button>
+      <button class="tbtn on" id="btn-spin">Auto-spin on</button>
+      <button class="tbtn on" id="btn-panels">Panels on</button>
+    </div>
+    <div class="controls">
+      <div class="ctrl-group">
+        <label>Sphere segments <span id="lbl-seg">32</span></label>
+        <input type="range" id="sl-seg" min="8" max="64" step="4" value="32" />
+      </div>
+      <div class="ctrl-group">
+        <label>Roughness <span id="lbl-rough">0.6</span></label>
+        <input type="range" id="sl-rough" min="0" max="1" step="0.05" value="0.6" />
+      </div>
+      <div class="ctrl-group">
+        <label>Metalness <span id="lbl-metal">0.05</span></label>
+        <input type="range" id="sl-metal" min="0" max="1" step="0.05" value="0.05" />
+      </div>
+      <div class="ctrl-group">
+        <label>Spin speed <span id="lbl-spinspd">1.0</span>×</label>
+        <input type="range" id="sl-spinspd" min="0" max="5" step="0.1" value="1.0" />
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>Drawing the Panel Texture</h2>
+  <p>
+    We generate the texture by projecting 12 pentagon centres onto the UV sphere and filling in
+    hexagons around them. The approach is an approximation but visually convincing:
+  </p>
+  <ul style="color:#cbd5e1;line-height:2;padding-left:1.5rem;">
+    <li>Place 12 pentagon anchor points at icosahedron vertices mapped to spherical UV coordinates.</li>
+    <li>For each pixel on the texture, find the nearest and second-nearest anchor.</li>
+    <li>If the pixel is "near" an anchor, colour it black (pentagon); otherwise white/grey (hexagon).</li>
+    <li>Draw dark seam lines between adjacent panels.</li>
+  </ul>
+
+  <div class="info-box">
+    <strong>Modern balls are different!</strong> The 2006 Adidas Teamgeist had 14 propeller-shaped panels.
+    The 2010 Jabulani had 8 thermally-bonded panels with almost no seams — this made it notoriously
+    difficult to predict aerodynamically (we'll cover this in Lesson 10.2). The classic 32-panel design
+    is aerodynamically the most consistent.
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>Physical Dimensions in Three.js</h2>
+  <p>
+    We use <strong>real-world metres</strong> as our unit. The ball has radius <code>0.11 m</code>,
+    so <code>SphereGeometry(0.11, segments, segments)</code>. The field is 105 × 68 metres.
+    The goal is 7.32 m wide and 2.44 m tall. Using real units means our drag equations,
+    Magnus coefficients, and gravity constant all work without conversion.
+  </p>
+
+  <!-- Navigation -->
+  <div class="nav-row">
+    <a href="../09-aerodynamics/06-trajectory-prediction.html" class="nav-btn">← 9.6 Trajectory Prediction</a>
+    <a href="02-surface-effects.html" class="nav-btn">10.2 Surface Effects →</a>
+  </div>
+
+</div><!-- /page-wrap -->
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.174.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SCENE SETUP
+// ─────────────────────────────────────────────────────────────────────────────
+const canvas   = document.getElementById('three-canvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type    = THREE.PCFSoftShadowMap;
+renderer.toneMapping       = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+
+const W = canvas.clientWidth, H = canvas.clientHeight;
+renderer.setSize(W, H, false);
+
+const scene  = new THREE.Scene();
+scene.background = new THREE.Color(0x0d1420);
+
+const camera = new THREE.PerspectiveCamera(45, W / H, 0.01, 100);
+camera.position.set(0, 0, 0.55);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.minDistance   = 0.2;
+controls.maxDistance   = 2;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// LIGHTING
+// ─────────────────────────────────────────────────────────────────────────────
+const ambient = new THREE.AmbientLight(0xffffff, 0.4);
+scene.add(ambient);
+
+const keyLight = new THREE.DirectionalLight(0xfff8e8, 2.5);
+keyLight.position.set(1, 2, 1.5);
+keyLight.castShadow = true;
+scene.add(keyLight);
+
+const fillLight = new THREE.DirectionalLight(0xc8d8ff, 0.8);
+fillLight.position.set(-1.5, 0.5, -1);
+scene.add(fillLight);
+
+const rimLight = new THREE.DirectionalLight(0xffffff, 0.5);
+rimLight.position.set(0, -1, -2);
+scene.add(rimLight);
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PROCEDURAL SOCCER BALL TEXTURE
+// Draw a convincing 32-panel soccer ball pattern on a canvas.
+// Strategy: use spherical Voronoi-like approach with icosahedron vertices
+// projected onto UV space.
+// ─────────────────────────────────────────────────────────────────────────────
+function makeSoccerTexture(showPanels, showSeams, texSize = 1024) {
+  const tc = document.createElement('canvas');
+  tc.width  = texSize;
+  tc.height = texSize;
+  const tctx = tc.getContext('2d');
+
+  if (!showPanels) {
+    // Plain white ball
+    tctx.fillStyle = '#f0f0f0';
+    tctx.fillRect(0, 0, texSize, texSize);
+    return new THREE.CanvasTexture(tc);
+  }
+
+  // ── Background (hexagon colour) ──
+  tctx.fillStyle = '#f5f5f5';
+  tctx.fillRect(0, 0, texSize, texSize);
+
+  // ── Pentagon centre positions in spherical coordinates (θ, φ)
+  // These are the 12 vertices of an icosahedron mapped to sphere surface.
+  // φ = polar angle from north pole, θ = azimuth
+  const phi1 = Math.atan(2);  // ≈ 63.43°
+  const phi2 = Math.PI - phi1;
+  const pentagonCentres = [];
+
+  // North pole
+  pentagonCentres.push({ phi: 0, theta: 0 });
+  // South pole
+  pentagonCentres.push({ phi: Math.PI, theta: 0 });
+
+  // 5 upper ring
+  for (let i = 0; i < 5; i++) {
+    pentagonCentres.push({ phi: phi1, theta: (i * 2 * Math.PI / 5) });
+  }
+  // 5 lower ring (offset by 36°)
+  for (let i = 0; i < 5; i++) {
+    pentagonCentres.push({ phi: phi2, theta: (i * 2 * Math.PI / 5) + Math.PI / 5 });
+  }
+
+  // Convert spherical coords to UV (equirectangular)
+  // UV: u = θ/(2π), v = φ/π   →   pixel: px = u*W, py = v*H
+  function sphereToUV(phi, theta) {
+    let u = ((theta % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI); // 0..2π
+    u = u / (2 * Math.PI); // 0..1
+    const v = phi / Math.PI; // 0..1
+    return { u, v };
+  }
+
+  // 3D unit vector from spherical coords
+  function sphereToVec(phi, theta) {
+    return {
+      x: Math.sin(phi) * Math.cos(theta),
+      y: Math.cos(phi),
+      z: Math.sin(phi) * Math.sin(theta),
+    };
+  }
+
+  // Dot product (= cos of great-circle angle)
+  function dot3(a, b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+
+  // Precompute 3D vectors for all pentagon centres
+  const pentVecs = pentagonCentres.map(p => sphereToVec(p.phi, p.theta));
+
+  // For each pixel, compute latitude/longitude, find nearest pentagon centre
+  const imageData = tctx.createImageData(texSize, texSize);
+  const d = imageData.data;
+
+  for (let py = 0; py < texSize; py++) {
+    const v  = py / texSize;               // 0..1
+    const phi = v * Math.PI;               // 0..π
+
+    for (let px = 0; px < texSize; px++) {
+      const u     = px / texSize;           // 0..1
+      const theta = u * 2 * Math.PI;
+
+      // 3D direction for this pixel
+      const pv = sphereToVec(phi, theta);
+
+      // Find two closest pentagon centres (by dot product = cos angle)
+      let best1 = -2, best2 = -2;
+      for (const cv of pentVecs) {
+        const d3 = dot3(pv, cv);
+        if (d3 > best1)      { best2 = best1; best1 = d3; }
+        else if (d3 > best2) { best2 = d3; }
+      }
+
+      // Seam region: difference between nearest and second-nearest is small
+      const diff = best1 - best2;
+
+      const idx = (py * texSize + px) * 4;
+
+      // Very close to seam → dark seam line
+      if (showSeams && diff < 0.04) {
+        const t  = 1 - diff / 0.04; // 0..1 (how "seam-ish")
+        const v2 = Math.round(40 * t + 200 * (1 - t));
+        d[idx]   = v2;
+        d[idx+1] = v2;
+        d[idx+2] = v2;
+        d[idx+3] = 255;
+        continue;
+      }
+
+      // Pentagon region (very close to a centre) → black panel
+      if (best1 > 0.90) {
+        const brightness = Math.min(1, (best1 - 0.90) / 0.05);
+        const gray       = Math.round(30 * brightness + 240 * (1 - brightness));
+        d[idx]   = gray;
+        d[idx+1] = gray;
+        d[idx+2] = gray;
+        d[idx+3] = 255;
+        continue;
+      }
+
+      // Pentagon body — dark charcoal
+      if (best1 > 0.80) {
+        // Gradient from pentagon edge to centre
+        const t      = (best1 - 0.80) / 0.10;
+        const pColor = Math.round(30 + 20 * (1 - t));
+        d[idx]   = pColor;
+        d[idx+1] = pColor;
+        d[idx+2] = pColor;
+        d[idx+3] = 255;
+        continue;
+      }
+
+      // Hexagon body — near-white with subtle grey
+      const hexBrightness = 238 + Math.round(Math.random() * 4 - 2);
+      d[idx]   = hexBrightness;
+      d[idx+1] = hexBrightness;
+      d[idx+2] = hexBrightness;
+      d[idx+3] = 255;
+    }
+  }
+
+  tctx.putImageData(imageData, 0, 0);
+
+  return new THREE.CanvasTexture(tc);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// BUILD BALL MESH
+// ─────────────────────────────────────────────────────────────────────────────
+let ballMesh, wireMesh;
+let showWire   = false;
+let showSeams  = true;
+let showPanels = true;
+let segments   = 32;
+let roughness  = 0.6;
+let metalness  = 0.05;
+
+function buildBall() {
+  if (ballMesh) {
+    scene.remove(ballMesh);
+    scene.remove(wireMesh);
+    ballMesh.geometry.dispose();
+    ballMesh.material.dispose();
+    wireMesh.geometry.dispose();
+    wireMesh.material.dispose();
+  }
+
+  const geo      = new THREE.SphereGeometry(0.11, segments, segments);
+  const texture  = makeSoccerTexture(showPanels, showSeams, 1024);
+  texture.colorSpace = THREE.SRGBColorSpace;
+
+  const mat = new THREE.MeshStandardMaterial({
+    map:       texture,
+    roughness,
+    metalness,
+  });
+
+  ballMesh = new THREE.Mesh(geo, mat);
+  ballMesh.castShadow = true;
+  scene.add(ballMesh);
+
+  // Wireframe overlay
+  const wireGeo = new THREE.WireframeGeometry(geo);
+  wireMesh = new THREE.LineSegments(wireGeo, new THREE.LineBasicMaterial({
+    color: 0x3b82f6,
+    transparent: true,
+    opacity: 0.25,
+  }));
+  wireMesh.visible = showWire;
+  scene.add(wireMesh);
+}
+
+buildBall();
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CONTROLS
+// ─────────────────────────────────────────────────────────────────────────────
+let autoSpin   = true;
+let spinSpeed  = 1.0;
+
+// Toggle buttons
+function setupToggle(id, onText, offText, getter, setter, rebuild = false) {
+  const btn = document.getElementById(id);
+  btn.addEventListener('click', () => {
+    setter(!getter());
+    btn.textContent = getter() ? onText : offText;
+    btn.classList.toggle('on', getter());
+    if (rebuild) buildBall();
+  });
+}
+
+setupToggle('btn-wireframe', 'Wireframe off', 'Wireframe on',
+  () => showWire,
+  v => { showWire = v; if (wireMesh) wireMesh.visible = v; }
+);
+setupToggle('btn-seams', 'Seams on', 'Seams off',
+  () => showSeams, v => { showSeams = v; }, true
+);
+setupToggle('btn-spin', 'Auto-spin on', 'Auto-spin off',
+  () => autoSpin, v => { autoSpin = v; }
+);
+setupToggle('btn-panels', 'Panels on', 'Panels off',
+  () => showPanels, v => { showPanels = v; }, true
+);
+
+// Segment slider (rebuilds geometry)
+const slSeg = document.getElementById('sl-seg');
+slSeg.addEventListener('input', () => {
+  segments = parseInt(slSeg.value);
+  document.getElementById('lbl-seg').textContent = segments;
+  buildBall();
+});
+
+// Material sliders
+document.getElementById('sl-rough').addEventListener('input', e => {
+  roughness = parseFloat(e.target.value);
+  document.getElementById('lbl-rough').textContent = roughness.toFixed(2);
+  if (ballMesh) ballMesh.material.roughness = roughness;
+});
+document.getElementById('sl-metal').addEventListener('input', e => {
+  metalness = parseFloat(e.target.value);
+  document.getElementById('lbl-metal').textContent = metalness.toFixed(2);
+  if (ballMesh) ballMesh.material.metalness = metalness;
+});
+document.getElementById('sl-spinspd').addEventListener('input', e => {
+  spinSpeed = parseFloat(e.target.value);
+  document.getElementById('lbl-spinspd').textContent = spinSpeed.toFixed(1);
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// RESIZE HANDLER
+// ─────────────────────────────────────────────────────────────────────────────
+function onResize() {
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', onResize);
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ANIMATION LOOP
+// ─────────────────────────────────────────────────────────────────────────────
+let lastT = 0;
+
+function animate(t) {
+  requestAnimationFrame(animate);
+  const dt = Math.min((t - lastT) / 1000, 0.05);
+  lastT    = t;
+
+  // Gentle auto-spin — rotate around y and slightly around x for visual interest
+  if (autoSpin && ballMesh) {
+    ballMesh.rotation.y += 0.4 * spinSpeed * dt;
+    ballMesh.rotation.x += 0.05 * spinSpeed * dt;
+    if (wireMesh) {
+      wireMesh.rotation.y = ballMesh.rotation.y;
+      wireMesh.rotation.x = ballMesh.rotation.x;
+    }
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate(0);
+</script>
+</body>
+</html>

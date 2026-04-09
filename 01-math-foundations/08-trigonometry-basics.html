@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>1.8 — Trigonometry Basics | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸ <a href="./01-number-line.html">Chapter 1: Math Foundations</a> ▸ Trigonometry Basics
+    </div>
+
+    <h1>1.8 — Trigonometry Basics</h1>
+    <p class="subtitle">Sine, cosine, and the unit circle — the math behind anything that rotates.</p>
+
+    <!-- ============================================================
+         Section: Angles — Degrees vs Radians
+         ============================================================ -->
+    <h2>Angles: Degrees vs Radians</h2>
+    <p>
+        You already know degrees: a full circle is 360&deg;, a right angle is 90&deg;.
+        But in math and code, we almost always use <strong>radians</strong> instead.
+    </p>
+    <p>
+        One <em>radian</em> is the angle you get when you wrap the radius of a circle along its
+        circumference. A full circle has a circumference of 2&pi;r, so a full turn is
+        <strong>2&pi; radians</strong> (roughly 6.283).
+    </p>
+
+    <div class="formula">
+        Full circle: 360&deg; = 2&pi; rad &nbsp;&nbsp;|&nbsp;&nbsp;
+        Half circle: 180&deg; = &pi; rad &nbsp;&nbsp;|&nbsp;&nbsp;
+        Quarter circle: 90&deg; = &pi;/2 rad
+    </div>
+
+    <h3>Conversion Formulas</h3>
+    <div class="formula">
+        radians = degrees &times; (&pi; / 180)
+        &nbsp;&nbsp;&nbsp;&nbsp;
+        degrees = radians &times; (180 / &pi;)
+    </div>
+
+    <p>
+        In JavaScript, <code>Math.PI</code> gives you &pi; (approximately 3.14159).
+        Every trig function in JavaScript — <code>Math.sin()</code>, <code>Math.cos()</code>,
+        <code>Math.atan2()</code> — expects and returns <strong>radians</strong>, not degrees.
+    </p>
+
+    <div class="note">
+        <strong>Why radians?</strong>
+        Radians simplify many formulas. Arc length is just <code>s = r &times; &theta;</code>.
+        The derivatives of sin and cos stay clean. Physics equations assume radians by default.
+        Once you get used to them, they feel more natural than degrees.
+    </div>
+
+    <!-- ============================================================
+         Section: The Unit Circle
+         ============================================================ -->
+    <h2>The Unit Circle</h2>
+    <p>
+        A <strong>unit circle</strong> is a circle with radius 1, centered at the origin (0, 0).
+        Every angle &theta; corresponds to a point on this circle, and that point's coordinates
+        <em>are</em> the cosine and sine of the angle:
+    </p>
+    <ul>
+        <li><strong>x-coordinate</strong> = cos(&theta;)</li>
+        <li><strong>y-coordinate</strong> = sin(&theta;)</li>
+    </ul>
+    <p>
+        The angle &theta; is measured counter-clockwise from the positive x-axis (the "3 o'clock"
+        position).
+    </p>
+
+    <!-- ============================================================
+         Section: sin, cos, tan
+         ============================================================ -->
+    <h2>Sine, Cosine, and Tangent</h2>
+    <table>
+        <tr>
+            <th>Function</th>
+            <th>Definition on the Unit Circle</th>
+            <th>Intuition</th>
+        </tr>
+        <tr>
+            <td><code>sin(&theta;)</code></td>
+            <td>y-coordinate of the point</td>
+            <td>How far up or down</td>
+        </tr>
+        <tr>
+            <td><code>cos(&theta;)</code></td>
+            <td>x-coordinate of the point</td>
+            <td>How far left or right</td>
+        </tr>
+        <tr>
+            <td><code>tan(&theta;)</code></td>
+            <td>sin(&theta;) / cos(&theta;)</td>
+            <td>Slope of the line from origin to the point</td>
+        </tr>
+    </table>
+
+    <h3>Key Values to Remember</h3>
+    <table>
+        <tr>
+            <th>Angle</th><th>Radians</th><th>sin</th><th>cos</th><th>tan</th>
+        </tr>
+        <tr><td>0&deg;</td><td>0</td><td>0</td><td>1</td><td>0</td></tr>
+        <tr><td>30&deg;</td><td>&pi;/6</td><td>0.500</td><td>0.866</td><td>0.577</td></tr>
+        <tr><td>45&deg;</td><td>&pi;/4</td><td>0.707</td><td>0.707</td><td>1</td></tr>
+        <tr><td>60&deg;</td><td>&pi;/3</td><td>0.866</td><td>0.500</td><td>1.732</td></tr>
+        <tr><td>90&deg;</td><td>&pi;/2</td><td>1</td><td>0</td><td>&infin;</td></tr>
+        <tr><td>180&deg;</td><td>&pi;</td><td>0</td><td>&minus;1</td><td>0</td></tr>
+        <tr><td>270&deg;</td><td>3&pi;/2</td><td>&minus;1</td><td>0</td><td>&infin;</td></tr>
+        <tr><td>360&deg;</td><td>2&pi;</td><td>0</td><td>1</td><td>0</td></tr>
+    </table>
+
+    <!-- ============================================================
+         Section: Why It Matters for Physics
+         ============================================================ -->
+    <h2>Why It Matters for Physics</h2>
+    <ul>
+        <li>
+            <strong>Circular motion:</strong> A ball orbiting a point moves along
+            <code>x = r * cos(t)</code>, <code>y = r * sin(t)</code>. This is the parametric
+            equation of a circle.
+        </li>
+        <li>
+            <strong>Angles of collision:</strong> When two balls collide, you need the angle
+            between their velocity vectors to compute the bounce.
+        </li>
+        <li>
+            <strong>Rotation:</strong> Rotating a point by &theta; around the origin uses sin and
+            cos directly (we will see this in the next lesson on matrices).
+        </li>
+        <li>
+            <strong>Waves and oscillation:</strong> Springs, pendulums, and vibrations all follow
+            sine and cosine curves over time.
+        </li>
+    </ul>
+
+    <div class="key-idea">
+        <strong>Key Idea</strong>
+        If something moves in a circle, oscillates, or rotates, sin and cos are doing the work
+        under the hood. Master the unit circle and you have the key to all of it.
+    </div>
+
+    <!-- ============================================================
+         Interactive Demo: Unit Circle Explorer
+         ============================================================ -->
+    <h2>Try It — Unit Circle Explorer</h2>
+    <p>
+        Drag the point around the circle (or use the slider) to explore how sin and cos change.
+        The <strong style="color:#ef4444;">red line</strong> shows cos (horizontal projection)
+        and the <strong style="color:#3b82f6;">blue line</strong> shows sin (vertical projection).
+    </p>
+
+    <div class="demo-area">
+        <canvas id="unit-circle-canvas" width="700" height="440"></canvas>
+    </div>
+
+    <div class="controls">
+        <div class="control-group" style="min-width: 300px;">
+            <label>Angle</label>
+            <span class="value-display" id="angle-display">0.00&deg; &nbsp;(0.000 rad)</span>
+            <input type="range" id="angle-slider" min="0" max="360" step="1" value="0">
+        </div>
+    </div>
+
+    <div class="readout" id="readout">
+        <span>cos(&theta;) = <strong id="cos-val">1.000</strong></span>
+        <span>sin(&theta;) = <strong id="sin-val">0.000</strong></span>
+        <span>tan(&theta;) = <strong id="tan-val">0.000</strong></span>
+    </div>
+
+    <!-- ============================================================
+         Code Example
+         ============================================================ -->
+    <h2>The Code — Circular Motion</h2>
+    <pre><code>/**
+ * Move an object in a circle of given radius around the origin.
+ * 'time' increases each frame (e.g. from requestAnimationFrame).
+ */
+function circularMotion(time, radius, speed) {
+    // Angle increases linearly with time
+    const angle = time * speed;
+
+    // Convert angle to x/y position using cos and sin
+    const x = radius * Math.cos(angle);
+    const y = radius * Math.sin(angle);
+
+    return { x, y };
+}
+
+// Conversion helpers
+function degreesToRadians(deg) {
+    return deg * (Math.PI / 180);
+}
+
+function radiansToDegrees(rad) {
+    return rad * (180 / Math.PI);
+}
+
+// Example: position at 45 degrees on a circle of radius 5
+const pos = circularMotion(degreesToRadians(45) / 1, 5, 1);
+console.log(pos);
+// { x: 3.536, y: 3.536 }  — equal x and y because 45° is the diagonal</code></pre>
+
+    <!-- ============================================================
+         Exercises
+         ============================================================ -->
+    <h2>Exercises</h2>
+    <ol>
+        <li>
+            Use the slider to set the angle to 90&deg;. What are sin and cos?
+            (sin = 1, cos = 0 — the point is at the top of the circle.)
+        </li>
+        <li>
+            At what angle is sin equal to cos? (45&deg; — the diagonal.) Verify with the slider.
+        </li>
+        <li>
+            At 180&deg;, cos is &minus;1. Why? (The point is at the far left of the circle.)
+        </li>
+        <li>
+            Convert 120&deg; to radians by hand. Then check:
+            <code>120 * Math.PI / 180</code> = ?
+        </li>
+        <li>
+            <strong>Challenge:</strong> Write a function that takes an angle in degrees and a radius,
+            and returns the (x, y) position on a circle of that radius.
+        </li>
+    </ol>
+
+    <div class="nav-footer">
+        <a href="./07-cross-product.html">&larr; Previous: The Cross Product</a>
+        <a href="./09-matrices-transforms.html">Next: Matrices &amp; Transforms &rarr;</a>
+    </div>
+</div>
+
+<!-- ================================================================
+     2D Canvas Demo — Unit Circle
+     ================================================================ -->
+<script>
+(function () {
+    'use strict';
+
+    const canvas = document.getElementById('unit-circle-canvas');
+    const ctx    = canvas.getContext('2d');
+
+    const slider       = document.getElementById('angle-slider');
+    const angleDisplay = document.getElementById('angle-display');
+    const cosVal       = document.getElementById('cos-val');
+    const sinVal       = document.getElementById('sin-val');
+    const tanVal       = document.getElementById('tan-val');
+
+    // --- Layout constants ---
+    // The circle is drawn in the left portion of the canvas, with padding.
+    const circleRadius = 150;                   // px radius of the unit circle drawing
+    const cx = 220;                             // center x of the circle on canvas
+    const cy = canvas.height / 2;               // center y
+
+    // Current angle in radians (updated by slider or drag)
+    let angleDeg = 0;
+
+    // --- Drawing ---
+    function draw() {
+        const w = canvas.width;
+        const h = canvas.height;
+        const angleRad = angleDeg * Math.PI / 180;
+
+        ctx.clearRect(0, 0, w, h);
+
+        // --- Background axes ---
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1;
+        // Horizontal axis
+        ctx.beginPath();
+        ctx.moveTo(cx - circleRadius - 30, cy);
+        ctx.lineTo(cx + circleRadius + 30, cy);
+        ctx.stroke();
+        // Vertical axis
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - circleRadius - 30);
+        ctx.lineTo(cx, cy + circleRadius + 30);
+        ctx.stroke();
+
+        // Axis labels
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '13px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText('+x', cx + circleRadius + 22, cy + 4);
+        ctx.fillText('-x', cx - circleRadius - 22, cy + 4);
+        ctx.fillText('+y', cx, cy - circleRadius - 16);
+        ctx.fillText('-y', cx, cy + circleRadius + 22);
+
+        // Tick marks at -1, 0, 1 on each axis
+        ctx.fillStyle = '#64748b';
+        ctx.font = '11px system-ui';
+        // x-axis ticks
+        ctx.fillText('1', cx + circleRadius, cy + 16);
+        ctx.fillText('-1', cx - circleRadius, cy + 16);
+        // y-axis ticks
+        ctx.textAlign = 'right';
+        ctx.fillText('1', cx - 8, cy - circleRadius + 4);
+        ctx.fillText('-1', cx - 8, cy + circleRadius + 4);
+
+        // --- Unit circle ---
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, circleRadius, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // --- Angle arc ---
+        if (Math.abs(angleDeg) > 0.5) {
+            ctx.strokeStyle = '#a78bfa';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            // Canvas arc goes clockwise; our angle is counter-clockwise,
+            // and canvas y-axis is inverted, so we draw from 0 to -angleRad.
+            ctx.arc(cx, cy, 30, 0, -angleRad, angleRad > 0);
+            ctx.stroke();
+
+            // Angle label
+            ctx.fillStyle = '#7c3aed';
+            ctx.font = '13px system-ui';
+            ctx.textAlign = 'center';
+            const labelAngle = -angleRad / 2;
+            ctx.fillText(
+                '\u03B8',
+                cx + 42 * Math.cos(labelAngle),
+                cy + 42 * Math.sin(labelAngle) + 4
+            );
+        }
+
+        // Point on circle
+        const px = cx + circleRadius * Math.cos(-angleRad); // negate for canvas y
+        const py = cy + circleRadius * Math.sin(-angleRad);
+
+        // --- Cos projection line (red, horizontal) ---
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(px, cy);
+        ctx.stroke();
+        // Label
+        ctx.fillStyle = '#ef4444';
+        ctx.font = 'bold 13px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText('cos', (cx + px) / 2, cy + 18);
+
+        // --- Sin projection line (blue, vertical) ---
+        ctx.strokeStyle = '#3b82f6';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(px, cy);
+        ctx.lineTo(px, py);
+        ctx.stroke();
+        // Label
+        ctx.fillStyle = '#3b82f6';
+        ctx.font = 'bold 13px system-ui';
+        ctx.textAlign = 'left';
+        ctx.fillText('sin', px + 8, (cy + py) / 2 + 4);
+
+        // --- Hypotenuse (radius line) ---
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(px, py);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // --- Point dot ---
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.arc(px, py, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(px, py, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // --- Coordinate label next to point ---
+        const cosValue = Math.cos(angleRad);
+        const sinValue = Math.sin(angleRad);
+        ctx.fillStyle = '#1e293b';
+        ctx.font = '12px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(
+            `(${cosValue.toFixed(2)}, ${sinValue.toFixed(2)})`,
+            px + 12,
+            py - 10
+        );
+
+        // --- Right side: sine and cosine wave previews ---
+        const waveX = 460;
+        const waveW = 210;
+        const waveH = 60;
+
+        // Cosine wave
+        drawWave(waveX, cy - 90, waveW, waveH, angleRad, Math.cos, '#ef4444', 'cos(\u03B8)');
+        // Sine wave
+        drawWave(waveX, cy + 30, waveW, waveH, angleRad, Math.sin, '#3b82f6', 'sin(\u03B8)');
+
+        // --- Update readout values ---
+        const tanValue = Math.abs(cosValue) < 0.0001 ? Infinity : sinValue / cosValue;
+        angleDisplay.textContent = `${angleDeg.toFixed(0)}\u00B0  (${(angleRad).toFixed(3)} rad)`;
+        cosVal.textContent = cosValue.toFixed(3);
+        sinVal.textContent = sinValue.toFixed(3);
+        tanVal.textContent = isFinite(tanValue) ? tanValue.toFixed(3) : '\u221E';
+    }
+
+    /**
+     * Draw a small waveform preview (sin or cos) on the right side of the canvas.
+     * A vertical marker shows the current angle's position on the wave.
+     */
+    function drawWave(x, y, w, h, currentAngle, fn, color, label) {
+        const midY = y + h / 2;
+
+        // Label
+        ctx.fillStyle = color;
+        ctx.font = 'bold 13px system-ui';
+        ctx.textAlign = 'left';
+        ctx.fillText(label, x, y - 6);
+
+        // Horizontal baseline
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x, midY);
+        ctx.lineTo(x + w, midY);
+        ctx.stroke();
+
+        // Wave curve (one full cycle: 0 to 2*PI)
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let i = 0; i <= w; i++) {
+            const angle = (i / w) * Math.PI * 2;
+            const val = fn(angle);
+            const py = midY - val * (h / 2 - 4);
+            if (i === 0) ctx.moveTo(x + i, py);
+            else ctx.lineTo(x + i, py);
+        }
+        ctx.stroke();
+
+        // Marker at current angle
+        // Normalize currentAngle into [0, 2*PI] for the marker position
+        let normAngle = ((currentAngle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+        const markerX = x + (normAngle / (Math.PI * 2)) * w;
+        const markerVal = fn(currentAngle);
+        const markerY = midY - markerVal * (h / 2 - 4);
+
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(markerX, markerY, 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Dashed vertical line from baseline to marker
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(markerX, midY);
+        ctx.lineTo(markerX, markerY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+    }
+
+    // --- Slider input ---
+    slider.addEventListener('input', () => {
+        angleDeg = parseFloat(slider.value);
+        draw();
+    });
+
+    // --- Mouse / touch drag on the canvas ---
+    let dragging = false;
+
+    function angleFromPointer(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        const mx = (clientX - rect.left) * scaleX;
+        const my = (clientY - rect.top) * scaleY;
+        // atan2 with inverted y (canvas y goes down)
+        const rad = Math.atan2(-(my - cy), mx - cx);
+        let deg = rad * (180 / Math.PI);
+        if (deg < 0) deg += 360;
+        return deg;
+    }
+
+    canvas.addEventListener('mousedown', (e) => {
+        dragging = true;
+        angleDeg = angleFromPointer(e.clientX, e.clientY);
+        slider.value = angleDeg;
+        draw();
+    });
+    canvas.addEventListener('mousemove', (e) => {
+        if (!dragging) return;
+        angleDeg = angleFromPointer(e.clientX, e.clientY);
+        slider.value = angleDeg;
+        draw();
+    });
+    canvas.addEventListener('mouseup', () => { dragging = false; });
+    canvas.addEventListener('mouseleave', () => { dragging = false; });
+
+    // Touch events
+    canvas.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        dragging = true;
+        const t = e.touches[0];
+        angleDeg = angleFromPointer(t.clientX, t.clientY);
+        slider.value = angleDeg;
+        draw();
+    }, { passive: false });
+    canvas.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        if (!dragging) return;
+        const t = e.touches[0];
+        angleDeg = angleFromPointer(t.clientX, t.clientY);
+        slider.value = angleDeg;
+        draw();
+    }, { passive: false });
+    canvas.addEventListener('touchend', () => { dragging = false; });
+
+    // --- Initial draw ---
+    draw();
+})();
+</script>
+</body>
+</html>

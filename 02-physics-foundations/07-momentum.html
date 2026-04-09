@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2.7 — Momentum | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸ <a href="./01-what-is-simulation.html">Chapter 2: Physics Foundations</a> ▸ Momentum
+    </div>
+
+    <h1>2.7 — Momentum</h1>
+    <p class="subtitle">Momentum is mass times velocity — and it's always conserved in collisions.</p>
+
+    <h2>What is Momentum?</h2>
+    <p>
+        <strong>Momentum</strong> combines mass and velocity into a single quantity that
+        describes how much "motion" an object has. A heavy truck moving slowly can have the
+        same momentum as a light bullet moving fast.
+    </p>
+
+    <div class="formula">
+        p = m × v &nbsp;&nbsp;(momentum = mass × velocity)
+    </div>
+
+    <p>
+        Momentum is a <strong>vector</strong> — it has both magnitude and direction. A ball
+        moving to the right has positive momentum; a ball moving to the left has negative
+        momentum.
+    </p>
+    <p>
+        Like velocity, momentum has units: <strong>kg·m/s</strong> (kilograms times meters
+        per second).
+    </p>
+
+    <h2>Conservation of Momentum</h2>
+    <p>
+        One of the most powerful principles in physics: <strong>in any collision, the total
+        momentum of the system is conserved</strong>. The total momentum before the collision
+        equals the total momentum after.
+    </p>
+
+    <div class="formula">
+        m₁v₁ + m₂v₂ = m₁v₁' + m₂v₂' &nbsp;&nbsp;(before = after)
+    </div>
+
+    <p>
+        This isn't just an approximation — it's a fundamental law of nature. No matter how
+        complicated the collision, momentum is always conserved (as long as no external forces
+        act during the collision).
+    </p>
+
+    <h2>Elastic Collision Formulas</h2>
+    <p>
+        For a <strong>perfectly elastic collision</strong> (no energy loss), the velocities
+        after collision can be computed directly. When ball B starts at rest:
+    </p>
+
+    <div class="formula">
+        v₁' = ((m₁ - m₂) / (m₁ + m₂)) × v₁ &nbsp;&nbsp;|&nbsp;&nbsp; v₂' = (2m₁ / (m₁ + m₂)) × v₁
+    </div>
+
+    <p>
+        Special cases:
+    </p>
+    <ul>
+        <li><strong>Equal masses:</strong> Ball A stops completely, and Ball B takes all the velocity. (Think: Newton's cradle!)</li>
+        <li><strong>Ball A is much heavier:</strong> Ball A barely slows down, and Ball B shoots off at about twice Ball A's velocity.</li>
+        <li><strong>Ball A is much lighter:</strong> Ball A bounces back at nearly its original speed, and Ball B barely moves.</li>
+    </ul>
+
+    <h2>Impulse: Force Over Time</h2>
+    <p>
+        <strong>Impulse</strong> is the change in momentum. It connects force and time to
+        momentum:
+    </p>
+    <div class="formula">
+        J = F × Δt = Δp = m × Δv
+    </div>
+    <p>
+        This is how collisions actually work: a very large force acts for a very short time,
+        producing a change in momentum. The shorter the collision time (harder surface), the
+        greater the force. This is why catching a ball with "soft hands" (longer contact time)
+        hurts less — same impulse, but the force is spread over a longer time.
+    </p>
+
+    <h2>Demo: 1D Elastic Collision</h2>
+    <p>
+        Ball A (blue) moves to the right and collides with Ball B (orange), which starts
+        stationary. Watch the momentum bars — the total momentum is always conserved, even
+        though each ball's individual momentum changes.
+    </p>
+
+    <div class="demo-area">
+        <canvas id="demoCanvas" width="740" height="400"></canvas>
+    </div>
+
+    <div class="controls">
+        <div class="control-group">
+            <label>Mass A</label>
+            <input type="range" id="massASlider" min="0.5" max="5" value="2" step="0.25">
+            <span class="value-display" id="massAValue">2.00 kg</span>
+        </div>
+        <div class="control-group">
+            <label>Mass B</label>
+            <input type="range" id="massBSlider" min="0.5" max="5" value="2" step="0.25">
+            <span class="value-display" id="massBValue">2.00 kg</span>
+        </div>
+        <div class="control-group">
+            <label>Velocity A</label>
+            <input type="range" id="velASlider" min="50" max="400" value="200" step="10">
+            <span class="value-display" id="velAValue">200 px/s</span>
+        </div>
+        <button id="launchBtn">Launch Collision</button>
+        <button id="resetBtn" class="secondary">Reset</button>
+    </div>
+
+    <div class="readout" id="readout">
+        <span>pA: 0</span> <span>pB: 0</span> <span>Total: 0</span>
+    </div>
+
+    <h2>The Code</h2>
+    <pre><code>// Elastic collision between two balls in 1D
+// Ball B starts stationary (v2 = 0)
+function elasticCollision(m1, m2, v1) {
+    const v1After = ((m1 - m2) / (m1 + m2)) * v1;
+    const v2After = (2 * m1 / (m1 + m2)) * v1;
+    return { v1After, v2After };
+}
+
+// Momentum is always conserved:
+// m1 * v1 + m2 * 0 = m1 * v1After + m2 * v2After
+// You can verify: 2*200 + 2*0 = 2*0 + 2*200 = 400
+
+// For the general case (both balls moving):
+function elasticCollisionGeneral(m1, m2, v1, v2) {
+    const v1After = ((m1 - m2) * v1 + 2 * m2 * v2) / (m1 + m2);
+    const v2After = ((m2 - m1) * v2 + 2 * m1 * v1) / (m1 + m2);
+    return { v1After, v2After };
+}</code></pre>
+
+    <div class="key-idea">
+        <strong>Key Idea</strong>
+        When a ball hits a wall, the wall has effectively infinite mass. Plugging m₂ = ∞ into
+        the formula, v₁' approaches -v₁ — the ball bounces back at the same speed. The wall
+        doesn't move because its mass is infinite. This is exactly the <code>vy = -vy</code>
+        we've been using for wall bounces!
+    </div>
+
+    <h2>Exercises</h2>
+    <ol>
+        <li>Set both masses to 2.0 kg. What happens after the collision? (Ball A should stop, Ball B should take all the velocity.)</li>
+        <li>Set mass A to 5.0 and mass B to 0.5. What happens? Does Ball A slow down much?</li>
+        <li>Set mass A to 0.5 and mass B to 5.0. What happens to Ball A? (It bounces back!)</li>
+        <li>Verify momentum conservation: multiply each mass by its velocity before and after. Do the totals match?</li>
+    </ol>
+
+    <div class="nav-footer">
+        <a href="./06-energy-conservation.html">← Previous: Energy Conservation</a>
+        <a href="../03-your-first-simulation/01-html-canvas-basics.html">Next: Chapter 3 — HTML Canvas Basics →</a>
+    </div>
+</div>
+
+<script>
+    // ── 1D Elastic Collision Demo ──
+    const canvas = document.getElementById('demoCanvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width;
+    const H = canvas.height;
+
+    // --- Layout ---
+    const trackY = 160;          // Y position of the 1D track
+    const barChartY = 260;       // Top of the momentum bar chart area
+    const barChartH = 110;       // Height of the bar chart area
+
+    // --- State ---
+    let massA = 2;
+    let massB = 2;
+    let velA = 200;
+
+    const ballA = { x: 0, vx: 0, radius: 0 };
+    const ballB = { x: 0, vx: 0, radius: 0 };
+
+    let collided = false;       // Has the collision happened?
+    let running = false;        // Is the simulation running?
+    let preCollisionMomentum = 0;
+
+    // Momentum readout values (before and after)
+    let pABefore = 0, pBBefore = 0;
+    let pAAfter = 0, pBAfter = 0;
+
+    /** Compute ball radius from mass for visual cue */
+    function radiusFromMass(m) {
+        return 14 + m * 4;
+    }
+
+    /** Reset simulation to initial state */
+    function resetSim() {
+        ballA.radius = radiusFromMass(massA);
+        ballB.radius = radiusFromMass(massB);
+        ballA.x = 100;
+        ballA.vx = 0;
+        ballB.x = W / 2 + 60;
+        ballB.vx = 0;
+        collided = false;
+        running = false;
+
+        pABefore = 0; pBBefore = 0;
+        pAAfter = 0; pBAfter = 0;
+    }
+
+    /** Launch Ball A toward Ball B */
+    function launch() {
+        resetSim();
+        ballA.vx = velA;
+        ballB.vx = 0;
+        running = true;
+        collided = false;
+
+        pABefore = massA * velA;
+        pBBefore = 0;
+        preCollisionMomentum = pABefore;
+    }
+
+    resetSim();
+
+    // --- Controls ---
+    const massASlider = document.getElementById('massASlider');
+    const massBSlider = document.getElementById('massBSlider');
+    const velASlider = document.getElementById('velASlider');
+
+    massASlider.addEventListener('input', (e) => {
+        massA = parseFloat(e.target.value);
+        document.getElementById('massAValue').textContent = massA.toFixed(2) + ' kg';
+        resetSim();
+    });
+    massBSlider.addEventListener('input', (e) => {
+        massB = parseFloat(e.target.value);
+        document.getElementById('massBValue').textContent = massB.toFixed(2) + ' kg';
+        resetSim();
+    });
+    velASlider.addEventListener('input', (e) => {
+        velA = parseFloat(e.target.value);
+        document.getElementById('velAValue').textContent = velA + ' px/s';
+        resetSim();
+    });
+
+    document.getElementById('launchBtn').addEventListener('click', launch);
+    document.getElementById('resetBtn').addEventListener('click', resetSim);
+
+    // --- Drawing helpers ---
+    function drawBall(x, y, r, color, borderColor, label) {
+        // Shadow
+        ctx.beginPath();
+        ctx.arc(x + 2, y + 2, r, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.08)';
+        ctx.fill();
+
+        // Body
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.strokeStyle = borderColor;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Label
+        ctx.fillStyle = 'white';
+        ctx.font = 'bold 13px system-ui';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, x, y);
+        ctx.textBaseline = 'alphabetic';
+    }
+
+    function drawArrow(x1, y1, x2, y2, color) {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const len = Math.sqrt(dx * dx + dy * dy);
+        if (len < 3) return;
+
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        const headLen = Math.min(8, len * 0.3);
+        const angle = Math.atan2(dy, dx);
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - headLen * Math.cos(angle - 0.35), y2 - headLen * Math.sin(angle - 0.35));
+        ctx.lineTo(x2 - headLen * Math.cos(angle + 0.35), y2 - headLen * Math.sin(angle + 0.35));
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+    }
+
+    /** Draws horizontal momentum bars for comparison */
+    function drawMomentumBars() {
+        const currentPA = massA * ballA.vx;
+        const currentPB = massB * ballB.vx;
+        const totalP = currentPA + currentPB;
+
+        // Max momentum for scaling
+        const maxP = Math.max(Math.abs(preCollisionMomentum) || 1, Math.abs(totalP), 1) * 1.2;
+        const barScale = (W / 2 - 80) / maxP;
+
+        const centerX = W / 2;
+        const barHeight = 22;
+        const labels = ['Ball A (p)', 'Ball B (p)', 'Total (p)'];
+        const values = [currentPA, currentPB, totalP];
+        const colors = ['#3b82f6', '#f59e0b', '#64748b'];
+
+        ctx.fillStyle = '#1a1a2e';
+        ctx.font = 'bold 13px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText('Momentum', centerX, barChartY - 5);
+
+        // Zero line
+        ctx.beginPath();
+        ctx.setLineDash([3, 3]);
+        ctx.moveTo(centerX, barChartY + 5);
+        ctx.lineTo(centerX, barChartY + barChartH);
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '10px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText('0', centerX, barChartY + barChartH + 12);
+
+        for (let i = 0; i < 3; i++) {
+            const by = barChartY + 10 + i * (barHeight + 12);
+            const barW = values[i] * barScale;
+
+            // Label
+            ctx.fillStyle = '#64748b';
+            ctx.font = '11px system-ui';
+            ctx.textAlign = 'right';
+            ctx.fillText(labels[i], centerX - (W / 2 - 70), by + barHeight / 2 + 4);
+
+            // Bar
+            if (Math.abs(barW) > 1) {
+                ctx.fillStyle = colors[i];
+                ctx.globalAlpha = i === 2 ? 0.5 : 0.7;
+                const rx = barW > 0 ? centerX : centerX + barW;
+                const rw = Math.abs(barW);
+                ctx.fillRect(rx, by, rw, barHeight);
+                ctx.globalAlpha = 1;
+
+                // Border for total bar
+                if (i === 2) {
+                    ctx.strokeStyle = '#1a1a2e';
+                    ctx.lineWidth = 1.5;
+                    ctx.strokeRect(rx, by, rw, barHeight);
+                }
+            }
+
+            // Value
+            ctx.fillStyle = '#1a1a2e';
+            ctx.font = 'bold 11px monospace';
+            ctx.textAlign = barW >= 0 ? 'left' : 'right';
+            const valX = centerX + barW + (barW >= 0 ? 6 : -6);
+            ctx.fillText(values[i].toFixed(0), valX, by + barHeight / 2 + 4);
+        }
+    }
+
+    // --- Main loop ---
+    let lastTime = performance.now();
+
+    function loop(now) {
+        const dt = Math.min((now - lastTime) / 1000, 0.05);
+        lastTime = now;
+
+        // --- Physics ---
+        if (running) {
+            // Move balls
+            ballA.x += ballA.vx * dt;
+            ballB.x += ballB.vx * dt;
+
+            // Check for collision
+            if (!collided) {
+                const dist = ballB.x - ballA.x;
+                const minDist = ballA.radius + ballB.radius;
+
+                if (dist <= minDist && ballA.vx > ballB.vx) {
+                    // Elastic collision formulas
+                    const v1 = ballA.vx;
+                    const v2 = ballB.vx;
+                    const m1 = massA;
+                    const m2 = massB;
+
+                    ballA.vx = ((m1 - m2) * v1 + 2 * m2 * v2) / (m1 + m2);
+                    ballB.vx = ((m2 - m1) * v2 + 2 * m1 * v1) / (m1 + m2);
+
+                    // Separate balls so they don't overlap
+                    const overlap = minDist - dist;
+                    ballA.x -= overlap / 2;
+                    ballB.x += overlap / 2;
+
+                    collided = true;
+                    pAAfter = massA * ballA.vx;
+                    pBAfter = massB * ballB.vx;
+                }
+            }
+
+            // Bounce off walls
+            if (ballA.x - ballA.radius < 0) {
+                ballA.x = ballA.radius;
+                ballA.vx = Math.abs(ballA.vx);
+            }
+            if (ballA.x + ballA.radius > W) {
+                ballA.x = W - ballA.radius;
+                ballA.vx = -Math.abs(ballA.vx);
+            }
+            if (ballB.x - ballB.radius < 0) {
+                ballB.x = ballB.radius;
+                ballB.vx = Math.abs(ballB.vx);
+            }
+            if (ballB.x + ballB.radius > W) {
+                ballB.x = W - ballB.radius;
+                ballB.vx = -Math.abs(ballB.vx);
+            }
+        }
+
+        // --- Draw ---
+        ctx.clearRect(0, 0, W, H);
+
+        // Track line
+        ctx.beginPath();
+        ctx.moveTo(10, trackY + 35);
+        ctx.lineTo(W - 10, trackY + 35);
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Track label
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '10px system-ui';
+        ctx.textAlign = 'left';
+        ctx.fillText('1D track (frictionless)', 12, trackY + 52);
+
+        // Title
+        ctx.fillStyle = '#1a1a2e';
+        ctx.font = 'bold 14px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText('Elastic Collision on a 1D Track', W / 2, 22);
+
+        // Status text
+        ctx.fillStyle = '#64748b';
+        ctx.font = '12px system-ui';
+        ctx.textAlign = 'center';
+        if (!running) {
+            ctx.fillText('Set masses and velocity, then click "Launch Collision"', W / 2, 42);
+        } else if (!collided) {
+            ctx.fillText('Ball A approaching Ball B...', W / 2, 42);
+        } else {
+            ctx.fillText('Collision occurred! Momentum is conserved.', W / 2, 42);
+        }
+
+        // Draw velocity arrows above balls
+        if (Math.abs(ballA.vx) > 2) {
+            drawArrow(ballA.x, trackY - ballA.radius - 15, ballA.x + ballA.vx * 0.2, trackY - ballA.radius - 15, '#3b82f6');
+            ctx.fillStyle = '#1e40af';
+            ctx.font = '10px monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('v=' + ballA.vx.toFixed(0), ballA.x, trackY - ballA.radius - 25);
+        }
+        if (Math.abs(ballB.vx) > 2) {
+            drawArrow(ballB.x, trackY - ballB.radius - 15, ballB.x + ballB.vx * 0.2, trackY - ballB.radius - 15, '#f59e0b');
+            ctx.fillStyle = '#b45309';
+            ctx.font = '10px monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('v=' + ballB.vx.toFixed(0), ballB.x, trackY - ballB.radius - 25);
+        }
+
+        // Draw mass labels under balls
+        ctx.font = '10px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#64748b';
+        ctx.fillText('m=' + massA.toFixed(1) + 'kg', ballA.x, trackY + 28);
+        ctx.fillText('m=' + massB.toFixed(1) + 'kg', ballB.x, trackY + 28);
+
+        // Draw balls
+        drawBall(ballA.x, trackY, ballA.radius, '#3b82f6', '#1e40af', 'A');
+        drawBall(ballB.x, trackY, ballB.radius, '#f59e0b', '#b45309', 'B');
+
+        // Collision flash effect
+        if (collided && !running) {
+            // Not needed here; collision is already handled
+        }
+
+        // Draw momentum bars
+        drawMomentumBars();
+
+        // Divider line
+        ctx.beginPath();
+        ctx.moveTo(10, barChartY - 15);
+        ctx.lineTo(W - 10, barChartY - 15);
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // Update readout
+        const currentPA = massA * ballA.vx;
+        const currentPB = massB * ballB.vx;
+        const spans = document.getElementById('readout').querySelectorAll('span');
+        spans[0].textContent = 'pA: ' + currentPA.toFixed(0);
+        spans[1].textContent = 'pB: ' + currentPB.toFixed(0);
+        spans[2].textContent = 'Total: ' + (currentPA + currentPB).toFixed(0);
+
+        requestAnimationFrame(loop);
+    }
+
+    requestAnimationFrame(loop);
+</script>
+</body>
+</html>

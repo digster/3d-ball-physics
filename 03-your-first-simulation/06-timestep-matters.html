@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3.6 — Timestep Matters | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸ <a href="./01-html-canvas-basics.html">Chapter 3: Your First Simulation</a> ▸ Timestep Matters
+    </div>
+
+    <h1>3.6 — Timestep Matters</h1>
+    <p class="subtitle">How you handle time can make or break your simulation.</p>
+
+    <h2>Three Approaches to Time</h2>
+    <p>
+        We've seen that <code>dt</code> affects simulation accuracy. But how should we
+        compute <code>dt</code>? There are three main approaches:
+    </p>
+
+    <h3>1. Variable Timestep</h3>
+    <p>
+        Use the actual elapsed time since the last frame as <code>dt</code>. This is what we've
+        been doing so far. It's simple, but problematic:
+    </p>
+    <ul>
+        <li>If a frame takes too long (e.g., 100ms due to a garbage collection pause), <code>dt</code> is huge and physics breaks</li>
+        <li>Physics behavior changes with frame rate — not reproducible</li>
+        <li>Can spiral out of control: slow frame &rarr; big dt &rarr; more computation &rarr; slower frame</li>
+    </ul>
+
+    <h3>2. Fixed Timestep (Naive)</h3>
+    <p>
+        Always use the same <code>dt</code> regardless of real time. For example, always step
+        with <code>dt = 1/120</code>. Problem: if the real frame takes longer than 1/120 seconds,
+        the simulation runs in slow motion.
+    </p>
+
+    <h3>3. Fixed Timestep with Accumulator (The Right Way)</h3>
+    <p>
+        The best approach: accumulate real elapsed time, then run as many fixed-size physics
+        steps as needed to "catch up." This gives us fixed, reproducible physics while
+        keeping up with real time.
+    </p>
+
+    <div class="formula">
+        accumulator += realDt<br>
+        while (accumulator >= fixedDt) {<br>
+        &nbsp;&nbsp;step(fixedDt)<br>
+        &nbsp;&nbsp;accumulator -= fixedDt<br>
+        }
+    </div>
+
+    <pre><code>const FIXED_DT = 1 / 120;  // Always simulate at 120 Hz
+let accumulator = 0;
+let lastTime = performance.now();
+
+function animate(currentTime) {
+    let realDt = (currentTime - lastTime) / 1000;
+    lastTime = currentTime;
+
+    // Clamp to prevent spiral of death
+    if (realDt > 0.25) realDt = 0.25;
+
+    // Accumulate real time
+    accumulator += realDt;
+
+    // Run as many fixed steps as needed
+    while (accumulator >= FIXED_DT) {
+        physicsStep(FIXED_DT);
+        accumulator -= FIXED_DT;
+    }
+
+    draw();
+    requestAnimationFrame(animate);
+}</code></pre>
+
+    <div class="key-idea">
+        <strong>Key Idea</strong>
+        The accumulator pattern decouples physics from rendering. Physics always runs at
+        the same rate (e.g., 120 Hz), but rendering can happen at any frame rate. This
+        makes the simulation <strong>deterministic</strong> and <strong>stable</strong>.
+    </div>
+
+    <h2>The Spiral of Death</h2>
+    <p>
+        What if the physics takes longer than the time it's supposed to simulate? The accumulator
+        grows, requiring more steps, which takes even longer, making the accumulator grow
+        even more. This is the <strong>spiral of death</strong>.
+    </p>
+    <p>
+        The fix is simple: clamp <code>realDt</code> to a maximum value (e.g., 250ms). If a
+        frame takes longer than that, the simulation slows down gracefully rather than
+        spiraling out of control.
+    </p>
+
+    <div class="warning">
+        <strong>Warning</strong>
+        Never skip the <code>realDt</code> clamp. Without it, a single slow frame (e.g., when
+        switching tabs) can pump thousands of physics steps into the accumulator, freezing
+        the simulation.
+    </div>
+
+    <h2>Try It — Variable vs. Fixed Timestep</h2>
+    <p>
+        Two balls side by side. The left uses variable timestep, the right uses a fixed
+        timestep with an accumulator. Enable "Simulate Lag" to artificially slow frames —
+        watch the left ball become unstable while the right stays consistent.
+    </p>
+
+    <div class="demo-area">
+        <canvas id="tsCanvas" width="760" height="420"></canvas>
+    </div>
+
+    <div class="controls">
+        <div class="control-group">
+            <label>Lag Simulation</label>
+            <button id="lagToggle">Lag: OFF</button>
+        </div>
+        <div class="control-group">
+            <label>Lag Amount (ms per frame)</label>
+            <input type="range" id="lagSlider" min="10" max="100" value="40">
+            <span class="value-display" id="lagVal">40 ms</span>
+        </div>
+        <div class="control-group">
+            <label>Fixed dt (Hz)</label>
+            <input type="range" id="fixedHzSlider" min="30" max="240" value="120">
+            <span class="value-display" id="fixedHzVal">120 Hz</span>
+        </div>
+        <div class="control-group" style="justify-content: flex-end;">
+            <button id="tsResetBtn">Reset Both</button>
+        </div>
+    </div>
+
+    <div class="readout" id="readout">
+        <span>FPS: --</span>
+        <span>Left Y: --</span>
+        <span>Right Y: --</span>
+    </div>
+
+    <h2>When to Use What</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Approach</th>
+                <th>Pros</th>
+                <th>Cons</th>
+                <th>Use When</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>Variable dt</td>
+                <td>Simple</td>
+                <td>Non-deterministic, unstable</td>
+                <td>Quick prototypes only</td>
+            </tr>
+            <tr>
+                <td>Fixed dt (naive)</td>
+                <td>Deterministic</td>
+                <td>Can't keep up with real time</td>
+                <td>Turn-based or offline sims</td>
+            </tr>
+            <tr>
+                <td>Fixed dt + accumulator</td>
+                <td>Deterministic, robust</td>
+                <td>Slightly more complex</td>
+                <td>Real-time physics (games, sims)</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <h2>The Code</h2>
+    <pre><code>// ── Fixed Timestep with Accumulator ──
+const FIXED_DT = 1 / 120;
+let accumulator = 0;
+let lastTime = performance.now();
+
+function physicsStep(dt) {
+    ball.vy += gravity * dt;
+    ball.y += ball.vy * dt;
+
+    // Floor bounce
+    if (ball.y + ball.radius > floorY) {
+        ball.y = floorY - ball.radius;
+        ball.vy *= -restitution;
+    }
+}
+
+function animate(currentTime) {
+    let realDt = (currentTime - lastTime) / 1000;
+    lastTime = currentTime;
+
+    // Clamp to prevent spiral of death
+    if (realDt > 0.25) realDt = 0.25;
+
+    accumulator += realDt;
+
+    // Run fixed-size physics steps until we've caught up
+    while (accumulator >= FIXED_DT) {
+        physicsStep(FIXED_DT);
+        accumulator -= FIXED_DT;
+    }
+
+    // Draw at whatever rate the browser requests
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawBall();
+
+    requestAnimationFrame(animate);
+}
+
+requestAnimationFrame(animate);</code></pre>
+
+    <h2>Exercises</h2>
+    <ol>
+        <li>Enable lag at 80ms. Which ball stays faithful to real physics?</li>
+        <li>Change the fixed Hz to 30. Does the right ball still behave correctly? What about at 240 Hz?</li>
+        <li>Why do we clamp <code>realDt</code> to 0.25 seconds? What would happen if we clamped it to a smaller value like 0.05?</li>
+    </ol>
+
+    <div class="nav-footer">
+        <a href="./05-euler-integration.html">&larr; Prev: Euler Integration</a>
+        <a href="./07-verlet-integration.html">Next: Verlet Integration &rarr;</a>
+    </div>
+</div>
+
+<script>
+    // ── Timestep Comparison Demo ──
+    const canvas = document.getElementById('tsCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const lagToggle = document.getElementById('lagToggle');
+    const lagSlider = document.getElementById('lagSlider');
+    const lagVal = document.getElementById('lagVal');
+    const fixedHzSlider = document.getElementById('fixedHzSlider');
+    const fixedHzVal = document.getElementById('fixedHzVal');
+    const tsResetBtn = document.getElementById('tsResetBtn');
+    const readout = document.getElementById('readout');
+
+    // Layout
+    const halfW = canvas.width / 2;
+    const floorY = canvas.height - 30;
+    const gravity = 600;
+    const restitution = 0.85;
+
+    // Simulation state
+    let lagEnabled = false;
+    let lagAmount = 40;   // ms of artificial lag
+    let fixedHz = 120;
+
+    /**
+     * Creates a fresh ball state.
+     */
+    function makeBall(xCenter) {
+        return { x: xCenter, y: 40, vy: 0, radius: 18 };
+    }
+
+    let ballVar = makeBall(halfW / 2);      // Variable timestep ball
+    let ballFixed = makeBall(halfW + halfW / 2); // Fixed timestep ball
+    let accumulator = 0;
+
+    let lastTime = performance.now();
+    let fpsFrames = 0;
+    let fpsTime = 0;
+    let currentFps = 0;
+
+    /**
+     * One physics step for a ball.
+     */
+    function physicsStep(ball, dt) {
+        ball.vy += gravity * dt;
+        ball.y += ball.vy * dt;
+
+        // Floor
+        if (ball.y + ball.radius > floorY) {
+            ball.y = floorY - ball.radius;
+            ball.vy *= -restitution;
+            if (Math.abs(ball.vy) < 8) ball.vy = 0;
+        }
+
+        // Ceiling
+        if (ball.y - ball.radius < 0) {
+            ball.y = ball.radius;
+            ball.vy *= -restitution;
+        }
+    }
+
+    /**
+     * Draws a ball with label.
+     */
+    function drawBall(ball, label, sublabel) {
+        // Shadow
+        ctx.beginPath();
+        ctx.ellipse(ball.x, floorY + 4, ball.radius * 0.7, 3, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+        ctx.fill();
+
+        // Ball
+        ctx.beginPath();
+        ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+        ctx.fillStyle = '#3b82f6';
+        ctx.fill();
+        ctx.strokeStyle = '#1e40af';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Highlight
+        ctx.beginPath();
+        ctx.arc(ball.x - 5, ball.y - 5, ball.radius * 0.3, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+        ctx.fill();
+
+        // Labels
+        ctx.fillStyle = '#1a1a2e';
+        ctx.font = 'bold 13px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText(label, ball.x, 20);
+        ctx.fillStyle = '#64748b';
+        ctx.font = '11px system-ui';
+        ctx.fillText(sublabel, ball.x, 36);
+    }
+
+    /**
+     * Artificially wastes time to simulate lag (blocking delay).
+     */
+    function simulateLag(ms) {
+        const end = performance.now() + ms;
+        while (performance.now() < end) {
+            // Busy wait — deliberately wasteful to simulate heavy work
+        }
+    }
+
+    /**
+     * Resets both simulations.
+     */
+    function resetAll() {
+        ballVar = makeBall(halfW / 2);
+        ballFixed = makeBall(halfW + halfW / 2);
+        accumulator = 0;
+        lastTime = performance.now();
+    }
+
+    /**
+     * Main animation loop.
+     */
+    function animate(currentTime) {
+        // Simulate lag by blocking BEFORE computing dt
+        if (lagEnabled) {
+            simulateLag(lagAmount);
+        }
+
+        let realDt = (currentTime - lastTime) / 1000;
+        lastTime = currentTime;
+
+        // FPS tracking
+        fpsFrames++;
+        fpsTime += realDt;
+        if (fpsTime >= 0.5) {
+            currentFps = Math.round(fpsFrames / fpsTime);
+            fpsFrames = 0;
+            fpsTime = 0;
+        }
+
+        // Clamp realDt to prevent catastrophic accumulation
+        if (realDt > 0.25) realDt = 0.25;
+
+        // === Variable Timestep Ball (left) ===
+        // Uses raw dt — unstable under lag
+        physicsStep(ballVar, realDt);
+
+        // === Fixed Timestep Ball (right) ===
+        // Uses accumulator pattern — stable regardless of frame rate
+        const fixedDt = 1 / fixedHz;
+        accumulator += realDt;
+        let steps = 0;
+        const maxSteps = 20; // Safety limit to prevent spiral of death
+        while (accumulator >= fixedDt && steps < maxSteps) {
+            physicsStep(ballFixed, fixedDt);
+            accumulator -= fixedDt;
+            steps++;
+        }
+
+        // --- Clear ---
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Divider
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(halfW, 0);
+        ctx.lineTo(halfW, canvas.height);
+        ctx.stroke();
+
+        // Floor lines
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, floorY);
+        ctx.lineTo(canvas.width, floorY);
+        ctx.stroke();
+
+        // Lag indicator
+        if (lagEnabled) {
+            ctx.fillStyle = 'rgba(239, 68, 68, 0.1)';
+            ctx.fillRect(0, 0, halfW, canvas.height);
+            ctx.fillStyle = '#e11d48';
+            ctx.font = 'bold 12px system-ui';
+            ctx.textAlign = 'center';
+            ctx.fillText('SIMULATED LAG ACTIVE', halfW / 2, canvas.height - 8);
+        }
+
+        // Draw balls
+        drawBall(ballVar, 'Variable dt', `dt = ${(realDt * 1000).toFixed(0)} ms`);
+        drawBall(ballFixed, 'Fixed dt + Accumulator', `dt = ${(1000 / fixedHz).toFixed(1)} ms`);
+
+        // Readout
+        const spans = readout.querySelectorAll('span');
+        spans[0].textContent = `FPS: ${currentFps}`;
+        spans[1].textContent = `Left Y: ${Math.round(ballVar.y)}`;
+        spans[2].textContent = `Right Y: ${Math.round(ballFixed.y)}`;
+
+        requestAnimationFrame(animate);
+    }
+
+    // --- Controls ---
+    lagToggle.addEventListener('click', () => {
+        lagEnabled = !lagEnabled;
+        lagToggle.textContent = lagEnabled ? 'Lag: ON' : 'Lag: OFF';
+        lagToggle.style.background = lagEnabled ? '#e11d48' : '';
+    });
+
+    lagSlider.addEventListener('input', () => {
+        lagAmount = parseInt(lagSlider.value);
+        lagVal.textContent = lagAmount + ' ms';
+    });
+
+    fixedHzSlider.addEventListener('input', () => {
+        fixedHz = parseInt(fixedHzSlider.value);
+        fixedHzVal.textContent = fixedHz + ' Hz';
+    });
+
+    tsResetBtn.addEventListener('click', resetAll);
+
+    // Touch support: native for buttons and sliders
+    canvas.style.cursor = 'default';
+
+    // Start
+    requestAnimationFrame(animate);
+</script>
+</body>
+</html>

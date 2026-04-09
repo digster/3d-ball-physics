@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3.3 — A Ball Falling | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸ <a href="./01-html-canvas-basics.html">Chapter 3: Your First Simulation</a> ▸ A Ball Falling
+    </div>
+
+    <h1>3.3 — A Ball Falling</h1>
+    <p class="subtitle">Apply gravity in a loop and watch the ball accelerate downward.</p>
+
+    <h2>Putting It Together</h2>
+    <p>
+        We now have all the pieces: we know how to draw on a canvas (Lesson 3.1), we know
+        how to run an animation loop with delta time (Lesson 3.2), and from Chapter 2 we
+        know that gravity is a constant downward acceleration. Let's combine them.
+    </p>
+
+    <h2>The Physics: Gravity as Acceleration</h2>
+    <p>
+        Gravity accelerates objects at roughly <code>9.81 m/s&sup2;</code> on Earth. In our
+        simulation, "meters" are pixels and we can scale gravity to whatever feels right.
+        Each frame, gravity increases the ball's downward velocity, and that velocity moves
+        the ball's position:
+    </p>
+
+    <div class="formula">
+        velocity.y += gravity &times; dt<br>
+        position.y += velocity.y &times; dt
+    </div>
+
+    <p>
+        Notice the order matters: we update velocity <em>first</em>, then use the new
+        velocity to update position. This is called <strong>semi-implicit Euler integration</strong>
+        (we'll study it formally in Lesson 3.5).
+    </p>
+
+    <div class="key-idea">
+        <strong>Key Idea</strong>
+        Constant acceleration means the velocity keeps <em>increasing</em> every frame. The ball
+        doesn't just move — it moves <strong>faster and faster</strong>. This is exactly what you
+        see when you drop something in real life.
+    </div>
+
+    <h2>Try It — A Falling Ball</h2>
+    <p>
+        The ball starts near the top and accelerates downward under gravity. Watch the velocity
+        arrow grow as it falls. Adjust gravity with the slider or hit "Drop Again" to reset.
+    </p>
+
+    <div class="demo-area">
+        <canvas id="fallCanvas" width="760" height="420"></canvas>
+    </div>
+
+    <div class="controls">
+        <div class="control-group">
+            <label>Gravity (px/s&sup2;)</label>
+            <input type="range" id="gravitySlider" min="0" max="2000" value="600" step="50">
+            <span class="value-display" id="gravityVal">600</span>
+        </div>
+        <div class="control-group" style="justify-content: flex-end;">
+            <button id="dropBtn">Drop Again</button>
+        </div>
+    </div>
+
+    <div class="readout" id="readout">
+        <span>Pos Y: 0</span>
+        <span>Vel Y: 0</span>
+        <span>Time: 0.00 s</span>
+    </div>
+
+    <h2>Observing Acceleration</h2>
+    <p>
+        Watch the velocity arrow carefully. When you first drop the ball, it's tiny — the ball
+        is barely moving. But each frame, gravity adds to the velocity, so the arrow grows
+        longer and longer. The ball covers more and more distance each frame.
+    </p>
+    <p>
+        This is the hallmark of constant acceleration: <strong>velocity increases linearly,
+        and position increases quadratically</strong> (as a function of time). If you plotted
+        position vs. time, you'd get a parabola.
+    </p>
+
+    <div class="note">
+        <strong>Note</strong>
+        The ball falls off the bottom of the canvas — there's no floor yet! We'll add collision
+        detection with the ground in the next lesson.
+    </div>
+
+    <h2>The Code</h2>
+    <pre><code>const canvas = document.getElementById('fallCanvas');
+const ctx = canvas.getContext('2d');
+
+// Ball state
+let ball = {
+    x: canvas.width / 2,
+    y: 50,           // Start near the top
+    vy: 0,           // Vertical velocity (starts at 0)
+    radius: 20
+};
+
+const gravity = 600; // px/s² (adjustable)
+let lastTime = performance.now();
+
+function animate(currentTime) {
+    const dt = Math.min((currentTime - lastTime) / 1000, 0.1);
+    lastTime = currentTime;
+
+    // --- Clear ---
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // --- Update physics ---
+    ball.vy += gravity * dt;    // Acceleration changes velocity
+    ball.y  += ball.vy * dt;    // Velocity changes position
+
+    // --- Draw the ball ---
+    ctx.beginPath();
+    ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+    ctx.fillStyle = '#3b82f6';
+    ctx.fill();
+
+    requestAnimationFrame(animate);
+}
+
+requestAnimationFrame(animate);</code></pre>
+
+    <h2>Exercises</h2>
+    <ol>
+        <li>Set gravity to 0. What happens? (The ball stays put — no acceleration, no velocity change.)</li>
+        <li>Set gravity very high (2000). How quickly does the ball fall off screen?</li>
+        <li>Can you mentally predict where the ball will be after 1 second with gravity = 600? (Hint: <code>y = &frac12; g t&sup2; = 0.5 &times; 600 &times; 1&sup2; = 300 px</code>)</li>
+    </ol>
+
+    <div class="nav-footer">
+        <a href="./02-animation-loop.html">&larr; Prev: The Animation Loop</a>
+        <a href="./04-ball-bouncing-2d.html">Next: Ball Bouncing &rarr;</a>
+    </div>
+</div>
+
+<script>
+    // ── Falling Ball Demo ──
+    const canvas = document.getElementById('fallCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const gravitySlider = document.getElementById('gravitySlider');
+    const gravityVal = document.getElementById('gravityVal');
+    const dropBtn = document.getElementById('dropBtn');
+    const readout = document.getElementById('readout');
+
+    // Ball state
+    let ball = {
+        x: canvas.width / 2,
+        y: 50,
+        vy: 0,
+        radius: 22
+    };
+
+    let gravity = 600;
+    let elapsedTime = 0;
+    let lastTime = performance.now();
+    let stopped = false; // True when ball is off-screen and we stop updating
+
+    /**
+     * Resets the ball to its starting position at the top.
+     */
+    function resetBall() {
+        ball.y = ball.radius + 20;
+        ball.vy = 0;
+        elapsedTime = 0;
+        stopped = false;
+        lastTime = performance.now();
+    }
+
+    /**
+     * Draws a velocity arrow below the ball showing current vy.
+     * Arrow length is proportional to velocity.
+     */
+    function drawVelocityArrow() {
+        const arrowScale = 0.15; // Scale velocity to pixels for the arrow
+        const arrowLen = Math.min(ball.vy * arrowScale, 180); // Clamp max length
+
+        if (Math.abs(arrowLen) < 2) return; // Don't draw tiny arrows
+
+        const startX = ball.x;
+        const startY = ball.y + ball.radius + 5;
+        const endY = startY + arrowLen;
+
+        // Arrow shaft
+        ctx.beginPath();
+        ctx.moveTo(startX, startY);
+        ctx.lineTo(startX, endY);
+        ctx.strokeStyle = '#e11d48';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // Arrow head
+        const headSize = 8;
+        ctx.beginPath();
+        ctx.moveTo(startX, endY);
+        ctx.lineTo(startX - headSize, endY - headSize);
+        ctx.lineTo(startX + headSize, endY - headSize);
+        ctx.closePath();
+        ctx.fillStyle = '#e11d48';
+        ctx.fill();
+
+        // Label
+        ctx.fillStyle = '#e11d48';
+        ctx.font = '12px system-ui';
+        ctx.textAlign = 'left';
+        ctx.fillText(`v = ${Math.round(ball.vy)} px/s`, startX + 14, startY + arrowLen / 2 + 4);
+    }
+
+    /**
+     * Main animation loop.
+     */
+    function animate(currentTime) {
+        const dt = Math.min((currentTime - lastTime) / 1000, 0.1);
+        lastTime = currentTime;
+
+        gravity = parseInt(gravitySlider.value);
+
+        // --- Clear ---
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Draw ground reference (dashed line at bottom)
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([8, 6]);
+        ctx.beginPath();
+        ctx.moveTo(0, canvas.height - 10);
+        ctx.lineTo(canvas.width, canvas.height - 10);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Draw "no floor" label
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '12px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText('(no floor — ball falls off screen)', canvas.width / 2, canvas.height - 18);
+
+        // Draw starting position marker
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.arc(ball.x, ball.radius + 20, ball.radius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '11px system-ui';
+        ctx.textAlign = 'left';
+        ctx.fillText('start', ball.x + ball.radius + 8, ball.radius + 24);
+
+        // --- Update physics (only if ball is on screen) ---
+        if (!stopped) {
+            ball.vy += gravity * dt;   // Gravity accelerates the ball
+            ball.y += ball.vy * dt;    // Velocity moves the ball
+            elapsedTime += dt;
+
+            // Stop updating once far off screen
+            if (ball.y > canvas.height + 200) {
+                stopped = true;
+            }
+        }
+
+        // --- Draw the ball (only if visible) ---
+        if (ball.y + ball.radius > 0 && ball.y - ball.radius < canvas.height + 50) {
+            // Shadow
+            ctx.beginPath();
+            ctx.arc(ball.x + 3, ball.y + 3, ball.radius, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+            ctx.fill();
+
+            // Ball body
+            ctx.beginPath();
+            ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+            ctx.fillStyle = '#3b82f6';
+            ctx.fill();
+            ctx.strokeStyle = '#1e40af';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Highlight
+            ctx.beginPath();
+            ctx.arc(ball.x - 6, ball.y - 6, ball.radius * 0.35, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+            ctx.fill();
+
+            // Velocity arrow
+            drawVelocityArrow();
+        }
+
+        // --- Update readout ---
+        const spans = readout.querySelectorAll('span');
+        spans[0].textContent = `Pos Y: ${Math.round(ball.y)}`;
+        spans[1].textContent = `Vel Y: ${Math.round(ball.vy)} px/s`;
+        spans[2].textContent = `Time: ${elapsedTime.toFixed(2)} s`;
+
+        requestAnimationFrame(animate);
+    }
+
+    // --- Controls ---
+    gravitySlider.addEventListener('input', () => {
+        gravityVal.textContent = gravitySlider.value;
+    });
+
+    dropBtn.addEventListener('click', resetBall);
+
+    // Touch support for the drop button (already native for <button>)
+    // Canvas touch/click: no interaction needed for this demo
+
+    // Start animation
+    requestAnimationFrame(animate);
+</script>
+</body>
+</html>

@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>6.4 — Narrow Phase | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸
+        <a href="./01-sphere-plane.html">Chapter 6: Collision Detection</a> ▸
+        Narrow Phase
+    </div>
+
+    <h1>6.4 — Narrow Phase</h1>
+    <p class="subtitle">After broad phase filters candidates, the narrow phase does the precise overlap test and computes the contact manifold.</p>
+
+    <h2>What the Narrow Phase Computes</h2>
+    <p>
+        The broad phase gives us "these pairs <em>might</em> collide." The narrow phase answers:
+        "Do they <em>actually</em> overlap, and if so, exactly how?"
+    </p>
+    <p>
+        The output is a <strong>contact manifold</strong> — a data structure containing:
+    </p>
+    <ul>
+        <li><strong>Normal</strong> — the direction to push the objects apart</li>
+        <li><strong>Penetration depth</strong> — how far they overlap</li>
+        <li><strong>Contact point</strong> — where on each surface the contact occurs</li>
+    </ul>
+    <p>
+        This contact manifold is then consumed by Chapter 7's collision <em>response</em> code.
+    </p>
+
+    <div class="key-idea">
+        <strong>Detection vs Response</strong>
+        The narrow phase only <em>detects</em> and <em>describes</em> the collision.
+        It doesn't move anything or change velocities — that's the response phase.
+        Keeping these separate makes the code cleaner and easier to debug.
+    </div>
+
+    <h2>Sphere-Sphere Contact Manifold</h2>
+    <div class="formula">
+        dist = |posA − posB|<br>
+        normal = (posA − posB) / dist<br>
+        depth = (radiusA + radiusB) − dist<br>
+        contactPoint = posB + normal × radiusB
+    </div>
+
+    <h2>Interactive Demo</h2>
+    <p>Two spheres. When overlapping, the contact manifold is visualized: normal vector (green arrow), penetration depth (red bar), and contact point (yellow dot).</p>
+
+    <div class="demo-area">
+        <canvas id="canvas" width="720" height="420"></canvas>
+    </div>
+    <div class="controls" id="controls"></div>
+    <div class="readout" id="readout">
+        <span>Distance: 4.00</span>
+        <span>Overlap: None</span>
+        <span>Contact: (0, 0)</span>
+    </div>
+
+    <h2>The Code</h2>
+    <pre><code>/**
+ * Narrow phase: compute the full contact manifold for two spheres.
+ * This is what you feed to the collision response system.
+ */
+function narrowPhase(ballA, ballB) {
+    const diff = {
+        x: ballA.x - ballB.x,
+        y: ballA.y - ballB.y
+    };
+    const dist = Math.sqrt(diff.x * diff.x + diff.y * diff.y);
+    const minDist = ballA.radius + ballB.radius;
+
+    if (dist >= minDist) return null; // No collision
+
+    // Avoid divide-by-zero if spheres are at same position
+    const nx = dist > 0.0001 ? diff.x / dist : 0;
+    const ny = dist > 0.0001 ? diff.y / dist : 1;
+
+    const depth = minDist - dist;
+
+    // Contact point: on B's surface, closest to A
+    const contactX = ballB.x + nx * ballB.radius;
+    const contactY = ballB.y + ny * ballB.radius;
+
+    return {
+        normal: { x: nx, y: ny },  // Push A in this direction
+        depth,                       // How far to separate them
+        contactPoint: { x: contactX, y: contactY }
+    };
+}
+
+// Example usage in the simulation loop:
+const contact = narrowPhase(ballA, ballB);
+if (contact) {
+    // Separate and exchange velocities (Chapter 7)
+    resolveCollision(ballA, ballB, contact);
+}</code></pre>
+
+    <h2>Exercises</h2>
+    <ol>
+        <li>Move the spheres to exact overlap. Notice the contact point (yellow dot) sits on the surface of Ball B, pointed toward Ball A.</li>
+        <li>What is the contact point when the balls barely touch? (It should be exactly on the surface boundary.)</li>
+        <li>What does the normal look like when Ball A is directly above Ball B? (It should point straight up.)</li>
+    </ol>
+
+    <div class="nav-footer">
+        <a href="./03-broad-phase.html">← Previous: Broad Phase</a>
+        <a href="./05-spatial-hashing.html">Next: Spatial Hashing →</a>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    const CX = W / 2, CY = H / 2;
+
+    let ballA = { x: CX - 90, y: CY, r: 60 };
+    let ballB = { x: CX + 90, y: CY, r: 80 };
+    let dragging = null;
+
+    function computeManifold(a, b) {
+        const dx = a.x - b.x, dy = a.y - b.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        const minDist = a.r + b.r;
+        if (dist >= minDist) return null;
+        const nx = dist > 0.001 ? dx / dist : 0;
+        const ny = dist > 0.001 ? dy / dist : 1;
+        const depth = minDist - dist;
+        return {
+            normal: { x: nx, y: ny },
+            depth,
+            contactPoint: { x: b.x + nx * b.r, y: b.y + ny * b.r }
+        };
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(0, 0, W, H);
+
+        // Grid
+        ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1;
+        for (let x = 0; x < W; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+        for (let y = 0; y < H; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+        const manifold = computeManifold(ballA, ballB);
+        const colliding = !!manifold;
+
+        // Draw distance line between centers
+        ctx.setLineDash([5, 5]);
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(ballA.x, ballA.y); ctx.lineTo(ballB.x, ballB.y); ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Ball B
+        ctx.beginPath(); ctx.arc(ballB.x, ballB.y, ballB.r, 0, Math.PI * 2);
+        ctx.fillStyle = colliding ? 'rgba(139, 92, 246, 0.4)' : 'rgba(139, 92, 246, 0.25)';
+        ctx.fill();
+        ctx.strokeStyle = '#8b5cf6'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = '#8b5cf6'; ctx.font = 'bold 14px system-ui'; ctx.textAlign = 'center';
+        ctx.fillText('B', ballB.x, ballB.y + 5);
+
+        // Ball A
+        ctx.beginPath(); ctx.arc(ballA.x, ballA.y, ballA.r, 0, Math.PI * 2);
+        ctx.fillStyle = colliding ? 'rgba(59, 130, 246, 0.4)' : 'rgba(59, 130, 246, 0.25)';
+        ctx.fill();
+        ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = '#3b82f6'; ctx.font = 'bold 14px system-ui'; ctx.textAlign = 'center';
+        ctx.fillText('A', ballA.x, ballA.y + 5);
+
+        if (colliding) {
+            const { normal, depth, contactPoint } = manifold;
+
+            // Penetration highlight: overlap region tinted red
+            ctx.beginPath();
+            ctx.arc(contactPoint.x, contactPoint.y, depth / 2, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(239, 68, 68, 0.2)';
+            ctx.fill();
+
+            // Normal arrow (green) — direction to push A away
+            const arrowLen = 80;
+            const ax = contactPoint.x, ay = contactPoint.y;
+            const bx = ax + normal.x * arrowLen, by = ay + normal.y * arrowLen;
+            // Arrow shaft
+            ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by);
+            ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 3; ctx.stroke();
+            // Arrow head
+            const angle = Math.atan2(normal.y, normal.x);
+            ctx.beginPath();
+            ctx.moveTo(bx, by);
+            ctx.lineTo(bx - 12 * Math.cos(angle - 0.4), by - 12 * Math.sin(angle - 0.4));
+            ctx.lineTo(bx - 12 * Math.cos(angle + 0.4), by - 12 * Math.sin(angle + 0.4));
+            ctx.closePath();
+            ctx.fillStyle = '#22c55e'; ctx.fill();
+
+            // Normal label
+            ctx.fillStyle = '#22c55e'; ctx.font = 'bold 12px system-ui';
+            ctx.fillText('normal', bx + 15, by);
+
+            // Penetration depth bar (red)
+            const px1 = contactPoint.x - normal.x * depth;
+            const py1 = contactPoint.y - normal.y * depth;
+            ctx.beginPath(); ctx.moveTo(contactPoint.x, contactPoint.y); ctx.lineTo(px1, py1);
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 4; ctx.stroke();
+            ctx.fillStyle = '#ef4444'; ctx.font = '11px system-ui';
+            ctx.fillText(`depth: ${depth.toFixed(1)}px`, (contactPoint.x + px1) / 2 + 10, (contactPoint.y + py1) / 2);
+
+            // Contact point (yellow dot)
+            ctx.beginPath(); ctx.arc(contactPoint.x, contactPoint.y, 7, 0, Math.PI * 2);
+            ctx.fillStyle = '#eab308'; ctx.fill();
+            ctx.strokeStyle = '#ca8a04'; ctx.lineWidth = 2; ctx.stroke();
+            ctx.fillStyle = '#ca8a04'; ctx.font = '11px system-ui';
+            ctx.fillText('contact', contactPoint.x + 12, contactPoint.y + 4);
+
+            // Update readout
+            const dx = ballA.x - ballB.x, dy = ballA.y - ballB.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            const ro = document.getElementById('readout');
+            ro.children[0].textContent = `Distance: ${dist.toFixed(1)}px`;
+            ro.children[1].textContent = `Penetration: ${depth.toFixed(1)}px`;
+            ro.children[2].textContent = `Contact: (${Math.round(contactPoint.x)}, ${Math.round(contactPoint.y)})`;
+        } else {
+            const dx = ballA.x - ballB.x, dy = ballA.y - ballB.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            const ro = document.getElementById('readout');
+            ro.children[0].textContent = `Distance: ${dist.toFixed(1)}px`;
+            ro.children[1].textContent = `Overlap: None (gap: ${(dist - ballA.r - ballB.r).toFixed(1)}px)`;
+            ro.children[2].textContent = 'Contact: N/A';
+        }
+
+        // Drag hint
+        ctx.fillStyle = '#94a3b8'; ctx.font = '12px system-ui'; ctx.textAlign = 'left';
+        ctx.fillText('Click and drag a ball to move it', 10, H - 10);
+    }
+
+    // Drag interaction
+    canvas.addEventListener('mousedown', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const mx = (e.clientX - rect.left) * (W / rect.width);
+        const my = (e.clientY - rect.top) * (H / rect.height);
+        const dA = Math.hypot(ballA.x - mx, ballA.y - my);
+        const dB = Math.hypot(ballB.x - mx, ballB.y - my);
+        dragging = dA < dB ? 'A' : 'B';
+    });
+    canvas.addEventListener('mousemove', (e) => {
+        if (!dragging) return;
+        const rect = canvas.getBoundingClientRect();
+        const mx = (e.clientX - rect.left) * (W / rect.width);
+        const my = (e.clientY - rect.top) * (H / rect.height);
+        if (dragging === 'A') { ballA.x = mx; ballA.y = my; }
+        else { ballB.x = mx; ballB.y = my; }
+        draw();
+    });
+    window.addEventListener('mouseup', () => { dragging = null; });
+    canvas.style.cursor = 'grab';
+
+    // Radius sliders
+    const panel = document.getElementById('controls');
+    function mkSlider(label, min, max, value, step, onChange) {
+        const g = document.createElement('div'); g.className = 'control-group';
+        const lbl = document.createElement('label'); lbl.textContent = label;
+        const disp = document.createElement('span'); disp.className = 'value-display'; disp.textContent = value;
+        const sl = document.createElement('input'); sl.type = 'range'; sl.min = min; sl.max = max; sl.step = step; sl.value = value;
+        sl.addEventListener('input', () => { const v = parseInt(sl.value); disp.textContent = v; onChange(v); draw(); });
+        g.append(lbl, disp, sl); panel.appendChild(g);
+    }
+    mkSlider('Radius A', 20, 120, 60, 2, v => { ballA.r = v; });
+    mkSlider('Radius B', 20, 120, 80, 2, v => { ballB.r = v; });
+
+    draw();
+</script>
+</body>
+</html>

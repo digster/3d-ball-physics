@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>4.3 — Camera & Projection | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸
+        <a href="./01-how-3d-graphics-work.html">Chapter 4: Entering 3D</a> ▸
+        Camera & Projection
+    </div>
+
+    <h1>4.3 — Camera & Projection</h1>
+    <p class="subtitle">How a 3D world gets flattened onto a 2D screen.</p>
+
+    <h2>The Problem: 3D → 2D</h2>
+    <p>
+        Your monitor is flat — it's a 2D grid of pixels. But the world we're simulating is 3D.
+        The <strong>camera</strong> is what solves this: it defines a viewpoint, and
+        <strong>projection</strong> is the math that converts 3D positions into 2D screen coordinates.
+    </p>
+    <p>There are two main types of projection, and they look very different:</p>
+
+    <h2>Perspective vs Orthographic</h2>
+    <table>
+        <tr>
+            <th>Type</th>
+            <th>Mimics</th>
+            <th>Effect</th>
+            <th>Used for</th>
+        </tr>
+        <tr>
+            <td><strong>Perspective</strong></td>
+            <td>Human eye</td>
+            <td>Far things look smaller</td>
+            <td>Games, 3D scenes, physics sims</td>
+        </tr>
+        <tr>
+            <td><strong>Orthographic</strong></td>
+            <td>Technical drawing</td>
+            <td>Parallel lines stay parallel, no size change with distance</td>
+            <td>CAD, isometric games, top-down views</td>
+        </tr>
+    </table>
+
+    <h2>PerspectiveCamera Parameters</h2>
+    <p>In Three.js: <code>new THREE.PerspectiveCamera(fov, aspect, near, far)</code></p>
+    <ul>
+        <li><strong>fov</strong> — Field of View in degrees. How wide your vision is. Narrow (30°) = telephoto zoom. Wide (90°) = fisheye distortion. Default: 50–75°.</li>
+        <li><strong>aspect</strong> — Width ÷ Height of the canvas. Usually <code>canvas.width / canvas.height</code>.</li>
+        <li><strong>near</strong> — Objects closer than this are clipped (invisible). Keep this as large as possible (e.g. 0.1).</li>
+        <li><strong>far</strong> — Objects farther than this are clipped. Keep this as small as possible.</li>
+    </ul>
+
+    <div class="key-idea">
+        <strong>The View Frustum</strong>
+        The camera sees a pyramid-shaped volume: small at the near plane, large at the far plane.
+        Only objects inside this frustum are rendered. The FOV controls how wide the pyramid opens.
+    </div>
+
+    <h2>Interactive Demo — Adjust the Camera</h2>
+    <p>
+        Use the controls below to change camera settings. Switch between Perspective and Orthographic
+        to feel the difference.
+    </p>
+
+    <div class="demo-area" id="demo-container" style="height: 480px; position: relative;"></div>
+
+    <div class="controls" id="controls"></div>
+    <div class="readout" id="readout">
+        <span>Mode: Perspective</span>
+        <span>FOV: 60°</span>
+        <span>Distance: 8</span>
+    </div>
+
+    <h2>The Code</h2>
+    <pre><code>// Perspective camera — objects get smaller with distance
+const perspCamera = new THREE.PerspectiveCamera(
+    60,               // FOV: 60 degrees
+    width / height,   // aspect ratio
+    0.1,              // near clip plane
+    1000              // far clip plane
+);
+perspCamera.position.set(0, 5, 8);
+perspCamera.lookAt(0, 0, 0);
+
+// Orthographic camera — no perspective distortion
+// Bounds define the visible world area (left, right, top, bottom, near, far)
+const halfW = 5; // visible half-width in world units
+const halfH = halfW * (height / width);
+const orthoCamera = new THREE.OrthographicCamera(
+    -halfW, halfW,   // left, right
+    halfH, -halfH,   // top, bottom
+    0.1, 1000
+);
+orthoCamera.position.set(0, 5, 8);
+orthoCamera.lookAt(0, 0, 0);
+
+// Switch which camera the renderer uses
+renderer.render(scene, isPerspective ? perspCamera : orthoCamera);</code></pre>
+
+    <h2>Why Near/Far Clip Planes Matter</h2>
+    <p>
+        The GPU uses the near/far range to compute <strong>depth buffer precision</strong>.
+        If your near plane is 0.001 and your far plane is 10000, the depth buffer has to
+        distinguish depths across a ratio of 10,000,000:1 — which causes visual glitches called
+        <strong>z-fighting</strong> where two surfaces flicker at the same depth.
+        Keep the near/far ratio as tight as possible.
+    </p>
+
+    <div class="note">
+        <strong>Good rule of thumb</strong>
+        Set <code>near = 0.1</code> and <code>far = scene_diameter * 2</code>.
+        For our ball-in-a-box, <code>near = 0.1, far = 100</code> is fine.
+    </div>
+
+    <h2>Exercises</h2>
+    <ol>
+        <li>Set FOV to 20°. How does it compare to a telephoto lens?</li>
+        <li>Set FOV to 110°. Notice the distortion at the edges — this is a "fisheye" effect.</li>
+        <li>Switch to Orthographic. Notice the cubes no longer shrink with distance.</li>
+        <li>Slide the camera distance to maximum. In Perspective, things look small. In Orthographic, they look the same size.</li>
+    </ol>
+
+    <div class="nav-footer">
+        <a href="./02-threejs-hello-world.html">← Previous: Three.js Hello World</a>
+        <a href="./04-lighting-and-materials.html">Next: Lighting & Materials →</a>
+    </div>
+</div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.174.0/examples/jsm/"}}
+</script>
+<script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const container = document.getElementById('demo-container');
+    const W = container.clientWidth;
+    const H = container.clientHeight;
+
+    // --- Scene ---
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xf1f5f9);
+    scene.fog = new THREE.Fog(0xf1f5f9, 20, 60);
+
+    // --- Cameras ---
+    let fov = 60;
+    let camDist = 8;
+    let isPerspective = true;
+
+    const perspCam = new THREE.PerspectiveCamera(fov, W / H, 0.1, 100);
+    perspCam.position.set(0, 4, camDist);
+    perspCam.lookAt(0, 0, 0);
+
+    const halfW = 5;
+    const halfH = halfW * (H / W);
+    const orthoCam = new THREE.OrthographicCamera(-halfW, halfW, halfH, -halfH, 0.1, 100);
+    orthoCam.position.set(0, 4, camDist);
+    orthoCam.lookAt(0, 0, 0);
+
+    function activeCamera() { return isPerspective ? perspCam : orthoCam; }
+
+    // --- Renderer ---
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(W, H);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    container.appendChild(renderer.domElement);
+
+    // --- Scene objects: a grid of cubes at varying distances ---
+    const cubeGeo = new THREE.BoxGeometry(1, 1, 1);
+    for (let row = 0; row < 3; row++) {
+        for (let col = -2; col <= 2; col++) {
+            const hue = (col + 2) / 4;
+            const mat = new THREE.MeshStandardMaterial({
+                color: new THREE.Color().setHSL(hue, 0.6, 0.5),
+                roughness: 0.5
+            });
+            const cube = new THREE.Mesh(cubeGeo, mat);
+            cube.position.set(col * 2, 0.5, row * -3); // spread along Z
+            scene.add(cube);
+        }
+    }
+
+    // Floor
+    const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(30, 30),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    scene.add(floor);
+
+    // Grid
+    scene.add(new THREE.GridHelper(30, 30, 0xc0c0c0, 0xd4d4d4));
+
+    // Lights
+    scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+    const sun = new THREE.DirectionalLight(0xffffff, 0.8);
+    sun.position.set(5, 10, 5);
+    scene.add(sun);
+
+    // --- OrbitControls (applied to active camera) ---
+    let controls = new OrbitControls(perspCam, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.target.set(0, 0, -3);
+
+    // --- UI Controls ---
+    const panel = document.getElementById('controls');
+
+    // Camera mode toggle
+    const modeGroup = document.createElement('div');
+    modeGroup.className = 'control-group';
+    const modeLabel = document.createElement('label');
+    modeLabel.textContent = 'Camera Type';
+    const modeBtn = document.createElement('button');
+    modeBtn.textContent = 'Perspective';
+    modeBtn.addEventListener('click', () => {
+        isPerspective = !isPerspective;
+        modeBtn.textContent = isPerspective ? 'Perspective' : 'Orthographic';
+        modeBtn.className = isPerspective ? '' : 'secondary';
+        controls.dispose();
+        const cam = activeCamera();
+        cam.position.copy(isPerspective ? orthoCam.position : perspCam.position);
+        controls = new OrbitControls(cam, renderer.domElement);
+        controls.enableDamping = true;
+        controls.target.set(0, 0, -3);
+        document.querySelector('#readout span:first-child').textContent =
+            `Mode: ${isPerspective ? 'Perspective' : 'Orthographic'}`;
+    });
+    modeGroup.append(modeLabel, modeBtn);
+    panel.appendChild(modeGroup);
+
+    // FOV slider (only affects perspective)
+    const fovGroup = document.createElement('div');
+    fovGroup.className = 'control-group';
+    const fovLabel = document.createElement('label');
+    fovLabel.textContent = 'Field of View (°)';
+    const fovDisplay = document.createElement('span');
+    fovDisplay.className = 'value-display';
+    fovDisplay.textContent = '60°';
+    const fovSlider = document.createElement('input');
+    fovSlider.type = 'range'; fovSlider.min = 15; fovSlider.max = 120;
+    fovSlider.value = 60; fovSlider.step = 1;
+    fovSlider.addEventListener('input', () => {
+        fov = parseInt(fovSlider.value);
+        perspCam.fov = fov;
+        perspCam.updateProjectionMatrix();
+        fovDisplay.textContent = `${fov}°`;
+        document.querySelector('#readout span:nth-child(2)').textContent = `FOV: ${fov}°`;
+    });
+    fovGroup.append(fovLabel, fovDisplay, fovSlider);
+    panel.appendChild(fovGroup);
+
+    // Camera distance slider
+    const distGroup = document.createElement('div');
+    distGroup.className = 'control-group';
+    const distLabel = document.createElement('label');
+    distLabel.textContent = 'Camera Distance';
+    const distDisplay = document.createElement('span');
+    distDisplay.className = 'value-display';
+    distDisplay.textContent = '8.0';
+    const distSlider = document.createElement('input');
+    distSlider.type = 'range'; distSlider.min = 3; distSlider.max = 20;
+    distSlider.value = 8; distSlider.step = 0.5;
+    distSlider.addEventListener('input', () => {
+        camDist = parseFloat(distSlider.value);
+        distDisplay.textContent = camDist.toFixed(1);
+        const cam = activeCamera();
+        // Keep current direction, change distance
+        const dir = cam.position.clone().normalize();
+        cam.position.copy(dir.multiplyScalar(camDist));
+        document.querySelector('#readout span:nth-child(3)').textContent = `Distance: ${camDist}`;
+    });
+    distGroup.append(distLabel, distDisplay, distSlider);
+    panel.appendChild(distGroup);
+
+    // --- Animation loop ---
+    function animate() {
+        controls.update();
+        renderer.render(scene, activeCamera());
+    }
+    renderer.setAnimationLoop(animate);
+
+    // --- Resize ---
+    window.addEventListener('resize', () => {
+        const w = container.clientWidth;
+        const h = container.clientHeight;
+        perspCam.aspect = w / h;
+        perspCam.updateProjectionMatrix();
+        renderer.setSize(w, h);
+    });
+</script>
+</body>
+</html>

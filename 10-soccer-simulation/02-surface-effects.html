@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lesson 10.2 — Surface Effects &amp; Seams</title>
+  <link rel="stylesheet" href="../style.css" />
+  <style>
+    body { background: #0f1117; color: #e2e8f0; font-family: 'Segoe UI', system-ui, sans-serif; margin: 0; padding: 0; }
+    .page-wrap { max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+    h1 { font-size: 2rem; font-weight: 700; color: #f8fafc; margin-bottom: 0.25rem; }
+    .subtitle { color: #94a3b8; margin-bottom: 2rem; font-size: 1.05rem; }
+    h2 { font-size: 1.3rem; font-weight: 600; color: #cbd5e1; margin: 2rem 0 0.75rem; border-left: 3px solid #22c55e; padding-left: 0.75rem; }
+    p { line-height: 1.75; color: #cbd5e1; margin: 0.5rem 0 1rem; }
+    code { background: #1e2a3a; padding: 0.15em 0.4em; border-radius: 4px; font-size: 0.88em; color: #93c5fd; }
+
+    /* ── Drag curve chart ── */
+    #chart-wrap { background: #0d1420; border: 1px solid #1e2a3a; border-radius: 10px; padding: 1rem; margin: 1.25rem 0; }
+    #chart-canvas { display: block; width: 100%; border-radius: 6px; }
+
+    /* ── Trajectory demo ── */
+    #traj-wrap { background: #0d1420; border: 1px solid #1e2a3a; border-radius: 10px; padding: 1rem; margin: 1.25rem 0; }
+    #traj-canvas { display: block; width: 100%; border-radius: 6px; }
+
+    .legend { display: flex; gap: 1.5rem; flex-wrap: wrap; margin: 0.6rem 0; }
+    .legend-item { display: flex; align-items: center; gap: 0.5rem; font-size: 0.87rem; color: #cbd5e1; }
+    .legend-dot  { width: 18px; height: 4px; border-radius: 2px; }
+
+    .controls { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.9rem; margin: 1rem 0; }
+    .ctrl-group label { display: flex; justify-content: space-between; font-size: 0.85rem; color: #94a3b8; margin-bottom: 0.35rem; }
+    .ctrl-group label span { color: #e2e8f0; font-family: monospace; }
+    input[type=range] { width: 100%; accent-color: #22c55e; cursor: pointer; }
+
+    .stats-row { display: flex; gap: 1rem; flex-wrap: wrap; margin: 0.75rem 0; }
+    .stat-pill { background: #141e2e; border: 1px solid #1e3a5f; border-radius: 8px; padding: 0.5rem 1rem; font-size: 0.85rem; color: #94a3b8; }
+    .stat-pill span { color: #e2e8f0; font-family: monospace; font-weight: 600; }
+
+    .ball-table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.88rem; }
+    .ball-table th { text-align: left; padding: 0.5rem 0.75rem; background: #141e2e; color: #64748b; text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.05em; }
+    .ball-table td { padding: 0.5rem 0.75rem; border-top: 1px solid #1e2a3a; color: #cbd5e1; }
+    .ball-table tr:hover td { background: #141e2e; }
+    .good { color: #4ade80; }
+    .bad  { color: #f87171; }
+    .mid  { color: #fbbf24; }
+
+    .insight { background: #1a2533; border-left: 4px solid #22c55e; border-radius: 0 8px 8px 0; padding: 1rem 1.25rem; margin: 1.25rem 0; }
+    .insight strong { color: #4ade80; }
+
+    .nav-row { display: flex; justify-content: space-between; margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid #1e2a3a; }
+    .nav-btn { background: #1e2433; border: 1px solid #334155; border-radius: 8px; padding: 0.6rem 1.2rem; color: #93c5fd; text-decoration: none; font-size: 0.9rem; transition: background 0.2s; }
+    .nav-btn:hover { background: #243050; }
+    .chapter-badge { display: inline-block; background: #14532d; color: #4ade80; border-radius: 6px; padding: 0.2rem 0.7rem; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.04em; margin-bottom: 1rem; }
+  </style>
+</head>
+<body>
+<div class="page-wrap">
+
+  <div class="chapter-badge">Chapter 10 · Soccer Simulation</div>
+  <h1>Lesson 10.2 — Surface Effects &amp; Seams</h1>
+  <p class="subtitle">Why panel seams matter: how surface roughness triggers turbulence, tames the drag crisis, and determines flight predictability.</p>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>Surface Roughness &amp; the Boundary Layer</h2>
+  <p>
+    Every object moving through air has a thin layer of air clinging to it — the <strong>boundary layer</strong>.
+    The question is whether this layer is <em>laminar</em> (smooth, ordered flow) or <em>turbulent</em>
+    (chaotic, energetic mixing). This matters enormously for drag.
+  </p>
+  <p>
+    A <strong>turbulent</strong> boundary layer clings to the sphere's surface further around its back
+    before separating, leaving a smaller wake. Counterintuitively, this <em>reduces</em> overall drag
+    compared to a laminar boundary layer, which separates sooner and leaves a large wake.
+  </p>
+  <p>
+    Surface roughness — from seams, panel edges, or deliberate texturing — <strong>trips</strong> the
+    boundary layer from laminar to turbulent at a lower speed. This triggers the drag crisis earlier
+    and makes the ball's behaviour more consistent across different kick speeds.
+  </p>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>Cd vs Reynolds Number — Seamed vs Smooth</h2>
+  <p>
+    The chart below shows the drag coefficient curve for three ball types.
+    A rough (seamed) ball hits the drag crisis at lower Reynolds numbers — it becomes aerodynamically
+    stable and predictable at typical playing speeds (Re ≈ 2×10⁵).
+    A smooth ball stays in the laminar regime longer, then crosses the crisis in the exact speed range
+    where goalkeepers are trying to save shots.
+  </p>
+
+  <div id="chart-wrap">
+    <canvas id="chart-canvas" width="860" height="280"></canvas>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#4ade80"></div> Classic 32-panel (seamed)</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#f87171"></div> Jabulani 2010 (near-smooth)</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#60a5fa"></div> Golf ball (dimpled)</div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>Trajectory Comparison at the Same Speed</h2>
+  <p>
+    Below are three ball types launched at <strong>the same velocity and angle</strong>. The only
+    difference is their surface roughness, which shifts where they sit on the Cd curve at that speed.
+    Adjust the launch speed slider to see how each ball responds differently across the drag crisis zone.
+  </p>
+
+  <div id="traj-wrap">
+    <canvas id="traj-canvas" width="860" height="380"></canvas>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#4ade80"></div> Classic (seamed)</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#f87171"></div> Jabulani (smooth)</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#60a5fa"></div> Golf ball (dimpled)</div>
+    </div>
+    <div class="controls">
+      <div class="ctrl-group">
+        <label>Launch speed <span id="lbl-spd">28</span> m/s</label>
+        <input type="range" id="sl-spd" min="10" max="45" step="0.5" value="28" />
+      </div>
+      <div class="ctrl-group">
+        <label>Launch angle <span id="lbl-ang">20</span>°</label>
+        <input type="range" id="sl-ang" min="5" max="60" step="1" value="20" />
+      </div>
+    </div>
+    <div class="stats-row">
+      <div class="stat-pill" style="border-color:#4ade80">Classic range: <span id="s-classic">—</span></div>
+      <div class="stat-pill" style="border-color:#f87171">Jabulani range: <span id="s-jab">—</span></div>
+      <div class="stat-pill" style="border-color:#60a5fa">Golf ball range: <span id="s-golf">—</span></div>
+      <div class="stat-pill">Reynolds number: <span id="s-re">—</span></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>A History of Ball Designs</h2>
+  <table class="ball-table">
+    <tr>
+      <th>Ball</th><th>Year</th><th>Panels</th><th>Surface</th><th>Predictability</th><th>Notes</th>
+    </tr>
+    <tr>
+      <td>Classic 32-panel</td><td>1970+</td><td>32</td><td>Seamed</td>
+      <td class="good">Excellent</td><td>Standard for decades; consistent seam trips boundary layer</td>
+    </tr>
+    <tr>
+      <td>Adidas Teamgeist</td><td>2006</td><td>14</td><td>Thermally bonded</td>
+      <td class="mid">Good</td><td>Fewer seams, slightly less predictable at low speeds</td>
+    </tr>
+    <tr>
+      <td>Adidas Jabulani</td><td>2010</td><td>8</td><td>Near-smooth</td>
+      <td class="bad">Poor</td><td>Infamous "knuckleball" behavior; crisis at 25–35 m/s</td>
+    </tr>
+    <tr>
+      <td>Adidas Brazuca</td><td>2014</td><td>6</td><td>Textured channels</td>
+      <td class="good">Good</td><td>Deliberate surface texture restores turbulence tripping</td>
+    </tr>
+    <tr>
+      <td>Adidas Al Rihla</td><td>2022</td><td>20</td><td>Textured</td>
+      <td class="good">Excellent</td><td>Hydrophobic coating + consistent texture for all weather</td>
+    </tr>
+    <tr>
+      <td>Golf ball (dimpled)</td><td>1908+</td><td>—</td><td>Dimples</td>
+      <td class="good">Excellent</td><td>Dimples intentionally trigger turbulence; doubles range vs smooth</td>
+    </tr>
+  </table>
+
+  <div class="insight">
+    <strong>The golf ball lesson:</strong> A smooth golf ball only travels ~half as far as a dimpled one.
+    Golfers noticed this empirically in the 1800s when battered old balls flew further than new ones.
+    Dimples were deliberately added once the physics was understood. Soccer ball designers learned the
+    same lesson (painfully, at the 2010 World Cup).
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>Modelling Surface Effects in Code</h2>
+  <p>
+    In our simulator, we parameterise surface roughness as a <strong>critical Reynolds number</strong>
+    — the Re at which the drag crisis transition occurs. A rougher ball has a lower critical Re
+    (the crisis happens at lower speed), while a smoother ball has a higher critical Re.
+  </p>
+  <p>
+    The drag coefficient function from Chapter 9.2 gets one new parameter:
+    <code>Re_crit</code>. Classic ball: <code>Re_crit ≈ 1.5×10⁵</code>.
+    Jabulani: <code>Re_crit ≈ 3×10⁵</code>.
+    Golf ball (dimpled): <code>Re_crit ≈ 0.8×10⁵</code>.
+  </p>
+
+  <!-- Navigation -->
+  <div class="nav-row">
+    <a href="01-soccer-ball-geometry.html" class="nav-btn">← 10.1 Ball Geometry</a>
+    <a href="03-kick-physics.html" class="nav-btn">10.3 Kick Physics →</a>
+  </div>
+
+</div><!-- /page-wrap -->
+
+<script>
+// ─────────────────────────────────────────────────────────────────────────────
+// PHYSICS CONSTANTS
+// ─────────────────────────────────────────────────────────────────────────────
+const MASS   = 0.43;
+const RADIUS = 0.11;
+const AREA   = Math.PI * RADIUS * RADIUS;
+const G      = 9.81;
+const NU     = 1.5e-5;  // kinematic viscosity of air at 20°C (m²/s)
+const RHO    = 1.225;   // air density (kg/m³) at sea level
+const DT     = 0.002;   // integration step
+
+// Ball type definitions — differ only by their drag crisis shape
+const BALLS = [
+  {
+    name:    'Classic',
+    color:   '#4ade80',
+    // Cd curve: high at low Re, dips at crisis, recovers slightly
+    // Re_crit is the centre of the sigmoid transition
+    CD_HIGH: 0.47,   // laminar Cd
+    CD_LOW:  0.12,   // turbulent Cd (after crisis)
+    RE_CRIT: 1.5e5,  // crisis transition centre
+    STEEP:   2.5e-5, // steepness of sigmoid
+  },
+  {
+    name:    'Jabulani',
+    color:   '#f87171',
+    CD_HIGH: 0.50,
+    CD_LOW:  0.13,
+    RE_CRIT: 3.2e5,  // crisis happens at higher speed → dangerous zone at 25–35 m/s
+    STEEP:   1.5e-5,
+  },
+  {
+    name:    'Golf ball',
+    color:   '#60a5fa',
+    CD_HIGH: 0.47,
+    CD_LOW:  0.22,   // golf ball turbulent Cd is higher than soccer (smaller ball, dimple shape)
+    RE_CRIT: 0.8e5,  // very early crisis — dimples work at low speed
+    STEEP:   4e-5,
+  },
+];
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CD VS RE CURVE
+// ─────────────────────────────────────────────────────────────────────────────
+function getCd(Re, ball) {
+  // Sigmoid: Cd transitions from CD_HIGH to CD_LOW centred on RE_CRIT
+  return ball.CD_LOW + (ball.CD_HIGH - ball.CD_LOW) / (1 + Math.exp(-(Re - ball.RE_CRIT) * ball.STEEP));
+}
+
+function reynoldsNumber(speed) {
+  return speed * (RADIUS * 2) / NU;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CHART — Cd vs Re for 3 ball types
+// ─────────────────────────────────────────────────────────────────────────────
+function drawChart() {
+  const canvas = document.getElementById('chart-canvas');
+  const ctx    = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#0d1420';
+  ctx.fillRect(0, 0, W, H);
+
+  const PAD_L = 60, PAD_R = 20, PAD_T = 20, PAD_B = 50;
+  const dW = W - PAD_L - PAD_R;
+  const dH = H - PAD_T - PAD_B;
+
+  // Re range: 5×10⁴ to 8×10⁵ (logarithmic)
+  const RE_MIN = 5e4, RE_MAX = 8e5;
+  const CD_MIN = 0.0, CD_MAX = 0.6;
+
+  function reToX(re) {
+    const t = (Math.log10(re) - Math.log10(RE_MIN)) / (Math.log10(RE_MAX) - Math.log10(RE_MIN));
+    return PAD_L + t * dW;
+  }
+  function cdToY(cd) {
+    return PAD_T + dH - ((cd - CD_MIN) / (CD_MAX - CD_MIN)) * dH;
+  }
+
+  // Grid
+  ctx.strokeStyle = '#1e2a3a';
+  ctx.lineWidth   = 1;
+  ctx.setLineDash([4, 4]);
+  for (let i = 0; i <= 5; i++) {
+    const y = PAD_T + (i / 5) * dH;
+    ctx.beginPath(); ctx.moveTo(PAD_L, y); ctx.lineTo(W - PAD_R, y); ctx.stroke();
+  }
+  for (const re of [1e5, 2e5, 4e5, 6e5, 8e5]) {
+    const x = reToX(re);
+    ctx.beginPath(); ctx.moveTo(x, PAD_T); ctx.lineTo(x, PAD_T + dH); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+
+  // Axes labels
+  ctx.fillStyle = '#475569';
+  ctx.font      = '11px monospace';
+  ctx.textAlign = 'right';
+  for (let i = 0; i <= 5; i++) {
+    const cd = CD_MIN + (i / 5) * (CD_MAX - CD_MIN);
+    ctx.fillText(cd.toFixed(1), PAD_L - 6, cdToY(cd) + 4);
+  }
+  ctx.textAlign = 'center';
+  for (const re of [1e5, 2e5, 4e5, 6e5, 8e5]) {
+    ctx.fillText((re / 1e5).toFixed(1) + '×10⁵', reToX(re), PAD_T + dH + 20);
+  }
+  ctx.fillStyle = '#334155';
+  ctx.fillText('Reynolds Number →', PAD_L + dW / 2, H - 6);
+  ctx.save();
+  ctx.translate(14, PAD_T + dH / 2);
+  ctx.rotate(-Math.PI / 2);
+  ctx.fillText('Drag coefficient Cd', 0, 0);
+  ctx.restore();
+
+  // Draw typical playing speed range (18–35 m/s) as shaded region
+  const re1 = reynoldsNumber(18);
+  const re2 = reynoldsNumber(35);
+  ctx.fillStyle = 'rgba(250,204,21,0.06)';
+  ctx.fillRect(reToX(re1), PAD_T, reToX(re2) - reToX(re1), dH);
+  ctx.fillStyle = '#a16207';
+  ctx.font = '10px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('Playing speed range', reToX((re1 + re2) / 2), PAD_T + 14);
+
+  // Draw Cd curves
+  for (const ball of BALLS) {
+    ctx.beginPath();
+    ctx.strokeStyle = ball.color;
+    ctx.lineWidth   = 2.5;
+    for (let re = RE_MIN; re <= RE_MAX; re += 2000) {
+      const cd = getCd(re, ball);
+      const x  = reToX(re);
+      const y  = cdToY(cd);
+      if (re === RE_MIN) ctx.moveTo(x, y);
+      else               ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+}
+
+drawChart();
+
+// ─────────────────────────────────────────────────────────────────────────────
+// TRAJECTORY INTEGRATION
+// ─────────────────────────────────────────────────────────────────────────────
+function integrate(speed, angle, ball) {
+  const angleRad = angle * Math.PI / 180;
+  let vx = speed * Math.cos(angleRad);
+  let vy = speed * Math.sin(angleRad);
+  let px = 0, py = 0;
+  const pts = [{ x: 0, y: 0 }];
+
+  for (let t = 0; t < 20; t += DT) {
+    const v   = Math.sqrt(vx * vx + vy * vy);
+    const re  = reynoldsNumber(v);
+    const cd  = getCd(re, ball);
+    const fD  = 0.5 * RHO * cd * AREA * v * v / MASS;
+    const ax  = -fD * (vx / v);
+    const ay  = -G - fD * (vy / v);
+
+    vx += ax * DT;
+    vy += ay * DT;
+    px += vx * DT;
+    py += vy * DT;
+
+    if (py < 0) {
+      const last = pts[pts.length - 1];
+      const frac = last.y / (last.y - py);
+      pts.push({ x: last.x + frac * (px - last.x), y: 0 });
+      break;
+    }
+    pts.push({ x: px, y: py });
+  }
+  return pts;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// TRAJECTORY CANVAS
+// ─────────────────────────────────────────────────────────────────────────────
+function drawTrajectories() {
+  const speed = parseFloat(document.getElementById('sl-spd').value);
+  const angle = parseFloat(document.getElementById('sl-ang').value);
+
+  document.getElementById('lbl-spd').textContent = speed.toFixed(1);
+  document.getElementById('lbl-ang').textContent = angle;
+
+  const re = reynoldsNumber(speed);
+  document.getElementById('s-re').textContent = (re / 1e5).toFixed(2) + '×10⁵';
+
+  const allTrajs = BALLS.map(b => ({ ball: b, pts: integrate(speed, angle, b) }));
+
+  const canvas = document.getElementById('traj-canvas');
+  const ctx    = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#0d1420';
+  ctx.fillRect(0, 0, W, H);
+
+  const allPts = allTrajs.flatMap(t => t.pts);
+  const maxX   = Math.max(...allPts.map(p => p.x), 1);
+  const maxY   = Math.max(...allPts.map(p => p.y), 1);
+
+  const PAD_L = 50, PAD_R = 20, PAD_T = 20, PAD_B = 40;
+  const dW = W - PAD_L - PAD_R;
+  const dH = H - PAD_T - PAD_B;
+
+  const xS = dW / (maxX * 1.05);
+  const yS = dH / (maxY * 1.2);
+
+  // Grid
+  ctx.strokeStyle = '#1e2a3a';
+  ctx.lineWidth   = 1;
+  ctx.setLineDash([4, 4]);
+  for (let i = 0; i <= 5; i++) {
+    const y = PAD_T + (i / 5) * dH;
+    ctx.beginPath(); ctx.moveTo(PAD_L, y); ctx.lineTo(W - PAD_R, y); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+
+  // Ground
+  ctx.strokeStyle = '#1e4030';
+  ctx.lineWidth   = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(PAD_L, PAD_T + dH);
+  ctx.lineTo(W - PAD_R, PAD_T + dH);
+  ctx.stroke();
+
+  // Axis labels
+  ctx.fillStyle = '#475569';
+  ctx.font = '11px monospace';
+  ctx.textAlign = 'center';
+  for (let i = 0; i <= 8; i++) {
+    const v = (i / 8) * maxX * 1.05;
+    ctx.fillText(v.toFixed(0) + 'm', PAD_L + (i / 8) * dW, PAD_T + dH + 18);
+  }
+
+  // Draw trajectories
+  for (const { ball, pts } of allTrajs) {
+    ctx.beginPath();
+    ctx.strokeStyle = ball.color;
+    ctx.lineWidth   = 2.5;
+    for (let i = 0; i < pts.length; i++) {
+      const cx = PAD_L + pts[i].x * xS;
+      const cy = PAD_T + dH - pts[i].y * yS;
+      if (i === 0) ctx.moveTo(cx, cy);
+      else         ctx.lineTo(cx, cy);
+    }
+    ctx.stroke();
+
+    // Landing dot
+    const last = pts[pts.length - 1];
+    ctx.beginPath();
+    ctx.arc(PAD_L + last.x * xS, PAD_T + dH - last.y * yS, 5, 0, Math.PI * 2);
+    ctx.fillStyle = ball.color;
+    ctx.fill();
+  }
+
+  // Stats
+  const labels = ['s-classic', 's-jab', 's-golf'];
+  allTrajs.forEach(({ pts }, i) => {
+    const last = pts[pts.length - 1];
+    document.getElementById(labels[i]).textContent = last.x.toFixed(1) + ' m';
+  });
+}
+
+// Sliders
+['sl-spd', 'sl-ang'].forEach(id => {
+  document.getElementById(id).addEventListener('input', drawTrajectories);
+});
+
+drawTrajectories();
+</script>
+</body>
+</html>

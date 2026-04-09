@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3.7 — Verlet Integration | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸ <a href="./01-html-canvas-basics.html">Chapter 3: Your First Simulation</a> ▸ Verlet Integration
+    </div>
+
+    <h1>3.7 — Verlet Integration</h1>
+    <p class="subtitle">A method that uses position history instead of velocity — and conserves energy better.</p>
+
+    <h2>A Different Approach</h2>
+    <p>
+        Euler integration tracks <strong>position</strong> and <strong>velocity</strong> as
+        separate variables and updates both each step. Stoermer-Verlet integration takes a
+        fundamentally different approach: it only tracks <strong>positions</strong> — the
+        current position and the previous position. Velocity is implicit in the difference
+        between the two.
+    </p>
+
+    <h2>The Verlet Formula</h2>
+    <div class="formula">
+        x<sub>new</sub> = 2 &middot; x<sub>current</sub> - x<sub>previous</sub> + a &middot; dt&sup2;
+    </div>
+
+    <p>
+        That's it. No explicit velocity variable. The term
+        <code>(x_current - x_previous)</code> naturally encodes the velocity: if the ball
+        moved 5 pixels last frame, it'll move roughly 5 pixels this frame too, plus any
+        acceleration effect.
+    </p>
+
+    <pre><code>// Verlet integration step
+const temp = ball.y;                           // Save current position
+ball.y = 2 * ball.y - ball.yPrev + gravity * dt * dt;  // Compute new position
+ball.yPrev = temp;                             // Old current becomes previous</code></pre>
+
+    <h2>Deriving Velocity When Needed</h2>
+    <p>
+        Sometimes you still need velocity (e.g., for damping or display). You can approximate
+        it from the position history:
+    </p>
+
+    <div class="formula">
+        v &asymp; (x<sub>current</sub> - x<sub>previous</sub>) / dt
+    </div>
+
+    <pre><code>// Derive velocity from position history
+const velocity = (ball.y - ball.yPrev) / dt;</code></pre>
+
+    <h2>Advantages and Disadvantages</h2>
+
+    <h3>Advantages</h3>
+    <ul>
+        <li><strong>Better energy conservation</strong>: Verlet is time-reversible, meaning it preserves energy much better over long simulations</li>
+        <li><strong>Simpler constraint solving</strong>: just move positions directly — used heavily in cloth and rope simulations</li>
+        <li><strong>More stable</strong>: less prone to energy gain that plagues Euler methods</li>
+    </ul>
+
+    <h3>Disadvantages</h3>
+    <ul>
+        <li><strong>Harder to apply velocity-dependent forces</strong>: drag and friction need the derived velocity, which is an approximation</li>
+        <li><strong>Need to store previous position</strong>: one extra variable per object per dimension</li>
+        <li><strong>Changing dt between frames</strong> breaks the method — you must use a fixed timestep</li>
+    </ul>
+
+    <div class="key-idea">
+        <strong>Key Idea</strong>
+        Verlet integration is <strong>symplectic</strong> — it preserves the geometric structure
+        of the equations of motion. In practical terms, this means it won't artificially pump
+        energy into or drain energy from the system over time.
+    </div>
+
+    <h2>Try It — Euler vs. Verlet</h2>
+    <p>
+        Two bouncing balls side by side. Left uses Semi-Implicit Euler, right uses Verlet.
+        Same initial conditions, same gravity, same restitution. The energy graphs below
+        reveal the difference: over many bounces, Euler's total energy drifts while Verlet's
+        stays more consistent.
+    </p>
+
+    <div class="demo-area">
+        <canvas id="verletCanvas" width="760" height="450"></canvas>
+    </div>
+
+    <div class="controls">
+        <div class="control-group">
+            <label>Restitution</label>
+            <input type="range" id="restitSlider" min="70" max="100" value="95">
+            <span class="value-display" id="restitVal">0.95</span>
+        </div>
+        <div class="control-group">
+            <label>Gravity (px/s&sup2;)</label>
+            <input type="range" id="gravSlider" min="200" max="1200" value="500" step="50">
+            <span class="value-display" id="gravVal">500</span>
+        </div>
+        <div class="control-group" style="justify-content: flex-end;">
+            <button id="verletResetBtn">Reset Both</button>
+        </div>
+    </div>
+
+    <div class="readout" id="readout">
+        <span>Euler E: --</span>
+        <span>Verlet E: --</span>
+        <span>Drift: --</span>
+    </div>
+
+    <h2>The Code</h2>
+    <pre><code>// ── Verlet Integration Loop ──
+
+// State: current and previous position (no explicit velocity)
+let ball = {
+    x: centerX,
+    y: 50,
+    xPrev: centerX,  // Previous position (start stationary)
+    yPrev: 50,
+    radius: 16
+};
+
+const FIXED_DT = 1 / 120;
+const gravity = 500;
+
+function verletStep(ball, dt) {
+    // Save current position
+    const tempX = ball.x;
+    const tempY = ball.y;
+
+    // Verlet formula: x_new = 2*x - x_prev + a*dt²
+    ball.x = 2 * ball.x - ball.xPrev;        // No x-acceleration
+    ball.y = 2 * ball.y - ball.yPrev + gravity * dt * dt;
+
+    // Store old position as previous
+    ball.xPrev = tempX;
+    ball.yPrev = tempY;
+
+    // Floor collision
+    if (ball.y + ball.radius > floorY) {
+        ball.y = floorY - ball.radius;
+        // Derive velocity, reverse it, apply restitution
+        const vy = (ball.y - ball.yPrev) / dt;
+        ball.yPrev = ball.y + vy * restitution * dt;
+    }
+}
+
+// Derive velocity for display
+function getVelocity(ball, dt) {
+    return {
+        vx: (ball.x - ball.xPrev) / dt,
+        vy: (ball.y - ball.yPrev) / dt
+    };
+}</code></pre>
+
+    <h2>Exercises</h2>
+    <ol>
+        <li>Set restitution to 1.0 (perfectly elastic). Does Euler maintain constant energy? Does Verlet?</li>
+        <li>Watch the energy graphs for 30 seconds at restitution 0.95. Which method's energy stays closer to the expected decay?</li>
+        <li>Verlet integration is the basis for most cloth simulations. Why would "just moving positions" be useful for cloth constraints? (Hint: think about keeping particles at a fixed distance.)</li>
+    </ol>
+
+    <div class="nav-footer">
+        <a href="./06-timestep-matters.html">&larr; Prev: Timestep Matters</a>
+        <a href="./08-rk4-integration.html">Next: RK4 Integration &rarr;</a>
+    </div>
+</div>
+
+<script>
+    // ── Euler vs. Verlet Comparison Demo ──
+    const canvas = document.getElementById('verletCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const restitSlider = document.getElementById('restitSlider');
+    const restitValEl = document.getElementById('restitVal');
+    const gravSlider = document.getElementById('gravSlider');
+    const gravValEl = document.getElementById('gravVal');
+    const verletResetBtn = document.getElementById('verletResetBtn');
+    const readout = document.getElementById('readout');
+
+    // Layout
+    const halfW = canvas.width / 2;
+    const simHeight = 260;
+    const floorY = simHeight - 10;
+    const graphTop = simHeight + 30;
+    const graphHeight = canvas.height - graphTop - 10;
+
+    let gravity = 500;
+    let restitution = 0.95;
+    const FIXED_DT = 1 / 120;
+    const MAX_HISTORY = 250;
+
+    // --- Euler ball ---
+    let eulerBall = { x: halfW / 2, y: 40, vy: 0, radius: 16 };
+
+    // --- Verlet ball ---
+    let verletBall = {
+        x: halfW + halfW / 2,
+        y: 40,
+        yPrev: 40,   // Start stationary
+        radius: 16
+    };
+
+    let energyHistoryEuler = [];
+    let energyHistoryVerlet = [];
+    let initialEnergy = 0;
+
+    let accumulator = 0;
+    let lastTime = performance.now();
+
+    /**
+     * Calculates total mechanical energy.
+     */
+    function calcEnergy(y, vy) {
+        const KE = 0.5 * vy * vy;
+        const PE = gravity * (floorY - y);
+        return KE + PE;
+    }
+
+    /**
+     * Semi-Implicit Euler step.
+     */
+    function eulerStep() {
+        eulerBall.vy += gravity * FIXED_DT;
+        eulerBall.y += eulerBall.vy * FIXED_DT;
+
+        // Floor
+        if (eulerBall.y + eulerBall.radius > floorY) {
+            eulerBall.y = floorY - eulerBall.radius;
+            eulerBall.vy *= -restitution;
+            if (Math.abs(eulerBall.vy) < 3) eulerBall.vy = 0;
+        }
+
+        // Ceiling
+        if (eulerBall.y - eulerBall.radius < 0) {
+            eulerBall.y = eulerBall.radius;
+            eulerBall.vy *= -restitution;
+        }
+    }
+
+    /**
+     * Verlet integration step.
+     */
+    function verletStep() {
+        const tempY = verletBall.y;
+
+        // Verlet formula
+        verletBall.y = 2 * verletBall.y - verletBall.yPrev + gravity * FIXED_DT * FIXED_DT;
+        verletBall.yPrev = tempY;
+
+        // Floor collision
+        if (verletBall.y + verletBall.radius > floorY) {
+            verletBall.y = floorY - verletBall.radius;
+            // Derive velocity, apply restitution, encode back into yPrev
+            const vy = (verletBall.y - verletBall.yPrev) / FIXED_DT;
+            if (Math.abs(vy) < 3) {
+                // Near rest: stop movement
+                verletBall.yPrev = verletBall.y;
+            } else {
+                verletBall.yPrev = verletBall.y + vy * restitution * FIXED_DT;
+            }
+        }
+
+        // Ceiling
+        if (verletBall.y - verletBall.radius < 0) {
+            verletBall.y = verletBall.radius;
+            const vy = (verletBall.y - verletBall.yPrev) / FIXED_DT;
+            verletBall.yPrev = verletBall.y + vy * restitution * FIXED_DT;
+        }
+    }
+
+    /**
+     * Draws a ball with its label.
+     */
+    function drawBallShape(x, y, radius, label) {
+        // Shadow
+        ctx.beginPath();
+        ctx.ellipse(x, floorY + 4, radius * 0.7, 3, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+        ctx.fill();
+
+        // Ball
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        ctx.fillStyle = '#3b82f6';
+        ctx.fill();
+        ctx.strokeStyle = '#1e40af';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Highlight
+        ctx.beginPath();
+        ctx.arc(x - 4, y - 4, radius * 0.3, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+        ctx.fill();
+
+        // Label
+        ctx.fillStyle = '#1a1a2e';
+        ctx.font = 'bold 13px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText(label, x, 20);
+    }
+
+    /**
+     * Draws an energy graph.
+     */
+    function drawGraph(history, xOffset, color, label) {
+        const gx = xOffset + 20;
+        const gw = halfW - 40;
+        const gy = graphTop;
+        const gh = graphHeight;
+
+        // Background
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(gx, gy, gw, gh);
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(gx, gy, gw, gh);
+
+        // Label
+        ctx.fillStyle = '#64748b';
+        ctx.font = '11px system-ui';
+        ctx.textAlign = 'left';
+        ctx.fillText(label, gx + 4, gy + 14);
+
+        if (history.length < 2) return;
+
+        // Scale to fit
+        const maxE = Math.max(...history, initialEnergy * 1.1);
+        const minE = Math.min(0, ...history);
+        const range = Math.max(maxE - minE, 1);
+
+        // Initial energy reference line
+        const refNorm = (initialEnergy - minE) / range;
+        const refY = gy + gh - refNorm * gh;
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = '#94a3b8';
+        ctx.beginPath();
+        ctx.moveTo(gx, refY);
+        ctx.lineTo(gx + gw, refY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Energy curve
+        ctx.beginPath();
+        for (let i = 0; i < history.length; i++) {
+            const px = gx + (i / MAX_HISTORY) * gw;
+            const norm = (history[i] - minE) / range;
+            const py = gy + gh - norm * gh;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+        }
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+    }
+
+    /**
+     * Resets both simulations to initial state.
+     */
+    function resetAll() {
+        eulerBall = { x: halfW / 2, y: 40, vy: 0, radius: 16 };
+        verletBall = { x: halfW + halfW / 2, y: 40, yPrev: 40, radius: 16 };
+        energyHistoryEuler = [];
+        energyHistoryVerlet = [];
+        accumulator = 0;
+        lastTime = performance.now();
+        initialEnergy = calcEnergy(40, 0);
+    }
+
+    initialEnergy = calcEnergy(40, 0);
+
+    /**
+     * Main animation loop.
+     */
+    function animate(currentTime) {
+        let realDt = Math.min((currentTime - lastTime) / 1000, 0.25);
+        lastTime = currentTime;
+
+        gravity = parseInt(gravSlider.value);
+        restitution = parseInt(restitSlider.value) / 100;
+
+        // Fixed timestep accumulator
+        accumulator += realDt;
+        while (accumulator >= FIXED_DT) {
+            eulerStep();
+            verletStep();
+            accumulator -= FIXED_DT;
+        }
+
+        // Track energy
+        const eulerE = calcEnergy(eulerBall.y, eulerBall.vy);
+        const verletVy = (verletBall.y - verletBall.yPrev) / FIXED_DT;
+        const verletE = calcEnergy(verletBall.y, verletVy);
+
+        energyHistoryEuler.push(eulerE);
+        energyHistoryVerlet.push(verletE);
+        if (energyHistoryEuler.length > MAX_HISTORY) energyHistoryEuler.shift();
+        if (energyHistoryVerlet.length > MAX_HISTORY) energyHistoryVerlet.shift();
+
+        // --- Clear ---
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Divider
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(halfW, 0);
+        ctx.lineTo(halfW, canvas.height);
+        ctx.stroke();
+
+        // Floor
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, floorY);
+        ctx.lineTo(canvas.width, floorY);
+        ctx.stroke();
+
+        // Draw balls
+        drawBallShape(eulerBall.x, eulerBall.y, eulerBall.radius, 'Semi-Implicit Euler');
+        drawBallShape(verletBall.x, verletBall.y, verletBall.radius, 'Verlet');
+
+        // Draw graphs
+        drawGraph(energyHistoryEuler, 0, '#f59e0b', 'Euler Energy');
+        drawGraph(energyHistoryVerlet, halfW, '#22c55e', 'Verlet Energy');
+
+        // Readout
+        const drift = energyHistoryEuler.length > 10
+            ? Math.round(eulerE - verletE)
+            : '--';
+        const spans = readout.querySelectorAll('span');
+        spans[0].textContent = `Euler E: ${Math.round(eulerE)}`;
+        spans[1].textContent = `Verlet E: ${Math.round(verletE)}`;
+        spans[2].textContent = `Drift: ${drift}`;
+
+        requestAnimationFrame(animate);
+    }
+
+    // --- Controls ---
+    restitSlider.addEventListener('input', () => {
+        restitValEl.textContent = (parseInt(restitSlider.value) / 100).toFixed(2);
+    });
+
+    gravSlider.addEventListener('input', () => {
+        gravValEl.textContent = gravSlider.value;
+    });
+
+    verletResetBtn.addEventListener('click', resetAll);
+
+    canvas.style.cursor = 'default';
+
+    // Start
+    requestAnimationFrame(animate);
+</script>
+</body>
+</html>

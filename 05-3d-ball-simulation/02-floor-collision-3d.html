@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>5.2 — Floor Collision | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸ <a href="./01-ball-falling-3d.html">Chapter 5: 3D Ball Simulation</a> ▸ Floor Collision
+    </div>
+
+    <h1>5.2 — Floor Collision</h1>
+    <p class="subtitle">Detect when the ball hits the ground, bounce it back up.</p>
+
+    <h2>Adding a Floor</h2>
+    <p>
+        In the last lesson the ball fell through the ground. Now we'll add the first collision:
+        the ball vs. the floor. The floor is an infinite plane at <code>y = 0</code>.
+    </p>
+    <p>
+        We represent it visually with a <code>PlaneGeometry</code> rotated to lie flat:
+    </p>
+    <pre><code>const floorGeo = new THREE.PlaneGeometry(20, 20);
+const floorMat = new THREE.MeshStandardMaterial({ color: 0xcccccc });
+const floor = new THREE.Mesh(floorGeo, floorMat);
+floor.rotation.x = -Math.PI / 2; // Lay flat (normal points up)
+floor.receiveShadow = true;
+scene.add(floor);</code></pre>
+
+    <h2>Collision Detection</h2>
+    <p>
+        The ball's lowest point is at <code>position.y - radius</code>. If this goes below
+        zero (the floor), we have a collision:
+    </p>
+
+    <div class="formula">
+        if (ball.position.y - ball.radius &lt; 0) &rarr; collision!
+    </div>
+
+    <h2>Collision Response</h2>
+    <p>
+        Two things happen when we detect a floor collision:
+    </p>
+    <ol>
+        <li>
+            <strong>Reflect the y-velocity</strong>: multiply <code>velocity.y</code> by
+            <code>-restitution</code>. This reverses direction and reduces speed based on the
+            coefficient of restitution.
+        </li>
+        <li>
+            <strong>Correct the position</strong>: the ball may have penetrated below the floor.
+            We clamp it so the bottom of the ball sits exactly at y = 0:
+            <code>position.y = radius</code>.
+        </li>
+    </ol>
+
+    <pre><code>if (ball.position.y - ball.radius < 0) {
+    // Position correction — push ball back to the surface
+    ball.position.y = ball.radius;
+
+    // Velocity reflection with energy loss
+    ball.velocity.y *= -restitution;
+
+    // Stop micro-bouncing when velocity is very small
+    if (Math.abs(ball.velocity.y) < 0.1) {
+        ball.velocity.y = 0;
+    }
+}</code></pre>
+
+    <div class="key-idea">
+        <strong>Key Idea</strong>
+        Every collision response has two parts: <strong>position correction</strong> (prevent
+        interpenetration) and <strong>velocity reflection</strong> (bounce). Skipping position
+        correction causes the ball to sink into the floor and jitter.
+    </div>
+
+    <h2>Shadows for Visual Grounding</h2>
+    <p>
+        A shadow projected onto the floor gives a powerful visual cue for where the ball is in
+        3D space. Three.js handles this with shadow-casting lights:
+    </p>
+    <pre><code>// Light must cast shadows
+dirLight.castShadow = true;
+dirLight.shadow.mapSize.set(1024, 1024);
+
+// Ball must cast shadows
+ballMesh.castShadow = true;
+
+// Floor must receive shadows
+floor.receiveShadow = true;
+
+// Enable shadow maps on the renderer
+renderer.shadowMap.enabled = true;</code></pre>
+
+    <h2>Try It — Bouncing on a Floor</h2>
+    <p>
+        The ball drops from the chosen height and bounces on the floor. Adjust restitution to
+        control bounciness: at 1.0 the ball bounces back to its exact starting height; at 0.0
+        it sticks on impact. Drag to orbit the camera.
+    </p>
+
+    <div class="demo-area" id="demo-container" style="position: relative; height: 450px; cursor: grab;">
+    </div>
+
+    <div class="controls">
+        <div class="control-group">
+            <label>Restitution (bounciness)</label>
+            <input type="range" id="restitSlider" min="0" max="100" value="75">
+            <span class="value-display" id="restitVal">0.75</span>
+        </div>
+        <div class="control-group">
+            <label>Drop Height</label>
+            <input type="range" id="heightSlider" min="1" max="10" value="6" step="0.5">
+            <span class="value-display" id="heightVal">6.0</span>
+        </div>
+        <div class="control-group" style="justify-content: flex-end;">
+            <button id="resetBtn">Drop Again</button>
+        </div>
+    </div>
+
+    <div class="readout" id="readout">
+        <span>Height: 6.00</span>
+        <span>Vel Y: 0.00</span>
+        <span>Bounces: 0</span>
+    </div>
+
+    <div class="note">
+        <strong>Try this</strong>
+        Set restitution to <code>1.00</code> and watch the ball bounce forever at the same height.
+        Then set it to <code>0.30</code> — the ball dies out in just a few bounces.
+    </div>
+
+    <h2>The Code</h2>
+    <pre><code>// Physics state
+const ball = {
+    position: { x: 0, y: 6, z: 0 },
+    velocity: { x: 0, y: 0, z: 0 },
+    radius: 0.5
+};
+
+const gravity = -9.81;
+let restitution = 0.75;
+
+function updatePhysics(dt) {
+    // Apply gravity
+    ball.velocity.y += gravity * dt;
+    ball.position.y += ball.velocity.y * dt;
+
+    // Floor collision (floor at y = 0)
+    if (ball.position.y - ball.radius < 0) {
+        ball.position.y = ball.radius;       // Clamp position
+        ball.velocity.y *= -restitution;     // Bounce with energy loss
+
+        // Stop micro-bouncing
+        if (Math.abs(ball.velocity.y) < 0.1) {
+            ball.velocity.y = 0;
+        }
+    }
+
+    // Copy to mesh
+    ballMesh.position.set(
+        ball.position.x,
+        ball.position.y,
+        ball.position.z
+    );
+}</code></pre>
+
+    <h2>Exercises</h2>
+    <ol>
+        <li>With restitution 0.8, count how many bounces occur before the ball effectively stops. How does this compare with restitution 0.5?</li>
+        <li>What happens if you remove the position correction (<code>ball.position.y = ball.radius</code>)? Try commenting it out mentally — the ball sinks below the floor, and the next frame's collision check may fail.</li>
+        <li>Why does the velocity threshold (<code>0.1</code>) matter? Without it, the ball would keep micro-bouncing forever, never truly resting.</li>
+    </ol>
+
+    <div class="nav-footer">
+        <a href="./01-ball-falling-3d.html">&larr; Prev: Ball Falling in 3D</a>
+        <a href="./03-walls-and-boundaries.html">Next: Walls & Boundaries &rarr;</a>
+    </div>
+</div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.174.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// ── DOM references ──
+const container = document.getElementById('demo-container');
+const restitSlider = document.getElementById('restitSlider');
+const restitValDisplay = document.getElementById('restitVal');
+const heightSlider = document.getElementById('heightSlider');
+const heightValDisplay = document.getElementById('heightVal');
+const resetBtn = document.getElementById('resetBtn');
+const readout = document.getElementById('readout');
+
+// ── Physics state ──
+const ball = {
+    position: { x: 0, y: 6, z: 0 },
+    velocity: { x: 0, y: 0, z: 0 },
+    radius: 0.5
+};
+
+const gravity = -9.81;
+let restitution = 0.75;
+let bounceCount = 0;
+
+// ── Scene setup ──
+const width = container.clientWidth;
+const height = container.clientHeight;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xf0f4f8);
+
+const camera = new THREE.PerspectiveCamera(50, width / height, 0.1, 100);
+camera.position.set(6, 5, 8);
+camera.lookAt(0, 2, 0);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(width, height);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+container.appendChild(renderer.domElement);
+
+// OrbitControls
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 2, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.update();
+
+// ── Lighting ──
+const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+scene.add(ambientLight);
+
+const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+dirLight.position.set(5, 12, 7);
+dirLight.castShadow = true;
+dirLight.shadow.mapSize.set(1024, 1024);
+dirLight.shadow.camera.near = 0.5;
+dirLight.shadow.camera.far = 30;
+dirLight.shadow.camera.left = -10;
+dirLight.shadow.camera.right = 10;
+dirLight.shadow.camera.top = 10;
+dirLight.shadow.camera.bottom = -10;
+scene.add(dirLight);
+
+// ── Floor ──
+const floorGeo = new THREE.PlaneGeometry(20, 20);
+const floorMat = new THREE.MeshStandardMaterial({
+    color: 0xdee2e6,
+    roughness: 0.8,
+    metalness: 0.0
+});
+const floorMesh = new THREE.Mesh(floorGeo, floorMat);
+floorMesh.rotation.x = -Math.PI / 2;
+floorMesh.receiveShadow = true;
+scene.add(floorMesh);
+
+// Grid overlay on the floor
+const gridHelper = new THREE.GridHelper(20, 20, 0xaaaaaa, 0xcccccc);
+gridHelper.position.y = 0.005;
+scene.add(gridHelper);
+
+// ── Ball mesh ──
+const ballGeo = new THREE.SphereGeometry(ball.radius, 32, 32);
+const ballMat = new THREE.MeshStandardMaterial({
+    color: 0x3b82f6,
+    roughness: 0.3,
+    metalness: 0.1
+});
+const ballMesh = new THREE.Mesh(ballGeo, ballMat);
+ballMesh.castShadow = true;
+ballMesh.position.set(ball.position.x, ball.position.y, ball.position.z);
+scene.add(ballMesh);
+
+// Height marker: a thin line showing the drop height
+const markerGeo = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(0, 0, 0),
+    new THREE.Vector3(0, 1, 0)
+]);
+const markerMat = new THREE.LineDashedMaterial({
+    color: 0x94a3b8,
+    dashSize: 0.15,
+    gapSize: 0.1
+});
+const heightMarker = new THREE.Line(markerGeo, markerMat);
+heightMarker.computeLineDistances();
+scene.add(heightMarker);
+
+/**
+ * Update the height marker line to show the current drop height.
+ */
+function updateHeightMarker(h) {
+    const positions = heightMarker.geometry.attributes.position;
+    positions.setY(1, h);
+    positions.needsUpdate = true;
+    heightMarker.computeLineDistances();
+}
+
+// ── Reset ──
+function resetBall() {
+    const dropHeight = parseFloat(heightSlider.value);
+    ball.position.x = 0;
+    ball.position.y = dropHeight;
+    ball.position.z = 0;
+    ball.velocity.x = 0;
+    ball.velocity.y = 0;
+    ball.velocity.z = 0;
+    bounceCount = 0;
+    updateHeightMarker(dropHeight);
+    clock.getDelta(); // Reset delta accumulator
+}
+
+// ── Animation loop ──
+const clock = new THREE.Clock();
+const VEL_THRESHOLD = 0.1; // Below this, stop micro-bouncing
+
+function animate() {
+    requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), 0.1);
+
+    // Read restitution from slider
+    restitution = parseInt(restitSlider.value) / 100;
+
+    // --- Physics update ---
+    ball.velocity.y += gravity * dt;
+    ball.position.y += ball.velocity.y * dt;
+
+    // --- Floor collision (floor at y = 0) ---
+    if (ball.position.y - ball.radius < 0) {
+        // Position correction: push ball back to surface
+        ball.position.y = ball.radius;
+
+        // Velocity reflection with restitution
+        ball.velocity.y *= -restitution;
+
+        // Count meaningful bounces
+        if (Math.abs(ball.velocity.y) > VEL_THRESHOLD) {
+            bounceCount++;
+        }
+
+        // Kill micro-bouncing
+        if (Math.abs(ball.velocity.y) < VEL_THRESHOLD) {
+            ball.velocity.y = 0;
+        }
+    }
+
+    // --- Copy physics to mesh ---
+    ballMesh.position.set(
+        ball.position.x,
+        ball.position.y,
+        ball.position.z
+    );
+
+    controls.update();
+
+    // --- Update readout ---
+    const spans = readout.querySelectorAll('span');
+    spans[0].textContent = `Height: ${ball.position.y.toFixed(2)}`;
+    spans[1].textContent = `Vel Y: ${ball.velocity.y.toFixed(2)}`;
+    spans[2].textContent = `Bounces: ${bounceCount}`;
+
+    renderer.render(scene, camera);
+}
+
+animate();
+
+// ── Controls ──
+restitSlider.addEventListener('input', () => {
+    restitValDisplay.textContent = (parseInt(restitSlider.value) / 100).toFixed(2);
+});
+
+heightSlider.addEventListener('input', () => {
+    heightValDisplay.textContent = parseFloat(heightSlider.value).toFixed(1);
+});
+
+resetBtn.addEventListener('click', resetBall);
+
+// ── Responsive resize ──
+window.addEventListener('resize', () => {
+    const w = container.clientWidth;
+    const h = container.clientHeight;
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+});
+</script>
+</body>
+</html>

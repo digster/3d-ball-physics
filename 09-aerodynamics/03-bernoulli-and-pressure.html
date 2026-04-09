@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>9.3 — Bernoulli & Pressure | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸
+        <a href="./01-air-resistance-deep-dive.html">Chapter 9: Aerodynamics</a> ▸
+        Bernoulli &amp; Pressure
+    </div>
+
+    <h1>9.3 — Bernoulli &amp; Pressure</h1>
+    <p class="subtitle">Faster-moving air pushes less. This pressure difference is why spinning balls curve — the foundation of the Magnus effect.</p>
+
+    <h2>Bernoulli's Principle</h2>
+    <p>
+        Along a streamline of steady, incompressible, inviscid flow, energy is conserved:
+    </p>
+    <div class="formula">P + ½ρv² + ρgh = constant</div>
+    <p>
+        The three terms are pressure energy, kinetic energy per unit volume, and gravitational energy.
+        In horizontal flow (ignoring height), this simplifies to:
+    </p>
+    <div class="formula">P + ½ρv² = constant</div>
+    <p>
+        The crucial implication: <strong>if v increases, P must decrease</strong>.
+        Faster-flowing air exerts less pressure on adjacent surfaces.
+    </p>
+
+    <h2>Flow Around a Stationary Sphere</h2>
+    <p>
+        Airflow divides around a stationary sphere. The flow speeds up as it squeezes around the sides
+        and slows at the front (stagnation point) and back. By Bernoulli, the sides have lower pressure
+        than the front. This pressure difference creates drag — pointing opposite to the flow direction.
+    </p>
+    <p>
+        For a perfectly symmetric flow (no spin, no crosswind), the pressure is symmetric left-to-right,
+        so there is <em>no sideways force</em>.
+    </p>
+
+    <h2>Flow Around a Spinning Sphere</h2>
+    <p>
+        When the sphere spins, it drags the boundary layer of air with it. On the side where the spin
+        reinforces the flow, air moves faster. On the opposite side, the spin opposes the flow, slowing
+        it. By Bernoulli:
+    </p>
+    <ul>
+        <li><strong>Fast-moving side</strong> → lower pressure</li>
+        <li><strong>Slow-moving side</strong> → higher pressure</li>
+    </ul>
+    <p>
+        The net pressure difference creates a force pushing the ball toward the <strong>low-pressure side</strong>
+        (the fast-moving side). This is the <strong>Magnus force</strong> — the topic of the next lesson.
+    </p>
+
+    <h2>Pressure Coefficient</h2>
+    <p>
+        We can express pressure relative to the free-stream using the <strong>pressure coefficient</strong>:
+    </p>
+    <div class="formula">C<sub>p</sub> = (P − P∞) / (½ρv∞²)</div>
+    <p>
+        At the stagnation point (front of ball where flow stops): C<sub>p</sub> = 1 (maximum pressure).
+        On the sides where flow accelerates: C<sub>p</sub> goes negative (below ambient).
+        A spinning ball has asymmetric C<sub>p</sub> distribution — more negative on one side.
+    </p>
+
+    <h2>Interactive Demo — Pressure Field Visualization</h2>
+    <p>
+        A 2D cross-section showing simulated airflow streamlines and pressure field around a spinning ball.
+        Color encodes relative pressure: <span style="color:#3b82f6">blue = low pressure</span> (fast flow),
+        <span style="color:#ef4444">red = high pressure</span> (slow flow).
+        The net force arrow shows the resulting Magnus force direction.
+    </p>
+
+    <div class="demo-area">
+        <canvas id="canvas" width="720" height="400"></canvas>
+    </div>
+    <div class="controls" id="controls"></div>
+    <div class="readout" id="readout">
+        <span>Flow speed: 30 m/s</span>
+        <span>Spin: 0 rad/s</span>
+        <span>Top speed: 0.00</span>
+        <span>Bottom speed: 0.00</span>
+        <span>Pressure diff: 0.00 Pa</span>
+    </div>
+
+    <h2>Key Takeaways</h2>
+    <ol>
+        <li>Bernoulli: faster flow = lower pressure.</li>
+        <li>A spinning ball accelerates air on one side, decelerates it on the other.</li>
+        <li>The pressure difference generates a sideways Magnus force.</li>
+        <li>The Magnus force direction is perpendicular to both the spin axis and the velocity: <code>F = ω × v</code> (cross product).</li>
+    </ol>
+
+    <div class="nav-footer">
+        <a href="./02-drag-crisis.html">← Previous: The Drag Crisis</a>
+        <a href="./04-magnus-effect.html">Next: The Magnus Effect →</a>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    const CX = W / 2, CY = H / 2;
+    const BALL_R = 60;       // pixels
+    const STREAM_ROWS = 20;  // number of streamlines
+    const RHO = 1.225;
+
+    let flowSpeed = 30;   // m/s (free stream, moves right)
+    let spinRate = 15;    // rad/s (positive = counterclockwise = topspin)
+    let spinEffect = 0.35; // How strongly spin modifies flow speed at surface (tuning factor)
+
+    // ── Potential flow: flow speed at angle θ on sphere surface ──────────
+    // For ideal flow past a sphere (2D: cylinder), the surface speed is:
+    // v_surface(θ) = 2 * V_inf * sin(θ)
+    // We add a spin perturbation proportional to the tangential surface speed from rotation.
+    function surfaceSpeed(theta) {
+        const baseFlow = 2 * flowSpeed * Math.abs(Math.sin(theta));
+        const ballSpeedMs = spinRate * 0.11; // ω × r, r=0.11m (soccer ball)
+        // Spin adds tangential velocity: positive at top (θ=π), negative at bottom
+        const spinContrib = ballSpeedMs * Math.cos(theta) * spinEffect * 8;
+        return baseFlow + spinContrib;
+    }
+
+    // Pressure coefficient (relative to stagnation = 1)
+    function pressureCoeff(theta) {
+        const v = surfaceSpeed(theta);
+        // Cp = 1 - (v/V_inf)²
+        return 1 - (v / flowSpeed) * (v / flowSpeed);
+    }
+
+    // ── Animation ──────────────────────────────────────────────────────────
+    // Streamline particles
+    const particles = [];
+    const NUM_PARTICLES = 80;
+
+    function initParticles() {
+        particles.length = 0;
+        for (let i = 0; i < NUM_PARTICLES; i++) {
+            particles.push({
+                x: -W / 2,
+                y: (Math.random() - 0.5) * H * 0.85,
+                speed: 1 + Math.random() * 0.3
+            });
+        }
+    }
+
+    // Deflect particle around ball (simplified potential flow)
+    function deflect(px, py) {
+        const dx = px - CX, dy = py - CY;
+        const r = Math.sqrt(dx * dx + dy * dy);
+        if (r < BALL_R * 1.5) return { fx: 0.5, fy: 0 }; // Inside ball — push right
+
+        // Dipole flow: velocity induced by a doublet
+        const r2 = r * r;
+        const A = BALL_R * BALL_R;
+        // u = V(1 - A*cos²θ/r²) ... simplified: just compute flow around cylinder
+        const cos = dx / r, sin = dy / r;
+        const ux = (1 - A * (cos * cos - sin * sin) / r2);
+        const uy = -A * 2 * cos * sin / r2;
+        return { fx: ux, fy: uy };
+    }
+
+    function stepParticles(dt) {
+        const baseFlowPx = flowSpeed * 1.5; // pixels/s equivalent
+        for (const p of particles) {
+            const { fx, fy } = deflect(p.x, p.y);
+
+            // Spin effect: add tangential velocity near ball
+            const dx = p.x - CX, dy = p.y - CY;
+            const r = Math.sqrt(dx * dx + dy * dy);
+            let spinVy = 0;
+            if (r < BALL_R * 3) {
+                const spinStrength = spinRate * 0.8 * Math.max(0, 1 - (r - BALL_R) / (BALL_R * 2));
+                // Tangential direction: perpendicular to radial
+                const tanX = -dy / r, tanY = dx / r;
+                spinVy = spinStrength * tanY * 0.4;
+            }
+
+            p.x += baseFlowPx * fx * dt * p.speed;
+            p.y += (baseFlowPx * fy + spinVy) * dt * p.speed;
+
+            // Wrap around
+            if (p.x > W / 2 + W * 0.1 || p.x < -W / 2 - 10 ||
+                p.y > H / 2 + 20 || p.y < -H / 2 - 20) {
+                p.x = -W / 2;
+                p.y = (Math.random() - 0.5) * H * 0.85;
+                p.speed = 1 + Math.random() * 0.3;
+            }
+        }
+    }
+
+    // ── Pressure color map ─────────────────────────────────────────────────
+    function pressureColor(cp) {
+        // cp: -3 to 1 → blue (low pressure) to red (high pressure)
+        const t = Math.max(0, Math.min(1, (cp + 2) / 3)); // normalize to 0..1
+        // Blue (-3) → white (0) → red (1)
+        const r = Math.round(t > 0.5 ? 255 : t * 2 * 255);
+        const g = Math.round(t > 0.5 ? (1 - (t - 0.5) * 2) * 180 : t * 2 * 180);
+        const b = Math.round(t > 0.5 ? 0 : (1 - t * 2) * 255);
+        return `rgb(${r},${g},${b})`;
+    }
+
+    // ── Draw ───────────────────────────────────────────────────────────────
+    let time = 0;
+    function draw(dt) {
+        time += dt;
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, W, H);
+
+        // ── Pressure field (pixelated for performance) ─────────────────
+        const STEP = 12;
+        for (let px = 0; px < W; px += STEP) {
+            for (let py = 0; py < H; py += STEP) {
+                const dx = px - CX, dy = py - CY;
+                const r = Math.sqrt(dx * dx + dy * dy);
+                if (r < BALL_R) continue;
+
+                // Estimate local flow speed (simplified)
+                const theta = Math.atan2(dy, dx);
+                const ballR2 = BALL_R * BALL_R;
+                const r2 = r * r;
+                // Potential flow: v at surface = 2*V*sin(theta)
+                const vFactor = Math.sqrt(Math.pow(1 - ballR2 / r2 * Math.cos(2 * theta), 2) +
+                                          Math.pow(ballR2 / r2 * Math.sin(2 * theta), 2));
+                const localSpeed = flowSpeed * vFactor;
+                // Add spin contribution (vortex: v_theta = Γ/(2πr))
+                const gamma = spinRate * 0.11 * Math.PI * BALL_R * 0.5; // circulation
+                const vortexSpeed = gamma / (2 * Math.PI * r * 0.05);
+                const totalSpeed = localSpeed + (dy > 0 ? -1 : 1) * vortexSpeed * Math.min(1, BALL_R / r);
+                const cp = 1 - (totalSpeed / flowSpeed) * (totalSpeed / flowSpeed);
+
+                ctx.fillStyle = pressureColor(cp);
+                ctx.globalAlpha = 0.4;
+                ctx.fillRect(px, py, STEP, STEP);
+            }
+        }
+        ctx.globalAlpha = 1;
+
+        // ── Streamline particles ────────────────────────────────────────
+        stepParticles(dt);
+        for (const p of particles) {
+            const sx = CX + p.x, sy = CY + p.y;
+            if (sx < 0 || sx > W || sy < 0 || sy > H) continue;
+
+            // Color by horizontal position = age in flow
+            const t = (sx / W);
+            ctx.beginPath(); ctx.arc(sx, sy, 1.5, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(186, 230, 253, ${0.4 + t * 0.4})`;
+            ctx.fill();
+        }
+
+        // ── Ball ─────────────────────────────────────────────────────────
+        // Ball body with pressure gradient visible
+        const grad = ctx.createRadialGradient(CX - 15, CY - 15, 5, CX, CY, BALL_R);
+        grad.addColorStop(0, '#60a5fa');
+        grad.addColorStop(1, '#1d4ed8');
+        ctx.beginPath(); ctx.arc(CX, CY, BALL_R, 0, Math.PI * 2);
+        ctx.fillStyle = grad; ctx.fill();
+        ctx.strokeStyle = '#93c5fd'; ctx.lineWidth = 2; ctx.stroke();
+
+        // Spin indicator (rotating line)
+        const spinAngle = time * spinRate * 0.3; // visual rotation
+        ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(CX, CY);
+        ctx.lineTo(CX + Math.cos(spinAngle) * BALL_R * 0.8, CY + Math.sin(spinAngle) * BALL_R * 0.8);
+        ctx.stroke();
+
+        // Spin arrows around ball
+        if (Math.abs(spinRate) > 0.5) {
+            const arrowR = BALL_R + 16;
+            ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2;
+            const dir = spinRate > 0 ? -1 : 1; // positive spin = counterclockwise
+            for (let a = 0; a < Math.PI * 2; a += Math.PI / 2) {
+                const ax = CX + Math.cos(a) * arrowR;
+                const ay = CY + Math.sin(a) * arrowR;
+                const tangX = -Math.sin(a) * dir * 10;
+                const tangY = Math.cos(a) * dir * 10;
+                ctx.beginPath();
+                ctx.moveTo(ax - tangX * 0.5, ay - tangY * 0.5);
+                ctx.lineTo(ax + tangX, ay + tangY);
+                ctx.stroke();
+            }
+        }
+
+        // ── Magnus force arrow ──────────────────────────────────────────
+        // Magnus force ∝ ω × v (in 2D: spin × flow → vertical force)
+        // Positive spin + rightward flow → upward Magnus force
+        const magnusMag = spinRate * flowSpeed * 0.0015 * RHO * Math.PI * 0.11 * 0.11 * 50;
+        if (Math.abs(magnusMag) > 2) {
+            const arrowLen = Math.min(Math.abs(magnusMag), 80);
+            const arrowDir = magnusMag > 0 ? -1 : 1; // negative y = upward on screen
+            ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(CX, CY);
+            ctx.lineTo(CX, CY + arrowDir * arrowLen);
+            ctx.stroke();
+            // Arrowhead
+            ctx.fillStyle = '#22c55e';
+            ctx.beginPath();
+            const tipY = CY + arrowDir * arrowLen;
+            ctx.moveTo(CX, tipY);
+            ctx.lineTo(CX - 7, tipY - arrowDir * 14);
+            ctx.lineTo(CX + 7, tipY - arrowDir * 14);
+            ctx.closePath(); ctx.fill();
+            ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'center';
+            ctx.fillText('Magnus force', CX, tipY + arrowDir * (-18));
+        }
+
+        // ── Flow direction arrow ────────────────────────────────────────
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(30, CY); ctx.lineTo(90, CY); ctx.stroke();
+        ctx.fillStyle = '#94a3b8';
+        ctx.beginPath(); ctx.moveTo(90, CY); ctx.lineTo(76, CY - 6); ctx.lineTo(76, CY + 6); ctx.closePath(); ctx.fill();
+        ctx.font = '12px system-ui'; ctx.textAlign = 'center';
+        ctx.fillText(`v = ${flowSpeed} m/s`, 60, CY - 10);
+
+        // ── Labels ────────────────────────────────────────────────────────
+        ctx.font = '11px system-ui'; ctx.textAlign = 'center';
+
+        // Top pressure label (low pressure if positive spin)
+        const cpTop = pressureCoeff(Math.PI / 2 * (spinRate > 0 ? 1 : -1) * -1);
+        ctx.fillStyle = cpTop < 0 ? '#60a5fa' : '#f87171';
+        ctx.fillText(`Low P (fast flow)`, CX, CY - BALL_R - 12);
+
+        // Bottom pressure label
+        ctx.fillStyle = cpTop >= 0 ? '#60a5fa' : '#f87171';
+        ctx.fillText(`High P (slow flow)`, CX, CY + BALL_R + 20);
+
+        // Stagnation label
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillText('Stagnation', CX - BALL_R - 60, CY);
+
+        // Color scale legend
+        const lx = W - 30, lh = 120, lt = H / 2 - lh / 2;
+        const lgrd = ctx.createLinearGradient(0, lt, 0, lt + lh);
+        lgrd.addColorStop(0, 'rgb(255,0,0)');
+        lgrd.addColorStop(0.5, 'rgb(255,180,0)');
+        lgrd.addColorStop(1, 'rgb(0,0,255)');
+        ctx.fillStyle = lgrd; ctx.fillRect(lx - 12, lt, 12, lh);
+        ctx.strokeStyle = '#334155'; ctx.lineWidth = 1; ctx.strokeRect(lx - 12, lt, 12, lh);
+        ctx.fillStyle = '#cbd5e1'; ctx.font = '10px monospace'; ctx.textAlign = 'left';
+        ctx.fillText('High P', lx + 2, lt + 6);
+        ctx.fillText('Low P', lx + 2, lt + lh);
+
+        // ── Readout ───────────────────────────────────────────────────────
+        const topSpeed = 2 * flowSpeed + spinRate * 0.11 * spinEffect * 8;
+        const botSpeed = 2 * flowSpeed - spinRate * 0.11 * spinEffect * 8;
+        const deltaP = 0.5 * RHO * (topSpeed * topSpeed - botSpeed * botSpeed);
+
+        const ro = document.getElementById('readout');
+        ro.children[0].textContent = `Flow speed: ${flowSpeed} m/s`;
+        ro.children[1].textContent = `Spin: ${spinRate.toFixed(1)} rad/s (${(spinRate / (2 * Math.PI) * 60).toFixed(0)} RPM)`;
+        ro.children[2].textContent = `Top-side speed: ${topSpeed.toFixed(2)} m/s`;
+        ro.children[3].textContent = `Bottom-side speed: ${botSpeed.toFixed(2)} m/s`;
+        ro.children[4].textContent = `ΔP (Bernoulli): ${Math.abs(deltaP).toFixed(1)} Pa`;
+    }
+
+    // ── Controls ───────────────────────────────────────────────────────────
+    const panel = document.getElementById('controls');
+
+    function mkSlider(label, min, max, value, step_v, decimals, onChange) {
+        const g = document.createElement('div'); g.className = 'control-group';
+        const lbl = document.createElement('label'); lbl.textContent = label;
+        const disp = document.createElement('span'); disp.className = 'value-display'; disp.textContent = value.toFixed(decimals);
+        const sl = document.createElement('input'); sl.type = 'range'; sl.min = min; sl.max = max; sl.step = step_v; sl.value = value;
+        sl.addEventListener('input', () => {
+            const v = parseFloat(sl.value);
+            disp.textContent = v.toFixed(decimals);
+            onChange(v);
+        });
+        g.append(lbl, disp, sl); panel.appendChild(g);
+    }
+
+    mkSlider('Flow Speed (m/s)', 5, 50, 30, 1, 0, v => { flowSpeed = v; });
+    mkSlider('Spin Rate (rad/s) — + = topspin', -30, 30, 15, 1, 0, v => { spinRate = v; });
+
+    const btnRow = document.createElement('div'); btnRow.className = 'control-group';
+    const topspinBtn = document.createElement('button');
+    topspinBtn.textContent = 'Topspin';
+    topspinBtn.addEventListener('click', () => { spinRate = 20; document.querySelector('input[type=range]:nth-of-type(2)').value = 20; });
+    const backspinBtn = document.createElement('button');
+    backspinBtn.textContent = 'Backspin'; backspinBtn.className = 'secondary';
+    backspinBtn.addEventListener('click', () => { spinRate = -20; });
+    const noSpinBtn = document.createElement('button');
+    noSpinBtn.textContent = 'No Spin'; noSpinBtn.className = 'secondary';
+    noSpinBtn.addEventListener('click', () => { spinRate = 0; });
+    btnRow.append(topspinBtn, backspinBtn, noSpinBtn);
+    panel.appendChild(btnRow);
+
+    // ── Main loop ──────────────────────────────────────────────────────────
+    initParticles();
+    let lastTime = performance.now();
+    function loop(now) {
+        const dt = Math.min((now - lastTime) / 1000, 0.033);
+        lastTime = now;
+        draw(dt);
+        requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+</script>
+</body>
+</html>

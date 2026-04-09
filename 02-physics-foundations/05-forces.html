@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2.5 — Forces | 3D Ball Physics</title>
+    <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="container">
+    <div class="breadcrumb">
+        <a href="../index.html">Home</a> ▸ <a href="./01-what-is-simulation.html">Chapter 2: Physics Foundations</a> ▸ Forces
+    </div>
+
+    <h1>2.5 — Forces</h1>
+    <p class="subtitle">Gravity, friction, drag, and normal force — the forces that act on a ball.</p>
+
+    <p>
+        In the real world, objects don't just experience gravity. They're pushed, pulled,
+        slowed down, and held up by multiple forces at once. Let's explore the four most
+        common forces we'll simulate, and learn how they combine.
+    </p>
+
+    <h2>Gravity</h2>
+    <p>
+        We've already met gravity. It pulls everything downward with a force proportional
+        to the object's mass:
+    </p>
+    <div class="formula">
+        F_gravity = m × g &nbsp;&nbsp;(pointing downward)
+    </div>
+    <p>
+        A heavier ball experiences more gravitational force, but since F = ma, its
+        acceleration due to gravity is the same as a lighter ball (both accelerate at g).
+    </p>
+
+    <h2>Normal Force</h2>
+    <p>
+        When a ball rests on a surface, why doesn't it fall through? Because the surface
+        pushes back. This upward push is called the <strong>normal force</strong> — it's
+        always perpendicular to the surface.
+    </p>
+    <div class="formula">
+        F_normal = -F_gravity &nbsp;&nbsp;(on a flat surface, equal and opposite to gravity)
+    </div>
+    <p>
+        On a flat floor, the normal force exactly cancels gravity, so the ball stays still.
+        On a slope, only the component of gravity perpendicular to the slope is cancelled,
+        and the remaining component pulls the ball down the slope.
+    </p>
+
+    <h2>Friction</h2>
+    <p>
+        <strong>Friction</strong> opposes sliding motion along a surface. It depends on two things:
+        the normal force and the <strong>coefficient of friction</strong> (how "grippy" the surface is).
+    </p>
+    <div class="formula">
+        F_friction = μ × F_normal &nbsp;&nbsp;(opposing the direction of motion)
+    </div>
+    <p>
+        There are two types of friction:
+    </p>
+    <ul>
+        <li><strong>Static friction</strong>: keeps an object from starting to slide (it's stronger). The ball won't move until the applied force exceeds static friction.</li>
+        <li><strong>Kinetic friction</strong>: acts on an already-sliding object (it's weaker). Once the ball is moving, this constant force slows it down.</li>
+    </ul>
+    <p>
+        The coefficient μ depends on the materials: ice has a very low μ (~0.03), rubber on
+        asphalt has a high μ (~0.7).
+    </p>
+
+    <h2>Air Drag</h2>
+    <p>
+        <strong>Air drag</strong> (or air resistance) opposes motion through the air. Unlike
+        friction, drag increases with speed — the faster you go, the harder the air pushes back.
+    </p>
+    <div class="formula">
+        F_drag = -½ × ρ × C_d × A × v² &nbsp;&nbsp;(opposing velocity)
+    </div>
+    <p>Where:</p>
+    <ul>
+        <li><strong>ρ</strong> (rho) = air density (~1.225 kg/m³ at sea level)</li>
+        <li><strong>C_d</strong> = drag coefficient (depends on shape; ~0.47 for a sphere)</li>
+        <li><strong>A</strong> = cross-sectional area of the object</li>
+        <li><strong>v²</strong> = speed squared (drag grows quadratically!)</li>
+    </ul>
+    <p>
+        The negative sign means drag always opposes the direction of motion.
+        At high speeds, drag becomes the dominant force — this is why falling objects
+        eventually reach a "terminal velocity" where drag balances gravity.
+    </p>
+
+    <h2>How Forces Combine</h2>
+    <p>
+        At every instant, multiple forces may act on an object. To find the resulting motion,
+        we <strong>sum all forces</strong> to get the <strong>net force</strong>, then use
+        Newton's second law:
+    </p>
+    <div class="formula">
+        F_net = F_gravity + F_normal + F_friction + F_drag + ... &nbsp;&nbsp;→&nbsp;&nbsp; a = F_net / m
+    </div>
+
+    <h2>Demo: Ball on a Slope</h2>
+    <p>
+        Toggle each force on or off to see how it affects the ball's motion on a slope.
+        With only gravity, the ball falls straight down. Add the normal force and it slides
+        along the slope. Add friction and it slows down. Add drag and it reaches a terminal
+        speed.
+    </p>
+
+    <div class="demo-area">
+        <canvas id="demoCanvas" width="740" height="420"></canvas>
+    </div>
+
+    <div class="controls">
+        <div class="control-group">
+            <label>Forces Active</label>
+            <div style="display: flex; flex-direction: column; gap: 4px; margin-top: 4px;">
+                <label style="font-size: 0.9rem; text-transform: none; font-weight: 400; display: flex; align-items: center; gap: 6px;">
+                    <input type="checkbox" id="chkGravity" checked> Gravity
+                    <span style="color: #ef4444; font-size: 0.8rem;">(red)</span>
+                </label>
+                <label style="font-size: 0.9rem; text-transform: none; font-weight: 400; display: flex; align-items: center; gap: 6px;">
+                    <input type="checkbox" id="chkNormal"> Normal Force
+                    <span style="color: #22c55e; font-size: 0.8rem;">(green)</span>
+                </label>
+                <label style="font-size: 0.9rem; text-transform: none; font-weight: 400; display: flex; align-items: center; gap: 6px;">
+                    <input type="checkbox" id="chkFriction"> Friction
+                    <span style="color: #f59e0b; font-size: 0.8rem;">(orange)</span>
+                </label>
+                <label style="font-size: 0.9rem; text-transform: none; font-weight: 400; display: flex; align-items: center; gap: 6px;">
+                    <input type="checkbox" id="chkDrag"> Air Drag
+                    <span style="color: #8b5cf6; font-size: 0.8rem;">(purple)</span>
+                </label>
+            </div>
+        </div>
+        <div class="control-group">
+            <label>Slope Angle</label>
+            <input type="range" id="slopeSlider" min="10" max="60" value="30" step="1">
+            <span class="value-display" id="slopeValue">30°</span>
+        </div>
+        <div class="control-group">
+            <label>Friction μ</label>
+            <input type="range" id="frictionSlider" min="0" max="0.8" value="0.3" step="0.05">
+            <span class="value-display" id="frictionValue">0.30</span>
+        </div>
+        <button id="resetBtn">Reset</button>
+    </div>
+
+    <div class="readout" id="readout">
+        <span>speed: 0</span> <span>net force: 0</span>
+    </div>
+
+    <h2>The Code: Force Accumulation</h2>
+    <p>
+        In code, we handle forces by accumulating them into a net force, then computing
+        acceleration:
+    </p>
+    <pre><code>function computeForces(ball, slope, flags) {
+    let fx = 0, fy = 0;  // Net force accumulator
+
+    const mass = ball.mass;
+    const g = 400;  // gravity in px/s²
+
+    // --- Gravity: always pulls down ---
+    if (flags.gravity) {
+        fy += mass * g;
+    }
+
+    // --- Normal force: perpendicular to slope, cancels gravity component ---
+    if (flags.normal) {
+        // Component of gravity perpendicular to slope
+        const gravPerp = mass * g * Math.cos(slope.angle);
+        // Normal force pushes opposite to that component
+        fx += -gravPerp * Math.sin(slope.angle);
+        fy += -gravPerp * Math.cos(slope.angle);
+    }
+
+    // --- Friction: opposes sliding along the slope ---
+    if (flags.friction && ball.speed > 0.1) {
+        const normalMag = mass * g * Math.cos(slope.angle);
+        const frictionMag = slope.mu * normalMag;
+        // Apply opposite to velocity direction
+        fx += -frictionMag * (ball.vx / ball.speed);
+        fy += -frictionMag * (ball.vy / ball.speed);
+    }
+
+    // --- Air drag: opposes motion, proportional to v² ---
+    if (flags.drag && ball.speed > 0.1) {
+        const dragCoeff = 0.002;  // Simplified drag constant
+        const dragMag = dragCoeff * ball.speed * ball.speed;
+        fx += -dragMag * (ball.vx / ball.speed);
+        fy += -dragMag * (ball.vy / ball.speed);
+    }
+
+    // a = F_net / m
+    ball.ax = fx / mass;
+    ball.ay = fy / mass;
+}</code></pre>
+
+    <div class="key-idea">
+        <strong>Key Idea</strong>
+        Forces don't act in isolation — they combine. At every instant, you sum all forces
+        acting on an object to get the net force. The net force determines the acceleration
+        via F = ma. This is the pattern we'll use throughout our simulation engine.
+    </div>
+
+    <h2>Exercises</h2>
+    <ol>
+        <li>Enable only gravity. What path does the ball take? (It should fall straight down.)</li>
+        <li>Enable gravity + normal force. Now the ball slides along the slope. Why?</li>
+        <li>Enable all four forces. Increase the friction coefficient. At what value does the ball stop sliding?</li>
+        <li>With all forces on, increase the slope angle. How does the terminal speed change?</li>
+    </ol>
+
+    <div class="nav-footer">
+        <a href="./04-newtons-laws.html">← Previous: Newton's Three Laws</a>
+        <a href="./06-energy-conservation.html">Next: Energy Conservation →</a>
+    </div>
+</div>
+
+<script>
+    // ── Forces on a Slope Demo ──
+    const canvas = document.getElementById('demoCanvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width;
+    const H = canvas.height;
+    const R = 16;
+
+    // --- State ---
+    let slopeAngle = 30 * Math.PI / 180;  // radians
+    let mu = 0.3;                          // friction coefficient
+    const mass = 2;
+    const g = 400;                         // gravity in px/s²
+
+    // Ball state (in slope-local coordinates, converted for drawing)
+    let ballDist = 0;    // Distance along slope from start
+    let ballSpeed = 0;   // Speed along slope
+
+    // Force flags
+    const flags = {
+        gravity: true,
+        normal: false,
+        friction: false,
+        drag: false
+    };
+
+    // Ball position when gravity acts but no normal force (free fall)
+    let freeFallX = 0;
+    let freeFallY = 0;
+    let freeFallVx = 0;
+    let freeFallVy = 0;
+    let onSlope = false; // Whether the ball is constrained to the slope
+
+    // Slope geometry
+    const slopeStartX = 120;
+    const slopeStartY = 60;
+
+    function getSlopeEnd() {
+        const len = 600;
+        return {
+            x: slopeStartX + len * Math.cos(slopeAngle),
+            y: slopeStartY + len * Math.sin(slopeAngle)
+        };
+    }
+
+    function getBallPos() {
+        if (onSlope) {
+            return {
+                x: slopeStartX + ballDist * Math.cos(slopeAngle),
+                y: slopeStartY + ballDist * Math.sin(slopeAngle)
+            };
+        } else {
+            return { x: freeFallX, y: freeFallY };
+        }
+    }
+
+    function reset() {
+        ballDist = 30;
+        ballSpeed = 0;
+        freeFallX = slopeStartX + 30 * Math.cos(slopeAngle);
+        freeFallY = slopeStartY + 30 * Math.sin(slopeAngle);
+        freeFallVx = 0;
+        freeFallVy = 0;
+    }
+    reset();
+
+    // --- Controls ---
+    document.getElementById('chkGravity').addEventListener('change', (e) => { flags.gravity = e.target.checked; reset(); });
+    document.getElementById('chkNormal').addEventListener('change', (e) => { flags.normal = e.target.checked; reset(); });
+    document.getElementById('chkFriction').addEventListener('change', (e) => { flags.friction = e.target.checked; reset(); });
+    document.getElementById('chkDrag').addEventListener('change', (e) => { flags.drag = e.target.checked; reset(); });
+
+    document.getElementById('slopeSlider').addEventListener('input', (e) => {
+        slopeAngle = parseFloat(e.target.value) * Math.PI / 180;
+        document.getElementById('slopeValue').textContent = e.target.value + '°';
+        reset();
+    });
+    document.getElementById('frictionSlider').addEventListener('input', (e) => {
+        mu = parseFloat(e.target.value);
+        document.getElementById('frictionValue').textContent = mu.toFixed(2);
+        reset();
+    });
+    document.getElementById('resetBtn').addEventListener('click', reset);
+
+    // --- Drawing helpers ---
+    function drawArrow(x1, y1, x2, y2, color, lineW) {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const len = Math.sqrt(dx * dx + dy * dy);
+        if (len < 2) return;
+
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lineW || 2.5;
+        ctx.stroke();
+
+        const headLen = Math.min(10, len * 0.35);
+        const angle = Math.atan2(dy, dx);
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - headLen * Math.cos(angle - 0.35), y2 - headLen * Math.sin(angle - 0.35));
+        ctx.lineTo(x2 - headLen * Math.cos(angle + 0.35), y2 - headLen * Math.sin(angle + 0.35));
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+    }
+
+    // --- Main loop ---
+    let lastTime = performance.now();
+
+    function loop(now) {
+        const dt = Math.min((now - lastTime) / 1000, 0.05);
+        lastTime = now;
+
+        // Determine if ball is constrained to slope
+        onSlope = flags.gravity && flags.normal;
+
+        const sinA = Math.sin(slopeAngle);
+        const cosA = Math.cos(slopeAngle);
+
+        // ─── Physics update ───
+        let netForceAlongSlope = 0;
+        let netForceMagnitude = 0;
+
+        // Gravity components along and perpendicular to slope
+        const gravAlongSlope = mass * g * sinA;   // pulls ball down the slope
+        const gravPerpSlope = mass * g * cosA;     // pushes ball into slope
+
+        if (onSlope) {
+            // Ball is constrained to slope surface
+            if (flags.gravity) {
+                netForceAlongSlope += gravAlongSlope;
+            }
+
+            // Normal force cancels perpendicular component (implicit in constraint)
+
+            // Friction opposes motion along slope
+            if (flags.friction && Math.abs(ballSpeed) > 0.5) {
+                const frictionForce = mu * gravPerpSlope;
+                netForceAlongSlope -= Math.sign(ballSpeed) * frictionForce;
+            }
+            // Static friction: prevent starting if force is below threshold
+            if (flags.friction && Math.abs(ballSpeed) < 0.5) {
+                const staticMu = mu * 1.2; // Static friction slightly higher
+                if (Math.abs(gravAlongSlope) < staticMu * gravPerpSlope) {
+                    netForceAlongSlope = 0;
+                }
+            }
+
+            // Drag along slope
+            if (flags.drag && Math.abs(ballSpeed) > 0.5) {
+                const dragCoeff = 0.005;
+                const dragForce = dragCoeff * ballSpeed * Math.abs(ballSpeed);
+                netForceAlongSlope -= dragForce;
+            }
+
+            // a = F/m along slope
+            const acc = netForceAlongSlope / mass;
+            ballSpeed += acc * dt;
+            ballDist += ballSpeed * dt;
+
+            netForceMagnitude = Math.abs(netForceAlongSlope);
+
+            // Clamp to slope bounds
+            const slopeEnd = getSlopeEnd();
+            const maxDist = Math.sqrt(
+                (slopeEnd.x - slopeStartX) ** 2 + (slopeEnd.y - slopeStartY) ** 2
+            );
+            if (ballDist < R) { ballDist = R; ballSpeed = Math.max(0, ballSpeed); }
+            if (ballDist > maxDist - R) { ballDist = maxDist - R; ballSpeed = Math.min(0, ballSpeed); }
+
+        } else {
+            // Ball is in free fall (gravity but no normal force, or no gravity)
+            let fx = 0, fy = 0;
+
+            if (flags.gravity) {
+                fy += mass * g;
+            }
+
+            if (flags.drag) {
+                const spd = Math.sqrt(freeFallVx * freeFallVx + freeFallVy * freeFallVy);
+                if (spd > 0.5) {
+                    const dragCoeff = 0.005;
+                    const dragF = dragCoeff * spd * spd;
+                    fx -= dragF * (freeFallVx / spd);
+                    fy -= dragF * (freeFallVy / spd);
+                }
+            }
+
+            freeFallVx += (fx / mass) * dt;
+            freeFallVy += (fy / mass) * dt;
+            freeFallX += freeFallVx * dt;
+            freeFallY += freeFallVy * dt;
+
+            ballSpeed = Math.sqrt(freeFallVx * freeFallVx + freeFallVy * freeFallVy);
+            netForceMagnitude = Math.sqrt(fx * fx + fy * fy);
+
+            // Clamp to canvas
+            if (freeFallY > H - 20) {
+                freeFallY = H - 20;
+                freeFallVy = -freeFallVy * 0.5;
+            }
+            if (freeFallX > W - 10) {
+                freeFallX = W - 10;
+                freeFallVx = -freeFallVx * 0.5;
+            }
+        }
+
+        // ─── Draw ───
+        ctx.clearRect(0, 0, W, H);
+
+        // Draw slope
+        const slopeEnd = getSlopeEnd();
+        ctx.beginPath();
+        ctx.moveTo(slopeStartX, slopeStartY);
+        ctx.lineTo(slopeEnd.x, slopeEnd.y);
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // Slope hatching
+        const slopeLen = Math.sqrt((slopeEnd.x - slopeStartX) ** 2 + (slopeEnd.y - slopeStartY) ** 2);
+        for (let d = 0; d < slopeLen; d += 20) {
+            const px = slopeStartX + d * cosA;
+            const py = slopeStartY + d * sinA;
+            ctx.beginPath();
+            ctx.moveTo(px, py);
+            ctx.lineTo(px + 8 * sinA, py + 8 * cosA);
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+        }
+
+        // Angle arc
+        ctx.beginPath();
+        ctx.arc(slopeStartX, slopeStartY, 40, 0, slopeAngle);
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = '#64748b';
+        ctx.font = '12px system-ui';
+        ctx.textAlign = 'left';
+        ctx.fillText((slopeAngle * 180 / Math.PI).toFixed(0) + '°', slopeStartX + 45, slopeStartY + 16);
+
+        // Get ball position
+        const pos = getBallPos();
+
+        // --- Draw force arrows on the ball ---
+        const arrowScale = 0.12;
+
+        if (flags.gravity) {
+            // Gravity arrow (pointing straight down)
+            const gForce = mass * g;
+            drawArrow(pos.x, pos.y, pos.x, pos.y + gForce * arrowScale, '#ef4444');
+            ctx.fillStyle = '#ef4444';
+            ctx.font = 'bold 11px system-ui';
+            ctx.textAlign = 'left';
+            ctx.fillText('Gravity', pos.x + 8, pos.y + gForce * arrowScale - 5);
+        }
+
+        if (flags.normal && onSlope) {
+            // Normal force (perpendicular to slope, pointing away from surface)
+            const normalF = gravPerpSlope;
+            const nx = -sinA;
+            const ny = -cosA;
+            drawArrow(pos.x, pos.y, pos.x + nx * normalF * arrowScale, pos.y + ny * normalF * arrowScale, '#22c55e');
+            ctx.fillStyle = '#22c55e';
+            ctx.font = 'bold 11px system-ui';
+            ctx.textAlign = 'right';
+            ctx.fillText('Normal', pos.x + nx * normalF * arrowScale - 5, pos.y + ny * normalF * arrowScale + 4);
+        }
+
+        if (flags.friction && onSlope && Math.abs(ballSpeed) > 0.5) {
+            // Friction arrow (along slope, opposing motion)
+            const frictionF = mu * gravPerpSlope;
+            const dir = -Math.sign(ballSpeed);
+            const ffx = dir * cosA * frictionF * arrowScale;
+            const ffy = dir * sinA * frictionF * arrowScale;
+            drawArrow(pos.x, pos.y, pos.x + ffx, pos.y + ffy, '#f59e0b');
+            ctx.fillStyle = '#f59e0b';
+            ctx.font = 'bold 11px system-ui';
+            ctx.textAlign = 'left';
+            ctx.fillText('Friction', pos.x + ffx + 5, pos.y + ffy);
+        }
+
+        if (flags.drag && Math.abs(ballSpeed) > 2) {
+            // Drag arrow (opposing velocity)
+            const dragCoeff = 0.005;
+            let dragMag, dragDirX, dragDirY;
+
+            if (onSlope) {
+                dragMag = dragCoeff * ballSpeed * Math.abs(ballSpeed);
+                const dir = -Math.sign(ballSpeed);
+                dragDirX = dir * cosA;
+                dragDirY = dir * sinA;
+            } else {
+                const spd = Math.sqrt(freeFallVx ** 2 + freeFallVy ** 2);
+                dragMag = dragCoeff * spd * spd;
+                dragDirX = -(freeFallVx / spd);
+                dragDirY = -(freeFallVy / spd);
+            }
+            const dScale = Math.min(dragMag * arrowScale, 60);
+            drawArrow(pos.x, pos.y, pos.x + dragDirX * dScale, pos.y + dragDirY * dScale, '#8b5cf6');
+            ctx.fillStyle = '#8b5cf6';
+            ctx.font = 'bold 11px system-ui';
+            ctx.textAlign = 'left';
+            ctx.fillText('Drag', pos.x + dragDirX * dScale + 5, pos.y + dragDirY * dScale);
+        }
+
+        // Draw ball (on top of arrows)
+        ctx.beginPath();
+        ctx.arc(pos.x, pos.y, R, 0, Math.PI * 2);
+        ctx.fillStyle = '#3b82f6';
+        ctx.fill();
+        ctx.strokeStyle = '#1e40af';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Ball highlight
+        ctx.beginPath();
+        ctx.arc(pos.x - 4, pos.y - 4, 4, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+        ctx.fill();
+
+        // Legend
+        ctx.fillStyle = '#64748b';
+        ctx.font = '11px system-ui';
+        ctx.textAlign = 'left';
+        ctx.fillText('Enable forces using the checkboxes below', 12, H - 12);
+
+        // --- Readout ---
+        const readout = document.getElementById('readout');
+        const spans = readout.querySelectorAll('span');
+        spans[0].textContent = 'speed: ' + Math.abs(ballSpeed).toFixed(1) + ' px/s';
+        spans[1].textContent = 'net force: ' + netForceMagnitude.toFixed(1) + ' N';
+
+        requestAnimationFrame(loop);
+    }
+
+    requestAnimationFrame(loop);
+</script>
+</body>
+</html>
