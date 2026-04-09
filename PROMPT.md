@@ -10,3 +10,4 @@
 ## 2026-04-08
 - Continue building chapters 9 and 10 of the 3D Ball Physics course (aerodynamics + soccer simulation).
 - Build all 10 lessons of Chapter 10, then polish index.html, README.md, and ARCHITECTURE.md to complete the project.
+- Some of the chapters are not linked properly in the index file as well as the inter chapter linking.
