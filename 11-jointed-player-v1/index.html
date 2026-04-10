@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>11 · Jointed Player Controller — v1</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: #050a0f; color: #e2e8f0;
+                 font-family: 'Segoe UI', system-ui, sans-serif; overflow: hidden; }
+    #c { display: block; width: 100vw; height: 100vh; }
+
+    /* ── HUD ── */
+    #ui { position: fixed; top: 0; left: 0; right: 0; padding: 14px 18px;
+          display: flex; gap: 1rem; align-items: flex-start; pointer-events: none; z-index: 10; }
+    .panel { background: rgba(5, 10, 20, 0.82); border: 1px solid #1e3a5f;
+             border-radius: 10px; padding: 10px 14px; backdrop-filter: blur(6px);
+             pointer-events: auto; }
+    h1 { font-size: 1rem; font-weight: 700; color: #f8fafc; margin: 0 0 4px 0;
+         letter-spacing: 0.01em; }
+    .sub { font-size: 0.73rem; color: #64748b; margin-bottom: 6px; }
+    .keys { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px;
+            font-size: 0.76rem; color: #94a3b8; align-items: center; }
+    kbd { background: #0d1a2e; border: 1px solid #1e3a5f; border-bottom-width: 2px;
+          border-radius: 4px; padding: 1px 6px; font-family: monospace;
+          font-size: 0.72rem; color: #93c5fd; display: inline-block; min-width: 20px;
+          text-align: center; }
+    .state-panel { margin-left: auto; min-width: 140px; text-align: right; }
+    .state-val { color: #4ade80; font-family: monospace; font-size: 1.05rem;
+                 font-weight: 700; letter-spacing: 0.04em; }
+    .mini { font-size: 0.7rem; color: #64748b; font-family: monospace; margin-top: 2px; }
+    .legend { display: flex; gap: 10px; font-size: 0.7rem; color: #64748b;
+              margin-top: 8px; flex-wrap: wrap; }
+    .legend span { display: inline-flex; align-items: center; gap: 4px; }
+    .legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .back { display: inline-block; margin-bottom: 6px; font-size: 0.72rem;
+            color: #93c5fd; text-decoration: none; letter-spacing: 0.02em; }
+    .back:hover { color: #bfdbfe; text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div id="ui">
+    <div class="panel">
+      <a class="back" href="../index.html">← Back to course index</a>
+      <h1>⚽ Jointed Player Controller · v1</h1>
+      <div class="sub">Stick figure with hip / knee / ankle / shoulder / elbow / neck joints.</div>
+      <div class="keys">
+        <kbd>W</kbd><span>Forward</span>
+        <kbd>A</kbd><span>Strafe left</span>
+        <kbd>S</kbd><span>Back</span>
+        <kbd>D</kbd><span>Strafe right</span>
+        <kbd>⇧</kbd><span>Run (hold)</span>
+        <kbd>Space</kbd><span>Jump · header if near ball at peak</span>
+        <kbd>F</kbd><span>Kick</span>
+        <kbd>R</kbd><span>Reset ball</span>
+      </div>
+      <div class="legend">
+        <span><i style="background:#fbbf24"></i> joint</span>
+        <span><i style="background:#60a5fa"></i> torso</span>
+        <span><i style="background:#fde68a"></i> head</span>
+        <span><i style="background:#ef4444"></i> foot</span>
+      </div>
+    </div>
+    <div class="panel state-panel">
+      <div class="sub">State</div>
+      <div class="state-val" id="state">idle</div>
+      <div class="mini" id="stats">speed 0.0 · ball 0.0 m/s</div>
+    </div>
+  </div>
+
+  <canvas id="c"></canvas>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+
+// ═══════════════════════════════════════════════════════════════════
+// SCENE
+// ═══════════════════════════════════════════════════════════════════
+const canvas   = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type    = THREE.PCFSoftShadowMap;
+renderer.toneMapping       = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0a1520);
+scene.fog        = new THREE.FogExp2(0x0a1520, 0.012);
+
+const camera = new THREE.PerspectiveCamera(55, 1, 0.05, 200);
+camera.position.set(0, 4, 7);
+
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+resize();
+
+// Lights
+scene.add(new THREE.AmbientLight(0xffffff, 0.45));
+const sun = new THREE.DirectionalLight(0xfff4d6, 2.2);
+sun.position.set(12, 20, 8);
+sun.castShadow = true;
+sun.shadow.mapSize.setScalar(2048);
+sun.shadow.camera.left   = -20;
+sun.shadow.camera.right  =  20;
+sun.shadow.camera.top    =  20;
+sun.shadow.camera.bottom = -20;
+sun.shadow.camera.far    =  60;
+scene.add(sun);
+scene.add(new THREE.HemisphereLight(0x9ec5ff, 0x163c1e, 0.55));
+
+// Ground — striped pitch texture
+(function makeGround() {
+  const tc = document.createElement('canvas'); tc.width = tc.height = 256;
+  const ctx = tc.getContext('2d');
+  for (let i = 0; i < 10; i++) {
+    ctx.fillStyle = i % 2 === 0 ? '#1a5c2a' : '#1d6630';
+    ctx.fillRect(i * 25.6, 0, 25.6, 256);
+  }
+  const tex = new THREE.CanvasTexture(tc);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(12, 12);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(80, 80),
+    new THREE.MeshLambertMaterial({ map: tex })
+  );
+  ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
+  scene.add(ground);
+})();
+
+// ═══════════════════════════════════════════════════════════════════
+// BALL
+// ═══════════════════════════════════════════════════════════════════
+const BALL_R = 0.22;
+const ball = {
+  mesh: null,
+  pos: new THREE.Vector3(1.6, BALL_R, 0),
+  vel: new THREE.Vector3(),
+};
+(function makeBall() {
+  const tc = document.createElement('canvas'); tc.width = tc.height = 128;
+  const ctx = tc.getContext('2d');
+  ctx.fillStyle = '#f8fafc'; ctx.fillRect(0, 0, 128, 128);
+  ctx.fillStyle = '#0f172a';
+  for (let i = 0; i < 22; i++) {
+    const x = Math.random() * 128, y = Math.random() * 128, s = 5 + Math.random() * 7;
+    ctx.beginPath();
+    for (let k = 0; k < 6; k++) {
+      const a = k / 6 * Math.PI * 2;
+      ctx.lineTo(x + Math.cos(a) * s, y + Math.sin(a) * s);
+    }
+    ctx.closePath(); ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(tc);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  ball.mesh = new THREE.Mesh(
+    new THREE.SphereGeometry(BALL_R, 28, 28),
+    new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55 })
+  );
+  ball.mesh.castShadow = true;
+  scene.add(ball.mesh);
+})();
+
+// ═══════════════════════════════════════════════════════════════════
+// FIGURE BUILDER
+// ───────────────────────────────────────────────────────────────────
+// A soccer player uses: head, torso, upper arms, forearms, thighs, shins,
+// feet. That's the minimal joint set: neck, shoulder, elbow, hip, knee,
+// ankle. Each limb segment is a THREE.Group whose origin is the joint
+// pivot; the child cylinder mesh hangs DOWN the -Y axis from the pivot.
+// Nesting the groups means rotating a parent automatically carries its
+// children along, just like real skeletal animation.
+// ═══════════════════════════════════════════════════════════════════
+const COLORS = {
+  bone:  0xe2e8f0,
+  joint: 0xfbbf24,
+  head:  0xfde68a,
+  torso: 0x60a5fa,
+  foot:  0xef4444,
+};
+const BONE_MAT  = new THREE.MeshStandardMaterial({ color: COLORS.bone,  roughness: 0.7 });
+const JOINT_MAT = new THREE.MeshStandardMaterial({ color: COLORS.joint, roughness: 0.3,
+                                                   emissive: 0x331a00, emissiveIntensity: 0.25 });
+const TORSO_MAT = new THREE.MeshStandardMaterial({ color: COLORS.torso, roughness: 0.6 });
+const HEAD_MAT  = new THREE.MeshStandardMaterial({ color: COLORS.head,  roughness: 0.6 });
+const FOOT_MAT  = new THREE.MeshStandardMaterial({ color: COLORS.foot,  roughness: 0.6 });
+
+function makeBone(len, radius = 0.035) {
+  const g = new THREE.Group();
+  const geo  = new THREE.CylinderGeometry(radius, radius * 0.85, len, 10);
+  const mesh = new THREE.Mesh(geo, BONE_MAT);
+  mesh.position.y = -len / 2;     // so pivot is at the top (joint)
+  mesh.castShadow = true;
+  g.add(mesh);
+  // joint sphere at pivot
+  const jm = new THREE.Mesh(new THREE.SphereGeometry(radius * 1.55, 12, 12), JOINT_MAT);
+  jm.castShadow = true;
+  g.add(jm);
+  return g;
+}
+
+// Body dimensions (approx 1.8 m tall)
+const DIM = {
+  pelvisY:   0.94,
+  torsoLen:  0.55,
+  neckLen:   0.09,
+  headR:     0.13,
+  shoulderW: 0.36,
+  hipW:      0.22,
+  upperArm:  0.30,
+  forearm:   0.28,
+  thigh:     0.46,
+  shin:      0.42,
+  footLen:   0.24,
+};
+
+function buildFigure() {
+  const player = new THREE.Group();                 // moves on the ground plane
+
+  // --- pelvis (root of the skeleton) ---
+  const pelvis = new THREE.Group();
+  pelvis.position.y = DIM.pelvisY;
+  player.add(pelvis);
+
+  // Pelvis joint sphere
+  pelvis.add(new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 12), JOINT_MAT));
+
+  // --- torso (wraps in a group so we can tilt the whole upper body) ---
+  const torsoGroup = new THREE.Group();
+  pelvis.add(torsoGroup);
+  const torsoMesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.075, 0.095, DIM.torsoLen, 10),
+    TORSO_MAT
+  );
+  torsoMesh.position.y = DIM.torsoLen / 2;
+  torsoMesh.castShadow = true;
+  torsoGroup.add(torsoMesh);
+
+  const shoulderY = DIM.torsoLen;                  // local y at top of torso
+
+  // --- neck + head ---
+  const neck = new THREE.Group();
+  neck.position.y = shoulderY + 0.04;
+  torsoGroup.add(neck);
+  const neckBone = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.03, 0.03, DIM.neckLen, 8),
+    BONE_MAT
+  );
+  neckBone.position.y = DIM.neckLen / 2;
+  neck.add(neckBone);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(DIM.headR, 20, 16), HEAD_MAT);
+  head.position.y = DIM.neckLen + DIM.headR;
+  head.castShadow = true;
+  neck.add(head);
+
+  // --- arms (shoulder → upper → elbow → forearm) ---
+  function armChain(side) {
+    const sign = side === 'L' ? -1 : 1;
+    const shoulder = new THREE.Group();
+    shoulder.position.set(sign * DIM.shoulderW / 2, shoulderY - 0.03, 0);
+    torsoGroup.add(shoulder);
+    // Shoulder joint marker
+    shoulder.add(new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 12), JOINT_MAT));
+
+    const upper = makeBone(DIM.upperArm, 0.032);
+    shoulder.add(upper);
+
+    const elbow = new THREE.Group();
+    elbow.position.y = -DIM.upperArm;
+    upper.add(elbow);
+
+    const forearm = makeBone(DIM.forearm, 0.028);
+    elbow.add(forearm);
+
+    return { shoulder, upper, elbow, forearm };
+  }
+  const armL = armChain('L');
+  const armR = armChain('R');
+
+  // --- legs (hip → thigh → knee → shin → ankle → foot) ---
+  function legChain(side) {
+    const sign = side === 'L' ? -1 : 1;
+    const hip = new THREE.Group();
+    hip.position.set(sign * DIM.hipW / 2, 0, 0);
+    pelvis.add(hip);
+    hip.add(new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 12), JOINT_MAT));
+
+    const thigh = makeBone(DIM.thigh, 0.044);
+    hip.add(thigh);
+
+    const knee = new THREE.Group();
+    knee.position.y = -DIM.thigh;
+    thigh.add(knee);
+
+    const shin = makeBone(DIM.shin, 0.038);
+    knee.add(shin);
+
+    const ankle = new THREE.Group();
+    ankle.position.y = -DIM.shin;
+    shin.add(ankle);
+    ankle.add(new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 12), JOINT_MAT));
+
+    // Foot = small box extending forward along +Z from the ankle
+    const foot = new THREE.Mesh(
+      new THREE.BoxGeometry(0.08, 0.055, DIM.footLen),
+      FOOT_MAT
+    );
+    foot.position.set(0, -0.03, DIM.footLen / 2 - 0.035);
+    foot.castShadow = true;
+    ankle.add(foot);
+
+    return { hip, thigh, knee, shin, ankle, foot };
+  }
+  const legL = legChain('L');
+  const legR = legChain('R');
+
+  return { player, pelvis, torsoGroup, neck, head, armL, armR, legL, legR };
+}
+
+const fig = buildFigure();
+scene.add(fig.player);
+fig.player.position.set(-2, 0, 0);
+
+// ═══════════════════════════════════════════════════════════════════
+// PLAYER STATE
+// ═══════════════════════════════════════════════════════════════════
+const player = {
+  pos:       fig.player.position,            // alias to the Group's position
+  vel:       new THREE.Vector3(),
+  yaw:       Math.PI / 2,                    // initially facing +X (toward the ball)
+  phase:     0,                              // walk-cycle phase accumulator
+  grounded:  true,
+  vy:        0,
+  state:     'idle',                         // idle · walk · run · kick · jump
+  actionT:   0,                              // seconds elapsed in current action
+  actionDur: 0,
+  _kickApplied:   false,
+  _headerApplied: false,
+};
+
+// ═══════════════════════════════════════════════════════════════════
+// INPUT
+// ═══════════════════════════════════════════════════════════════════
+const keys = Object.create(null);
+addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.code === 'Space') { e.preventDefault(); triggerJump(); }
+  if (e.code === 'KeyF')   triggerKick();
+  if (e.code === 'KeyR')   resetBall();
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+
+function triggerKick() {
+  if (player.state === 'kick' || !player.grounded) return;
+  player.state        = 'kick';
+  player.actionT      = 0;
+  player.actionDur    = 0.60;
+  player._kickApplied = false;
+}
+
+function triggerJump() {
+  if (!player.grounded) return;
+  player.state          = 'jump';
+  player.actionT        = 0;
+  player.actionDur      = 1.0;
+  player.vy             = 5.2;
+  player.grounded       = false;
+  player._headerApplied = false;
+}
+
+function resetBall() {
+  ball.pos.set(1.6, BALL_R, 0);
+  ball.vel.set(0, 0, 0);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// POSES
+// ───────────────────────────────────────────────────────────────────
+// Each pose function writes to the rotation of joint groups. A pose is
+// just a snapshot of joint angles; the animation loop picks one pose
+// per frame based on the player state machine.
+// ═══════════════════════════════════════════════════════════════════
+const lerp = (a, b, t) => a + (b - a) * t;
+
+function applyLimbs(thL, thR, knL, knR, upL, upR, elL, elR) {
+  fig.legL.thigh.rotation.x = thL;
+  fig.legR.thigh.rotation.x = thR;
+  fig.legL.knee.rotation.x  = knL;
+  fig.legR.knee.rotation.x  = knR;
+  fig.armL.upper.rotation.x = upL;
+  fig.armR.upper.rotation.x = upR;
+  fig.armL.elbow.rotation.x = elL;
+  fig.armR.elbow.rotation.x = elR;
+}
+
+function poseIdle(t) {
+  const sway = Math.sin(t * 1.6);
+  fig.pelvis.rotation.z      = sway * 0.025;
+  fig.pelvis.position.y      = DIM.pelvisY + Math.abs(sway) * 0.01;
+  fig.torsoGroup.rotation.x  = 0;
+  fig.torsoGroup.rotation.z  = 0;
+  fig.neck.rotation.y        = Math.sin(t * 0.7) * 0.18;
+  applyLimbs(
+    0, 0,                    // thighs
+    0.05, 0.05,              // knees slightly bent
+    sway * 0.08, -sway * 0.08,  // arms gentle counter sway
+    0.25, 0.25,              // elbows
+  );
+}
+
+function poseWalk(phase, intensity) {
+  // intensity in [0, 1] scales swing amplitude
+  const sw = Math.sin(phase) * intensity;
+  const cw = Math.cos(phase) * intensity;
+
+  fig.pelvis.position.y      = DIM.pelvisY + Math.abs(Math.sin(phase * 2)) * 0.03 * intensity;
+  fig.pelvis.rotation.z      = 0;
+  fig.torsoGroup.rotation.x  = -0.08 * intensity;
+  fig.torsoGroup.rotation.z  = 0;
+  fig.neck.rotation.y        = 0;
+
+  // Rotation convention: for a bone hanging down -Y, rotation.x > 0 sends
+  // the tip in the -Z direction, which is BEHIND the character (local +Z is
+  // forward). So "leg forward" uses a NEGATIVE thigh rotation.
+  //
+  // Knee bends during the swing-forward phase: for the left leg,
+  //   thL(t) = -sin(phase)·0.7
+  //   d(tip_z)/dt ∝ cos(phase)
+  // so the knee bends when cos(phase) > 0.
+  applyLimbs(
+    -sw * 0.7,  sw * 0.7,                    // thighs: L forward when sw>0
+     Math.max(0,  cw) * 1.2 * intensity,     // left knee bends on forward swing
+     Math.max(0, -cw) * 1.2 * intensity,     // right knee bends on forward swing
+     sw * 0.55, -sw * 0.55,                  // arms counter-swing (L back when L leg forward)
+     0.35, 0.35,
+  );
+}
+
+function poseKick(u) {
+  // u in [0, 1] over the kick duration. Right leg kicks; left is planted.
+  // Phase 1 (0.00 – 0.25):  wind-up — draw the right leg back, bend the knee
+  // Phase 2 (0.25 – 0.45):  strike   — explosively swing it forward
+  // Phase 3 (0.45 – 1.00):  recover  — return to neutral
+  fig.pelvis.position.y     = DIM.pelvisY - 0.03; // slight squat
+  fig.pelvis.rotation.z     = 0;
+
+  // Using the same "positive rot.x = leg back" convention as poseWalk:
+  //   wind-up  → right thigh POSITIVE (drawn back), knee POSITIVE (bent)
+  //   strike   → right thigh swings to NEGATIVE (forward through the ball)
+  //   recover  → return toward neutral
+  // Torso leans back during wind-up (negative) then forward on strike.
+  let rThigh, rKnee, lThigh, lKnee, torsoTilt;
+  if (u < 0.25) {
+    const k = u / 0.25;
+    rThigh = lerp(0,    0.90, k);     // leg drawn BACK
+    rKnee  = lerp(0,    1.30, k);     // knee bends
+    lThigh = lerp(0,   -0.05, k);     // plant leg slightly forward
+    lKnee  = lerp(0,    0.15, k);
+    torsoTilt = lerp(0, -0.20, k);    // arch back
+  } else if (u < 0.45) {
+    const k = (u - 0.25) / 0.20;
+    rThigh = lerp( 0.90, -1.10, k);   // explosive forward swing
+    rKnee  = lerp( 1.30,  0.05, k);   // knee extends at contact
+    lThigh = -0.05;
+    lKnee  = 0.20;
+    torsoTilt = lerp(-0.20, 0.15, k); // lean forward through the ball
+  } else {
+    const k = (u - 0.45) / 0.55;
+    rThigh = lerp(-1.10, 0,    k);    // recover
+    rKnee  = lerp( 0.05, 0.10, k);
+    lThigh = lerp(-0.05, 0,    k);
+    lKnee  = lerp( 0.20, 0.05, k);
+    torsoTilt = lerp(0.15, 0, k);
+  }
+  fig.torsoGroup.rotation.x = torsoTilt;
+  fig.torsoGroup.rotation.z = 0;
+
+  applyLimbs(
+    lThigh, rThigh,
+    lKnee,  rKnee,
+   -0.30,   0.40,          // arms: L forward, R back (balance the kicking leg)
+    0.35,   0.45,
+  );
+}
+
+function poseJump(heightFrac) {
+  // heightFrac ≈ 0 at ground, ~1 near peak. Used to drive the tuck.
+  const h = Math.max(0, Math.min(1.1, heightFrac));
+  const tuck = Math.sin(Math.min(1, h) * Math.PI) * 0.6;
+
+  fig.pelvis.rotation.z     = 0;
+  fig.pelvis.position.y     = DIM.pelvisY;
+  fig.torsoGroup.rotation.x = 0.08 + tuck * 0.08;      // slight forward lean (more at peak)
+  fig.torsoGroup.rotation.z = 0;
+
+  applyLimbs(
+    -tuck * 0.5, -tuck * 0.5,          // thighs swung FORWARD-up (knees toward chest)
+     tuck * 0.9,  tuck * 0.9,          // knees bent (tuck)
+    -0.90 + tuck * 0.2, -0.90 + tuck * 0.2,   // arms swung up-and-forward for lift
+     0.50, 0.50,
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// BALL PHYSICS (simple, gravity + drag + ground bounce)
+// ═══════════════════════════════════════════════════════════════════
+const BALL_G    = 9.81;
+const BALL_E    = 0.62;
+const BALL_DRAG = 0.08;
+const BALL_FRIC = 0.80;
+
+function stepBall(dt) {
+  ball.vel.y -= BALL_G * dt;
+  const speed = ball.vel.length();
+  if (speed > 1e-4) {
+    ball.vel.addScaledVector(ball.vel, -BALL_DRAG * speed * dt);
+  }
+  ball.pos.addScaledVector(ball.vel, dt);
+
+  // Ground bounce
+  if (ball.pos.y < BALL_R) {
+    ball.pos.y = BALL_R;
+    if (ball.vel.y < 0) {
+      ball.vel.y = -ball.vel.y * BALL_E;
+      ball.vel.x *= BALL_FRIC;
+      ball.vel.z *= BALL_FRIC;
+      if (Math.abs(ball.vel.y) < 0.4) ball.vel.y = 0;
+    }
+  }
+
+  // Rolling friction while on ground
+  if (ball.pos.y <= BALL_R + 0.001 && ball.vel.y === 0) {
+    const k = Math.exp(-0.9 * dt);
+    ball.vel.x *= k;
+    ball.vel.z *= k;
+  }
+
+  // Soft field boundary
+  if (Math.abs(ball.pos.x) > 38) { ball.pos.x = Math.sign(ball.pos.x) * 38; ball.vel.x *= -0.4; }
+  if (Math.abs(ball.pos.z) > 38) { ball.pos.z = Math.sign(ball.pos.z) * 38; ball.vel.z *= -0.4; }
+
+  ball.mesh.position.copy(ball.pos);
+
+  // Visual rolling — rotate around the axis perpendicular to horizontal velocity
+  const hs = Math.hypot(ball.vel.x, ball.vel.z);
+  if (hs > 0.01) {
+    const axis = new THREE.Vector3(-ball.vel.z, 0, ball.vel.x).normalize();
+    ball.mesh.rotateOnWorldAxis(axis, hs * dt / BALL_R);
+  }
+}
+
+// Helpers to read world positions of specific joints
+const _tmp = new THREE.Vector3();
+function rightFootWorld() { fig.legR.foot.getWorldPosition(_tmp); return _tmp; }
+function headWorld()      { fig.head.getWorldPosition(_tmp);      return _tmp; }
+
+// ═══════════════════════════════════════════════════════════════════
+// MAIN LOOP
+// ═══════════════════════════════════════════════════════════════════
+let last = performance.now();
+let tSec = 0;
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min((now - last) / 1000, 0.05);
+  last = now;
+  tSec += dt;
+
+  // ── Input → horizontal movement (disabled during kick) ──────────
+  const running  = !!keys['ShiftLeft'] || !!keys['ShiftRight'];
+  const maxSpeed = running ? 6.5 : 3.2;
+
+  const mvx = (keys['KeyD'] ? 1 : 0) - (keys['KeyA'] ? 1 : 0);
+  const mvz = (keys['KeyS'] ? 1 : 0) - (keys['KeyW'] ? 1 : 0);
+
+  if ((mvx !== 0 || mvz !== 0) && player.state !== 'kick') {
+    // Make movement camera-relative
+    const camFwd = new THREE.Vector3();
+    camera.getWorldDirection(camFwd);
+    camFwd.y = 0; camFwd.normalize();
+    // Correct camera-right: rotate camFwd 90° clockwise around +Y
+    // (with camFwd=(1,0,0) this yields (0,0,1), the player's right side)
+    const camRight = new THREE.Vector3(-camFwd.z, 0, camFwd.x);
+
+    const dir = new THREE.Vector3()
+      .addScaledVector(camFwd,   -mvz)
+      .addScaledVector(camRight,  mvx);
+    const len = Math.hypot(dir.x, dir.z);
+    if (len > 1e-5) { dir.x /= len; dir.z /= len; }
+
+    // Smooth yaw toward target direction
+    const targetYaw = Math.atan2(dir.x, dir.z);
+    let dYaw = targetYaw - player.yaw;
+    while (dYaw >  Math.PI) dYaw -= Math.PI * 2;
+    while (dYaw < -Math.PI) dYaw += Math.PI * 2;
+    player.yaw += dYaw * Math.min(1, dt * 12);
+
+    player.vel.x = dir.x * maxSpeed;
+    player.vel.z = dir.z * maxSpeed;
+  } else {
+    // No input → damp velocity
+    const k = Math.exp(-5 * dt);
+    player.vel.x *= k;
+    player.vel.z *= k;
+    if (Math.hypot(player.vel.x, player.vel.z) < 0.05) {
+      player.vel.x = 0; player.vel.z = 0;
+    }
+  }
+
+  // Integrate horizontal position
+  player.pos.x += player.vel.x * dt;
+  player.pos.z += player.vel.z * dt;
+
+  // ── Vertical (jump) ─────────────────────────────────────────────
+  if (!player.grounded) {
+    player.vy -= 13 * dt;
+    player.pos.y += player.vy * dt;
+    if (player.pos.y <= 0) {
+      player.pos.y   = 0;
+      player.vy      = 0;
+      player.grounded = true;
+      if (player.state === 'jump') player.state = 'idle';
+    }
+  }
+
+  fig.player.rotation.y = player.yaw;
+
+  // ── State machine → pose ────────────────────────────────────────
+  const horizSpeed = Math.hypot(player.vel.x, player.vel.z);
+
+  if (player.state === 'idle' || player.state === 'walk' || player.state === 'run') {
+    if (horizSpeed > 0.1) {
+      player.state = horizSpeed > 4 ? 'run' : 'walk';
+      const cadence = (horizSpeed / maxSpeed) * (running ? 9 : 7);
+      player.phase += cadence * dt;
+      poseWalk(player.phase, Math.min(1, horizSpeed / 2.5));
+    } else {
+      player.state = 'idle';
+      poseIdle(tSec);
+    }
+  } else if (player.state === 'kick') {
+    player.actionT += dt;
+    const u = Math.min(1, player.actionT / player.actionDur);
+    poseKick(u);
+
+    // Apply the ball impulse during the strike window
+    if (!player._kickApplied && u >= 0.33 && u <= 0.50) {
+      const fp = rightFootWorld();
+      const d  = fp.distanceTo(ball.pos);
+      if (d < 0.60) {
+        const power = running ? 18 : 13;
+        const dirx  = Math.sin(player.yaw);
+        const dirz  = Math.cos(player.yaw);
+        ball.vel.x = dirx * power;
+        ball.vel.y = 5.5;
+        ball.vel.z = dirz * power;
+        player._kickApplied = true;
+      }
+    }
+    if (u >= 1) player.state = 'idle';
+  } else if (player.state === 'jump') {
+    player.actionT += dt;
+    poseJump(player.pos.y / 1.2);
+
+    // Header: at apex, if the ball is near the head, redirect it
+    if (!player._headerApplied) {
+      const hp = headWorld();
+      if (hp.distanceTo(ball.pos) < 0.55) {
+        fig.torsoGroup.rotation.x = 0.6;                           // snap forward
+        const dirx = Math.sin(player.yaw);
+        const dirz = Math.cos(player.yaw);
+        ball.vel.x = dirx * 10;
+        ball.vel.y = Math.max(ball.vel.y, 3);
+        ball.vel.z = dirz * 10;
+        player._headerApplied = true;
+      }
+    }
+  }
+
+  // ── Soft body-ball contact (running into the ball) ──────────────
+  if (player.state !== 'kick') {
+    const dx = ball.pos.x - player.pos.x;
+    const dz = ball.pos.z - player.pos.z;
+    const dh = Math.hypot(dx, dz);
+    if (dh < 0.5 && ball.pos.y < 0.6) {
+      const nx   = dx / (dh + 1e-6);
+      const nz   = dz / (dh + 1e-6);
+      const push = Math.max(0.5, horizSpeed * 0.9);
+      ball.vel.x += nx * push * dt * 8;
+      ball.vel.z += nz * push * dt * 8;
+    }
+  }
+
+  stepBall(dt);
+
+  // ── Third-person chase camera ───────────────────────────────────
+  const camTarget  = new THREE.Vector3(player.pos.x, player.pos.y + 1.2, player.pos.z);
+  const back       = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+  const camDesired = camTarget.clone().addScaledVector(back, 4.5).add(new THREE.Vector3(0, 2.0, 0));
+  camera.position.lerp(camDesired, 0.08);
+  camera.lookAt(camTarget);
+
+  // ── HUD ─────────────────────────────────────────────────────────
+  document.getElementById('state').textContent = player.state.toUpperCase();
+  const ballSpeed = ball.vel.length();
+  document.getElementById('stats').textContent =
+    `speed ${horizSpeed.toFixed(1)} · ball ${ballSpeed.toFixed(1)} m/s`;
+
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
