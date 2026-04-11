@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lesson 11.6 — Jumping &amp; Headers</title>
+  <link rel="stylesheet" href="../style.css" />
+  <style>
+    body { background: #0f1117; color: #e2e8f0; font-family: 'Segoe UI', system-ui, sans-serif; margin: 0; padding: 0; }
+    .page-wrap { max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+    h1 { font-size: 2rem; font-weight: 700; color: #f8fafc; margin-bottom: 0.25rem; }
+    .subtitle { color: #94a3b8; margin-bottom: 2rem; font-size: 1.05rem; }
+    h2 { font-size: 1.3rem; font-weight: 600; color: #cbd5e1; margin: 2rem 0 0.75rem; border-left: 3px solid #22c55e; padding-left: 0.75rem; }
+    p  { line-height: 1.75; color: #cbd5e1; margin: 0.5rem 0 1rem; }
+    code { background: #1e2a3a; padding: 0.15em 0.4em; border-radius: 4px; font-size: 0.88em; color: #93c5fd; }
+    pre  { background: #0d1420; border: 1px solid #1e2a3a; border-radius: 8px; padding: 1rem 1.25rem; overflow-x: auto; margin: 1rem 0; }
+    pre code { background: transparent; padding: 0; color: #cbd5e1; font-size: 0.85rem; line-height: 1.6; display: block; }
+
+    .formula-box { background: #1e2433; border: 1px solid #334155; border-radius: 8px; padding: 1rem 1.5rem; margin: 1rem 0; font-family: 'Courier New', monospace; font-size: 0.92rem; color: #93c5fd; }
+    .formula-box .label { color: #94a3b8; font-size: 0.78rem; font-family: inherit; display: block; margin-bottom: 0.25rem; }
+
+    .insight { background: #1a2533; border-left: 4px solid #22c55e; border-radius: 0 8px 8px 0; padding: 1rem 1.25rem; margin: 1.25rem 0; }
+    .insight strong { color: #4ade80; }
+
+    table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 0.55rem 0.75rem; border-bottom: 1px solid #1e2a3a; color: #cbd5e1; }
+    th { color: #94a3b8; font-weight: 600; background: #0d1420; }
+    td code { font-size: 0.82rem; }
+
+    ul, ol { color: #cbd5e1; line-height: 1.9; padding-left: 1.5rem; }
+    li { margin-bottom: 0.25rem; }
+
+    .nav-row { display: flex; justify-content: space-between; margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid #1e2a3a; }
+    .nav-btn { background: #1e2433; border: 1px solid #334155; border-radius: 8px; padding: 0.6rem 1.2rem; color: #93c5fd; text-decoration: none; font-size: 0.9rem; transition: background 0.2s; }
+    .nav-btn:hover { background: #243050; }
+    .chapter-badge { display: inline-block; background: #14532d; color: #4ade80; border-radius: 6px; padding: 0.2rem 0.7rem; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.04em; margin-bottom: 1rem; }
+
+    .breadcrumb { font-size: 0.82rem; color: #64748b; margin-bottom: 1rem; }
+    .breadcrumb a { color: #93c5fd; text-decoration: none; }
+    .breadcrumb a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+<div class="page-wrap">
+
+  <div class="breadcrumb">
+    <a href="../index.html">Home</a> ▸
+    <a href="./index.html">Chapter 11: Player Figures &amp; Interaction</a> ▸
+    Jumping &amp; Headers
+  </div>
+
+  <div class="chapter-badge">Chapter 11 · Player Figures &amp; Interaction</div>
+  <h1>Lesson 11.6 — Jumping &amp; Headers</h1>
+  <p class="subtitle">A vertical launch, a reduced gravity integrator, a tuck pose driven by height fraction, and a single-shot head-contact test that becomes a header.</p>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>Launching the Jump</h2>
+  <p>
+    Pressing <kbd>Space</kbd> triggers the jump action. The player gets an instantaneous upward
+    velocity, loses contact with the ground, and the state switches into the <code>jump</code>
+    branch of the state machine.
+  </p>
+
+<pre><code>function triggerJump() {
+  if (!player.grounded) return;
+  player.state          = 'jump';
+  player.actionT        = 0;
+  player.actionDur      = 1.0;
+  player.vy             = 5.2;      // initial upward velocity (m/s)
+  player.grounded       = false;
+  player._headerApplied = false;
+}</code></pre>
+
+  <p>
+    Only 1D vertical physics is used for the jump — horizontal movement from WASD continues to
+    operate on the ground plane independently. Gravity in the vertical integrator is <code>−13 m/s²</code>,
+    deliberately a bit stronger than real gravity to keep the jump arc crisp.
+  </p>
+
+  <div class="formula-box">
+    <span class="label">Peak jump height (with v₀ = 5.2, g = 13):</span>
+    h<sub>peak</sub> = v₀² / (2g) = 27.04 / 26 ≈ <strong>1.04 m</strong><br><br>
+    <span class="label">Time to apex:</span>
+    t<sub>apex</sub> = v₀ / g ≈ 0.40 s<br><br>
+    <span class="label">Total airborne time:</span>
+    t<sub>total</sub> ≈ 0.80 s
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>Vertical Integrator</h2>
+  <p>
+    The main loop integrates <code>player.pos.y</code> with a classic semi-implicit Euler step.
+    As soon as the pelvis touches the ground again the state is rolled back to <code>idle</code>
+    and horizontal controls take over.
+  </p>
+
+<pre><code>if (!player.grounded) {
+  player.vy    -= 13 * dt;
+  player.pos.y += player.vy * dt;
+  if (player.pos.y &lt;= 0) {
+    player.pos.y   = 0;
+    player.vy      = 0;
+    player.grounded = true;
+    if (player.state === 'jump') player.state = 'idle';
+  }
+}</code></pre>
+
+  <p>
+    Because the figure is a <code>THREE.Group</code>, moving its <code>pos.y</code> lifts the
+    whole skeleton — the pelvis, torso, head, arms, and legs all rise together thanks to the
+    forward-kinematic propagation from the last lesson. No further work needed.
+  </p>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>The Tuck Pose</h2>
+  <p>
+    Mid-air the figure should look <em>dynamic</em>, not like a statue that happens to be levitating.
+    A single scalar <code>heightFrac</code> (roughly "how close to the apex are we?") drives a
+    tuck factor that pulls the knees up, bends them, and sweeps the arms into an overhead guard.
+  </p>
+
+<pre><code>function poseJump(heightFrac) {
+  const h    = Math.max(0, Math.min(1.1, heightFrac));
+  const tuck = Math.sin(Math.min(1, h) * Math.PI) * 0.6;
+
+  fig.torsoGroup.rotation.x = 0.08 + tuck * 0.08;   // slight forward lean
+
+  applyLimbs(
+    -tuck * 0.5, -tuck * 0.5,                        // thighs up
+     tuck * 0.9,  tuck * 0.9,                        // knees bent (tuck)
+    -0.90 + tuck * 0.2, -0.90 + tuck * 0.2,          // arms up
+     0.50, 0.50,
+  );
+}</code></pre>
+
+  <p>
+    The <code>Math.sin(h · π)</code> term is the key. It's 0 at <code>h = 0</code> (take-off and
+    landing), peaks at <code>h = 0.5</code> (apex), and returns to 0 at <code>h = 1</code>.
+    The figure therefore tucks into the jump as it rises, reaches maximum tuck at the top, and
+    unwinds on the way back down — a believable jump silhouette from three sines.
+  </p>
+
+  <div class="insight">
+    <strong>Why <code>heightFrac = pos.y / 1.2</code>?</strong> The peak height is about 1.04 m,
+    so dividing by 1.2 keeps <code>heightFrac</code> comfortably under 1.0 at the apex with a
+    small buffer. The <code>Math.min(1, h)</code> clamp inside the sine then caps the tuck at
+    full extent near the peak regardless of small framerate variations.
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>Heading the Ball</h2>
+  <p>
+    The most fun part of a soccer jump is smashing the ball with your forehead at the top of the
+    arc. The demo implements this with the same "check every frame, fire once" pattern as the kick
+    impulse — only here the contact point is the <em>head</em>, not the foot.
+  </p>
+
+<pre><code>if (player.state === 'jump' &amp;&amp; !player._headerApplied) {
+  const hp = headWorld();                      // world-space head position
+  if (hp.distanceTo(ball.pos) &lt; 0.55) {
+    fig.torsoGroup.rotation.x = 0.6;            // snap forward into the ball
+    const dirx = Math.sin(player.yaw);
+    const dirz = Math.cos(player.yaw);
+    ball.vel.x = dirx * 10;
+    ball.vel.y = Math.max(ball.vel.y, 3);       // keep ball airborne
+    ball.vel.z = dirz * 10;
+    player._headerApplied = true;
+  }
+}</code></pre>
+
+  <p>
+    Three things are worth noting:
+  </p>
+
+  <ul>
+    <li><strong>Head world position via FK</strong> — <code>headWorld()</code> calls
+      <code>getWorldPosition</code> on the head mesh, which resolves the full chain of
+      pelvis → torso → neck → head transforms through the current pose.</li>
+    <li><strong>Snap torso forward</strong> — on contact the code directly overwrites
+      <code>torsoGroup.rotation.x</code> to <code>0.6 rad</code>, which looks like a sudden neck-flick
+      forward. Animation fakery, but unmistakable as a header.</li>
+    <li><strong>Preserve upward velocity</strong> — <code>Math.max(ball.vel.y, 3)</code> stops the
+      header from accidentally driving the ball <em>down</em> if it was already falling fast. A
+      real header would transfer whatever momentum the head had; here we enforce at least a
+      3 m/s upward component so the ball sails forward in an arc.</li>
+  </ul>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>Putting It All Together</h2>
+  <p>
+    The jump branch of the main loop is therefore very simple. Each frame during a jump it:
+  </p>
+
+  <ol>
+    <li>Advances <code>actionT</code>, just for bookkeeping.</li>
+    <li>Computes <code>heightFrac</code> from the current pelvis height.</li>
+    <li>Calls <code>poseJump(heightFrac)</code>, which writes all the limb angles.</li>
+    <li>Calls <code>headWorld()</code> and tests the distance to the ball. If the ball is within
+      0.55 m, overwrite its velocity and flag <code>_headerApplied</code>.</li>
+  </ol>
+
+  <p>
+    Horizontal movement is still active during the jump, so running + space + heading the ball in
+    stride actually works. Landing automatically clears the state and returns to idle on the next
+    frame.
+  </p>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>Chapter Recap</h2>
+  <p>
+    Over the five documentation lessons we have built, from the ground up, a playable soccer figure
+    with a believable skeleton, forward-kinematic animation, a walk-run gait driven by a single
+    phase variable, a three-phase kick with a contact window, and a vertical jump that can be used
+    as a header. Every piece of logic lives in a handful of short pose functions and a single main
+    loop. Try the interactive demo and notice how these building blocks fit together.
+  </p>
+
+  <p>
+    <a href="./index.html" style="color:#4ade80">▶ Open the Jointed Player Controller demo</a>
+  </p>
+
+  <!-- Navigation -->
+  <div class="nav-row">
+    <a href="./05-kicking-animation.html" class="nav-btn">← 11.5 Kicking Animation &amp; Impulse</a>
+    <a href="../index.html" class="nav-btn">Course index →</a>
+  </div>
+
+</div><!-- /page-wrap -->
+</body>
+</html>

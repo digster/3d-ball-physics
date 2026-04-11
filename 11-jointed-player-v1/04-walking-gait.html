@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lesson 11.4 — Walking &amp; Running Gait</title>
+  <link rel="stylesheet" href="../style.css" />
+  <style>
+    body { background: #0f1117; color: #e2e8f0; font-family: 'Segoe UI', system-ui, sans-serif; margin: 0; padding: 0; }
+    .page-wrap { max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+    h1 { font-size: 2rem; font-weight: 700; color: #f8fafc; margin-bottom: 0.25rem; }
+    .subtitle { color: #94a3b8; margin-bottom: 2rem; font-size: 1.05rem; }
+    h2 { font-size: 1.3rem; font-weight: 600; color: #cbd5e1; margin: 2rem 0 0.75rem; border-left: 3px solid #22c55e; padding-left: 0.75rem; }
+    p  { line-height: 1.75; color: #cbd5e1; margin: 0.5rem 0 1rem; }
+    code { background: #1e2a3a; padding: 0.15em 0.4em; border-radius: 4px; font-size: 0.88em; color: #93c5fd; }
+    pre  { background: #0d1420; border: 1px solid #1e2a3a; border-radius: 8px; padding: 1rem 1.25rem; overflow-x: auto; margin: 1rem 0; }
+    pre code { background: transparent; padding: 0; color: #cbd5e1; font-size: 0.85rem; line-height: 1.6; display: block; }
+
+    .formula-box { background: #1e2433; border: 1px solid #334155; border-radius: 8px; padding: 1rem 1.5rem; margin: 1rem 0; font-family: 'Courier New', monospace; font-size: 0.92rem; color: #93c5fd; }
+    .formula-box .label { color: #94a3b8; font-size: 0.78rem; font-family: inherit; display: block; margin-bottom: 0.25rem; }
+
+    .insight { background: #1a2533; border-left: 4px solid #22c55e; border-radius: 0 8px 8px 0; padding: 1rem 1.25rem; margin: 1.25rem 0; }
+    .insight strong { color: #4ade80; }
+
+    table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 0.55rem 0.75rem; border-bottom: 1px solid #1e2a3a; color: #cbd5e1; }
+    th { color: #94a3b8; font-weight: 600; background: #0d1420; }
+    td code { font-size: 0.82rem; }
+
+    ul, ol { color: #cbd5e1; line-height: 1.9; padding-left: 1.5rem; }
+    li { margin-bottom: 0.25rem; }
+
+    .nav-row { display: flex; justify-content: space-between; margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid #1e2a3a; }
+    .nav-btn { background: #1e2433; border: 1px solid #334155; border-radius: 8px; padding: 0.6rem 1.2rem; color: #93c5fd; text-decoration: none; font-size: 0.9rem; transition: background 0.2s; }
+    .nav-btn:hover { background: #243050; }
+    .chapter-badge { display: inline-block; background: #14532d; color: #4ade80; border-radius: 6px; padding: 0.2rem 0.7rem; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.04em; margin-bottom: 1rem; }
+
+    .breadcrumb { font-size: 0.82rem; color: #64748b; margin-bottom: 1rem; }
+    .breadcrumb a { color: #93c5fd; text-decoration: none; }
+    .breadcrumb a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+<div class="page-wrap">
+
+  <div class="breadcrumb">
+    <a href="../index.html">Home</a> ▸
+    <a href="./index.html">Chapter 11: Player Figures &amp; Interaction</a> ▸
+    Walking &amp; Running Gait
+  </div>
+
+  <div class="chapter-badge">Chapter 11 · Player Figures &amp; Interaction</div>
+  <h1>Lesson 11.4 — Walking &amp; Running Gait</h1>
+  <p class="subtitle">A believable walk cycle is almost entirely sines and cosines. One phase variable drives every limb, and the trick is keeping the knee bends locked to the forward swing.</p>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>One Variable to Rule Them All</h2>
+  <p>
+    The walk cycle is parameterised by a single <em>phase</em> angle that advances with every frame.
+    A full <code>2π</code> sweep of the phase corresponds to one complete stride — two footfalls.
+    At phase <code>0</code> the left leg is at its neutral mid-stride, at <code>π/2</code> it is
+    fully extended forward, at <code>π</code> neutral again, and at <code>3π/2</code> behind.
+    The right leg simply reads from the opposite sign of the same sine.
+  </p>
+
+  <div class="formula-box">
+    <span class="label">Thigh rotations for a walk cycle:</span>
+    θ<sub>L_thigh</sub>(φ) = −sin(φ) · 0.7<br>
+    θ<sub>R_thigh</sub>(φ) = +sin(φ) · 0.7<br><br>
+    <span class="label">Remember: negative rotation.x = thigh forward.</span>
+  </div>
+
+  <p>
+    The amplitude <code>0.7</code> radians (about 40°) is a comfortable stride. A much larger value
+    would look like a cartoon goose step; much smaller, a shuffle. An <code>intensity</code>
+    parameter in <code>[0, 1]</code> scales this amplitude by the player's current horizontal speed
+    so the gait fades in as you accelerate from a standing start.
+  </p>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>Advancing the Phase</h2>
+  <p>
+    The phase is integrated over time with a cadence that depends on the player's speed. Faster
+    movement → more strides per second. A sprint additionally stretches the cadence scale.
+  </p>
+
+<pre><code>const horizSpeed = Math.hypot(player.vel.x, player.vel.z);
+if (horizSpeed &gt; 0.1) {
+  player.state = horizSpeed &gt; 4 ? 'run' : 'walk';
+  const cadence = (horizSpeed / maxSpeed) * (running ? 9 : 7);
+  player.phase += cadence * dt;
+  poseWalk(player.phase, Math.min(1, horizSpeed / 2.5));
+} else {
+  player.state = 'idle';
+  poseIdle(tSec);
+}</code></pre>
+
+  <p>
+    At full walking speed (<code>horizSpeed ≈ maxSpeed</code>) the phase advances at roughly
+    <code>7 rad/s</code>, giving <code>7 / (2π) ≈ 1.1 strides/s</code> — about right for a brisk walk.
+    Running cranks the factor up to 9 rad/s and about 1.4 strides/s. The same single variable drives
+    both gaits; only the cadence and the speed threshold between them change.
+  </p>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>When Should the Knee Bend?</h2>
+  <p>
+    The subtlest part of the walk is the knee. A human knee bends sharply during the forward swing
+    (when the foot is in the air) and is almost locked during the stance (when the foot is planted
+    and pushing). Locking this to the phase cleanly is where the <code>cos(φ)</code> comes in.
+  </p>
+
+  <div class="formula-box">
+    <span class="label">Knee angle derivation:</span>
+    Let thigh<sub>L</sub>(φ) = −sin(φ) · 0.7<br>
+    Then d(thigh<sub>L</sub>)/dφ = −cos(φ) · 0.7<br><br>
+    The thigh is moving FORWARD whenever its derivative is negative — i.e. when<br>
+    <strong>cos(φ) &gt; 0</strong>. That's the window where the knee should bend.
+  </div>
+
+<pre><code>// Inside poseWalk:
+applyLimbs(
+  -sw * 0.7,  sw * 0.7,                 // thighs
+   Math.max(0,  cw) * 1.2 * intensity,  // L knee bends when cos(phase) &gt; 0
+   Math.max(0, -cw) * 1.2 * intensity,  // R knee bends when cos(phase) &lt; 0
+   sw * 0.55, -sw * 0.55,               // arms counter-swing
+   0.35, 0.35,
+);</code></pre>
+
+  <p>
+    The <code>Math.max(0, …)</code> clips the negative half of the cosine, so each knee only bends
+    during its own forward-swing half of the cycle. The result looks natural: the airborne leg folds,
+    the planted leg stays almost straight. Without the clip the knees would bend backwards during
+    stance — a telltale broken walk.
+  </p>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>Arm Counter-Swing</h2>
+  <p>
+    Real walkers swing their opposite arm forward with each step — it's how we conserve angular
+    momentum around the vertical axis. The pose function does exactly this:
+  </p>
+
+  <table>
+    <thead><tr><th>Step</th><th>Left leg</th><th>Left arm</th></tr></thead>
+    <tbody>
+      <tr><td>Phase 0 → π/2</td>   <td>forward</td> <td>back</td></tr>
+      <tr><td>Phase π/2 → π</td>   <td>planted</td> <td>swinging forward</td></tr>
+      <tr><td>Phase π → 3π/2</td>  <td>back</td>    <td>forward</td></tr>
+      <tr><td>Phase 3π/2 → 2π</td> <td>planted</td> <td>swinging back</td></tr>
+    </tbody>
+  </table>
+
+  <p>
+    In code, this is just a negated sine with a smaller amplitude
+    (<code>upL = sw * 0.55</code>, <code>upR = -sw * 0.55</code>). The elbows stay at a constant
+    flexion of 0.35 rad so the arms track along for the ride without looking stiff.
+  </p>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>Pelvis Bob</h2>
+  <p>
+    Finally, a small vertical bounce on the pelvis sells the weight of each footfall. A human's
+    hips rise slightly between strides as the stance leg pushes off, then drop when the airborne
+    leg lands. Since we have two footfalls per phase cycle, the bounce frequency is <em>twice</em>
+    the stride frequency:
+  </p>
+
+  <div class="formula-box">
+    pelvis.y = DIM.pelvisY + |sin(2φ)| · 0.03 · intensity
+  </div>
+
+  <p>
+    The absolute value reflects the bounce about the rest height (hips never go below the baseline),
+    and the factor of two comes from the two footfalls per full phase.
+  </p>
+
+  <div class="insight">
+    <strong>Run vs walk</strong> — the pose function is the same. Only the phase cadence and the
+    maximum speed differ. The visible difference between walking and running in the demo comes
+    from the animation running <em>faster</em> on the same sine curves, plus a slightly larger
+    amplitude (scaled by <code>intensity</code>). A dedicated run pose with a flight phase (both
+    feet in the air) would be a natural next step but isn't needed here.
+  </div>
+
+  <!-- Navigation -->
+  <div class="nav-row">
+    <a href="./03-forward-kinematics.html" class="nav-btn">← 11.3 Forward Kinematics &amp; Poses</a>
+    <a href="./05-kicking-animation.html" class="nav-btn">11.5 Kicking Animation &amp; Impulse →</a>
+  </div>
+
+</div><!-- /page-wrap -->
+</body>
+</html>

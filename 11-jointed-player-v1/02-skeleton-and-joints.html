@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lesson 11.2 — Skeleton &amp; Joint Hierarchy</title>
+  <link rel="stylesheet" href="../style.css" />
+  <style>
+    body { background: #0f1117; color: #e2e8f0; font-family: 'Segoe UI', system-ui, sans-serif; margin: 0; padding: 0; }
+    .page-wrap { max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+    h1 { font-size: 2rem; font-weight: 700; color: #f8fafc; margin-bottom: 0.25rem; }
+    .subtitle { color: #94a3b8; margin-bottom: 2rem; font-size: 1.05rem; }
+    h2 { font-size: 1.3rem; font-weight: 600; color: #cbd5e1; margin: 2rem 0 0.75rem; border-left: 3px solid #22c55e; padding-left: 0.75rem; }
+    h3 { font-size: 1.05rem; font-weight: 600; color: #e2e8f0; margin: 1.5rem 0 0.5rem; }
+    p  { line-height: 1.75; color: #cbd5e1; margin: 0.5rem 0 1rem; }
+    code { background: #1e2a3a; padding: 0.15em 0.4em; border-radius: 4px; font-size: 0.88em; color: #93c5fd; }
+    pre  { background: #0d1420; border: 1px solid #1e2a3a; border-radius: 8px; padding: 1rem 1.25rem; overflow-x: auto; margin: 1rem 0; }
+    pre code { background: transparent; padding: 0; color: #cbd5e1; font-size: 0.85rem; line-height: 1.6; display: block; }
+
+    .formula-box { background: #1e2433; border: 1px solid #334155; border-radius: 8px; padding: 1rem 1.5rem; margin: 1rem 0; font-family: 'Courier New', monospace; font-size: 0.92rem; color: #93c5fd; }
+    .formula-box .label { color: #94a3b8; font-size: 0.78rem; font-family: inherit; display: block; margin-bottom: 0.25rem; }
+
+    .insight { background: #1a2533; border-left: 4px solid #22c55e; border-radius: 0 8px 8px 0; padding: 1rem 1.25rem; margin: 1.25rem 0; }
+    .insight strong { color: #4ade80; }
+
+    table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 0.55rem 0.75rem; border-bottom: 1px solid #1e2a3a; color: #cbd5e1; }
+    th { color: #94a3b8; font-weight: 600; background: #0d1420; }
+    td code { font-size: 0.82rem; }
+
+    ul, ol { color: #cbd5e1; line-height: 1.9; padding-left: 1.5rem; }
+    li { margin-bottom: 0.25rem; }
+
+    .ascii-tree { background: #0d1420; border: 1px solid #1e2a3a; border-radius: 8px; padding: 1rem 1.25rem; color: #93c5fd; font-family: 'Courier New', monospace; font-size: 0.85rem; line-height: 1.55; white-space: pre; overflow-x: auto; }
+
+    .nav-row { display: flex; justify-content: space-between; margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid #1e2a3a; }
+    .nav-btn { background: #1e2433; border: 1px solid #334155; border-radius: 8px; padding: 0.6rem 1.2rem; color: #93c5fd; text-decoration: none; font-size: 0.9rem; transition: background 0.2s; }
+    .nav-btn:hover { background: #243050; }
+    .chapter-badge { display: inline-block; background: #14532d; color: #4ade80; border-radius: 6px; padding: 0.2rem 0.7rem; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.04em; margin-bottom: 1rem; }
+
+    .breadcrumb { font-size: 0.82rem; color: #64748b; margin-bottom: 1rem; }
+    .breadcrumb a { color: #93c5fd; text-decoration: none; }
+    .breadcrumb a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+<div class="page-wrap">
+
+  <div class="breadcrumb">
+    <a href="../index.html">Home</a> ▸
+    <a href="./index.html">Chapter 11: Player Figures &amp; Interaction</a> ▸
+    Skeleton &amp; Joint Hierarchy
+  </div>
+
+  <div class="chapter-badge">Chapter 11 · Player Figures &amp; Interaction</div>
+  <h1>Lesson 11.2 — Skeleton &amp; Joint Hierarchy</h1>
+  <p class="subtitle">Every animated figure starts with a bone chain. Here we build a 1.8 m stick-figure soccer player using nested <code>THREE.Group</code>s so that rotating a hip automatically carries the thigh, knee, shin, and foot along with it.</p>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>What a Skeleton Actually Is</h2>
+  <p>
+    A skeleton is a tree of coordinate frames. Each node has a pivot point (the <em>joint</em>)
+    and an outgoing bone that reaches to the next joint. When you rotate a parent node, every child
+    inherits that rotation automatically — which is exactly what <code>THREE.Group</code> gives us for free.
+  </p>
+  <p>
+    The chapter 11 figure uses the minimum joint set needed for a soccer player: <strong>neck</strong>,
+    two <strong>shoulders</strong>, two <strong>elbows</strong>, two <strong>hips</strong>,
+    two <strong>knees</strong>, and two <strong>ankles</strong>. Eleven rotational joints in total,
+    rooted at a pelvis group that sits on top of the player's world-space position.
+  </p>
+
+  <div class="ascii-tree">player (THREE.Group)              ← moves on the ground plane
+└── pelvis                        ← root of the skeleton (y = 0.94 m)
+    ├── torsoGroup                ← tilts the whole upper body
+    │   ├── torsoMesh
+    │   ├── neck
+    │   │   └── head
+    │   ├── shoulderL → upperArmL → elbowL → forearmL
+    │   └── shoulderR → upperArmR → elbowR → forearmR
+    ├── hipL → thighL → kneeL → shinL → ankleL → footL
+    └── hipR → thighR → kneeR → shinR → ankleR → footR</div>
+
+  <div class="insight">
+    <strong>Key trick:</strong> each bone is added to its parent as a child of a <em>group</em>, not as
+    a mesh. The group's origin is the joint pivot, and the cylinder mesh inside it is shifted down by
+    half its length so that the top of the bone sits at the pivot. That way, rotating the group
+    rotates the bone around the correct point.
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>The <code>makeBone</code> Helper</h2>
+  <p>
+    Every limb segment in the figure is built by the same small factory. It creates a group whose
+    origin is the joint, places a tapered cylinder inside it (wider at the top, narrower at the bottom),
+    and adds a small sphere at the pivot as a visible joint marker.
+  </p>
+
+<pre><code>function makeBone(len, radius = 0.035) {
+  const g   = new THREE.Group();
+  const geo = new THREE.CylinderGeometry(radius, radius * 0.85, len, 10);
+  const mesh = new THREE.Mesh(geo, BONE_MAT);
+  mesh.position.y = -len / 2;     // pivot is at the TOP of the bone
+  mesh.castShadow = true;
+  g.add(mesh);
+
+  // Joint marker sphere sitting at the pivot
+  const jm = new THREE.Mesh(new THREE.SphereGeometry(radius * 1.55, 12, 12), JOINT_MAT);
+  g.add(jm);
+  return g;
+}</code></pre>
+
+  <p>
+    Because the cylinder geometry is shifted by <code>-len / 2</code>, the group's local origin
+    corresponds to the joint. In its rest pose the bone hangs straight down along <strong>−Y</strong>.
+    Rotating the group around the X axis sweeps the bone forward and backward; rotating around Z
+    abducts it sideways.
+  </p>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>Body Dimensions</h2>
+  <p>
+    All measurements are in metres and tuned to an adult player roughly 1.8 m tall. These constants
+    live in the <code>DIM</code> object and are reused by both leg and arm chains.
+  </p>
+
+  <table>
+    <thead><tr><th>Constant</th><th>Value (m)</th><th>What it controls</th></tr></thead>
+    <tbody>
+      <tr><td><code>pelvisY</code></td>   <td>0.94</td> <td>Height of the pelvis above the ground</td></tr>
+      <tr><td><code>torsoLen</code></td>  <td>0.55</td> <td>Spine length (pelvis to shoulders)</td></tr>
+      <tr><td><code>neckLen</code></td>   <td>0.09</td> <td>Neck segment</td></tr>
+      <tr><td><code>headR</code></td>     <td>0.13</td> <td>Radius of the head sphere</td></tr>
+      <tr><td><code>shoulderW</code></td> <td>0.36</td> <td>Distance between shoulders</td></tr>
+      <tr><td><code>hipW</code></td>      <td>0.22</td> <td>Distance between hip joints</td></tr>
+      <tr><td><code>upperArm</code></td>  <td>0.30</td> <td>Shoulder → elbow</td></tr>
+      <tr><td><code>forearm</code></td>   <td>0.28</td> <td>Elbow → wrist</td></tr>
+      <tr><td><code>thigh</code></td>     <td>0.46</td> <td>Hip → knee</td></tr>
+      <tr><td><code>shin</code></td>      <td>0.42</td> <td>Knee → ankle</td></tr>
+      <tr><td><code>footLen</code></td>   <td>0.24</td> <td>Length of the foot box</td></tr>
+    </tbody>
+  </table>
+
+  <p>
+    Adding up the legs: <code>pelvisY ≈ thigh + shin + footHeight</code>, so the feet just touch
+    the ground when every joint angle is zero — the canonical T-pose.
+  </p>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>Building a Leg Chain</h2>
+  <p>
+    Legs and arms both use a symmetric <em>chain</em> pattern: hip → thigh → knee → shin → ankle → foot.
+    The <code>sign</code> variable mirrors the left side by negating the X offset from the pelvis.
+  </p>
+
+<pre><code>function legChain(side) {
+  const sign = side === 'L' ? -1 : 1;
+  const hip = new THREE.Group();
+  hip.position.set(sign * DIM.hipW / 2, 0, 0);
+  pelvis.add(hip);
+
+  const thigh = makeBone(DIM.thigh, 0.044);
+  hip.add(thigh);
+
+  const knee = new THREE.Group();
+  knee.position.y = -DIM.thigh;   // sit at the BOTTOM of the thigh
+  thigh.add(knee);
+
+  const shin = makeBone(DIM.shin, 0.038);
+  knee.add(shin);
+
+  const ankle = new THREE.Group();
+  ankle.position.y = -DIM.shin;
+  shin.add(ankle);
+
+  const foot = new THREE.Mesh(
+    new THREE.BoxGeometry(0.08, 0.055, DIM.footLen),
+    FOOT_MAT
+  );
+  foot.position.set(0, -0.03, DIM.footLen / 2 - 0.035);
+  ankle.add(foot);
+
+  return { hip, thigh, knee, shin, ankle, foot };
+}</code></pre>
+
+  <p>
+    The key line is <code>knee.position.y = -DIM.thigh</code>: the knee group is placed at the
+    bottom of the thigh bone, which is exactly where the next joint should pivot. The shin is then
+    added as a child of the knee, so bending the knee (rotating it around X) automatically swings
+    the shin and foot about the correct point.
+  </p>
+
+  <div class="insight">
+    <strong>Why groups inside groups?</strong> If you attached the shin directly to the thigh mesh,
+    you could still animate it — but every rotation would be tangled up with the half-length offset
+    of the bone. By using empty <code>Group</code> nodes as joint pivots, each rotation stays clean
+    and intuitive: zero means "rest pose", positive means "rotate this way".
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>The Result</h2>
+  <p>
+    Calling <code>buildFigure()</code> returns a flat object with references to every joint group:
+    <code>pelvis</code>, <code>torsoGroup</code>, <code>neck</code>, <code>armL/R</code>, and
+    <code>legL/R</code>. This is the handle we will use in the next lesson to apply poses: every
+    animation is just a function that writes target angles into these groups' <code>rotation</code>
+    properties.
+  </p>
+
+  <div class="formula-box">
+    <span class="label">Degrees of freedom in this rig:</span>
+    pelvis (3) + torso (3) + neck (3) + 2·shoulder (3) + 2·elbow (1)<br>
+    + 2·hip (3) + 2·knee (1) + 2·ankle (2) ≈ <strong>29 DoF</strong>
+  </div>
+
+  <p>
+    In practice the demo animates only the subset that affects readable motion: thigh X, knee X,
+    shoulder X, elbow X, and torso X. That's enough for walking, running, kicking and jumping
+    without sliding into the uncanny valley.
+  </p>
+
+  <p>
+    Try the live demo to see the skeleton in action:
+    <a href="./index.html" style="color:#4ade80">open the Jointed Player Controller →</a>
+  </p>
+
+  <!-- Navigation -->
+  <div class="nav-row">
+    <a href="./index.html" class="nav-btn">← 11.1 Jointed Player Controller</a>
+    <a href="./03-forward-kinematics.html" class="nav-btn">11.3 Forward Kinematics &amp; Poses →</a>
+  </div>
+
+</div><!-- /page-wrap -->
+</body>
+</html>

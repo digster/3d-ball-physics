@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lesson 11.5 — Kicking Animation &amp; Impulse</title>
+  <link rel="stylesheet" href="../style.css" />
+  <style>
+    body { background: #0f1117; color: #e2e8f0; font-family: 'Segoe UI', system-ui, sans-serif; margin: 0; padding: 0; }
+    .page-wrap { max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+    h1 { font-size: 2rem; font-weight: 700; color: #f8fafc; margin-bottom: 0.25rem; }
+    .subtitle { color: #94a3b8; margin-bottom: 2rem; font-size: 1.05rem; }
+    h2 { font-size: 1.3rem; font-weight: 600; color: #cbd5e1; margin: 2rem 0 0.75rem; border-left: 3px solid #22c55e; padding-left: 0.75rem; }
+    p  { line-height: 1.75; color: #cbd5e1; margin: 0.5rem 0 1rem; }
+    code { background: #1e2a3a; padding: 0.15em 0.4em; border-radius: 4px; font-size: 0.88em; color: #93c5fd; }
+    pre  { background: #0d1420; border: 1px solid #1e2a3a; border-radius: 8px; padding: 1rem 1.25rem; overflow-x: auto; margin: 1rem 0; }
+    pre code { background: transparent; padding: 0; color: #cbd5e1; font-size: 0.85rem; line-height: 1.6; display: block; }
+
+    .formula-box { background: #1e2433; border: 1px solid #334155; border-radius: 8px; padding: 1rem 1.5rem; margin: 1rem 0; font-family: 'Courier New', monospace; font-size: 0.92rem; color: #93c5fd; }
+    .formula-box .label { color: #94a3b8; font-size: 0.78rem; font-family: inherit; display: block; margin-bottom: 0.25rem; }
+
+    .insight { background: #1a2533; border-left: 4px solid #22c55e; border-radius: 0 8px 8px 0; padding: 1rem 1.25rem; margin: 1.25rem 0; }
+    .insight strong { color: #4ade80; }
+
+    table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 0.55rem 0.75rem; border-bottom: 1px solid #1e2a3a; color: #cbd5e1; }
+    th { color: #94a3b8; font-weight: 600; background: #0d1420; }
+    td code { font-size: 0.82rem; }
+
+    ul, ol { color: #cbd5e1; line-height: 1.9; padding-left: 1.5rem; }
+    li { margin-bottom: 0.25rem; }
+
+    .nav-row { display: flex; justify-content: space-between; margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid #1e2a3a; }
+    .nav-btn { background: #1e2433; border: 1px solid #334155; border-radius: 8px; padding: 0.6rem 1.2rem; color: #93c5fd; text-decoration: none; font-size: 0.9rem; transition: background 0.2s; }
+    .nav-btn:hover { background: #243050; }
+    .chapter-badge { display: inline-block; background: #14532d; color: #4ade80; border-radius: 6px; padding: 0.2rem 0.7rem; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.04em; margin-bottom: 1rem; }
+
+    .breadcrumb { font-size: 0.82rem; color: #64748b; margin-bottom: 1rem; }
+    .breadcrumb a { color: #93c5fd; text-decoration: none; }
+    .breadcrumb a:hover { text-decoration: underline; }
+
+    .phase-bar { display: grid; grid-template-columns: 25fr 20fr 55fr; gap: 2px; margin: 1rem 0 0.5rem; border-radius: 6px; overflow: hidden; font-size: 0.78rem; }
+    .phase-bar div { padding: 0.5rem 0.75rem; text-align: center; color: #0f1117; font-weight: 600; }
+    .phase-bar .p1 { background: #fbbf24; }
+    .phase-bar .p2 { background: #ef4444; color: #fff; }
+    .phase-bar .p3 { background: #4ade80; }
+  </style>
+</head>
+<body>
+<div class="page-wrap">
+
+  <div class="breadcrumb">
+    <a href="../index.html">Home</a> ▸
+    <a href="./index.html">Chapter 11: Player Figures &amp; Interaction</a> ▸
+    Kicking Animation &amp; Impulse
+  </div>
+
+  <div class="chapter-badge">Chapter 11 · Player Figures &amp; Interaction</div>
+  <h1>Lesson 11.5 — Kicking Animation &amp; Impulse</h1>
+  <p class="subtitle">A kick is three animation phases stitched together by <code>lerp</code>, with a narrow contact window that transfers momentum from the foot to the ball.</p>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>Three Phases of a Kick</h2>
+  <p>
+    The animation runs over a fixed duration of 0.60 seconds and reads from a parameter
+    <code>u ∈ [0, 1]</code> that counts from 0 at trigger to 1 at completion. Inside that window
+    the motion breaks into three distinct phases:
+  </p>
+
+  <div class="phase-bar">
+    <div class="p1">0.00 – 0.25<br>Wind-up</div>
+    <div class="p2">0.25 – 0.45<br>Strike</div>
+    <div class="p3">0.45 – 1.00<br>Recover</div>
+  </div>
+
+  <ul>
+    <li><strong>Wind-up (25%)</strong> — draw the kicking leg back and bend the knee, arch the torso
+      slightly back. This loads up potential energy in the animation the same way a real player
+      loads their hip flexors and quad.</li>
+    <li><strong>Strike (20%)</strong> — explosively swing the thigh forward, straighten the knee,
+      lean the torso forward through the ball. This is the phase during which the foot
+      <em>actually touches</em> the ball.</li>
+    <li><strong>Recover (55%)</strong> — ease everything back toward the neutral pose so the
+      player can return to idle without a visible snap.</li>
+  </ul>
+
+  <p>
+    Short, sharp wind-up, very short strike, and a longer recovery. In animator jargon: anticipation,
+    action, follow-through.
+  </p>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>Code: the Pose Function</h2>
+  <p>
+    The whole three-phase choreography is driven by <code>lerp(a, b, k)</code> where <code>k</code>
+    is a local parameter that resets to 0 at the start of each phase and climbs to 1 at its end.
+  </p>
+
+<pre><code>function poseKick(u) {
+  fig.pelvis.position.y = DIM.pelvisY - 0.03;   // slight squat
+  let rThigh, rKnee, lThigh, lKnee, torsoTilt;
+
+  if (u &lt; 0.25) {                              // wind-up
+    const k = u / 0.25;
+    rThigh    = lerp(0,    0.90, k);             // draw leg BACK
+    rKnee     = lerp(0,    1.30, k);             // bend knee
+    lThigh    = lerp(0,   -0.05, k);             // plant leg
+    lKnee     = lerp(0,    0.15, k);
+    torsoTilt = lerp(0,   -0.20, k);             // arch back
+
+  } else if (u &lt; 0.45) {                       // strike
+    const k = (u - 0.25) / 0.20;
+    rThigh    = lerp( 0.90, -1.10, k);           // explosive swing forward
+    rKnee     = lerp( 1.30,  0.05, k);           // knee EXTENDS at contact
+    lThigh    = -0.05;
+    lKnee     =  0.20;
+    torsoTilt = lerp(-0.20, 0.15, k);            // lean through the ball
+
+  } else {                                     // recover
+    const k = (u - 0.45) / 0.55;
+    rThigh    = lerp(-1.10, 0,    k);
+    rKnee     = lerp( 0.05, 0.10, k);
+    lThigh    = lerp(-0.05, 0,    k);
+    lKnee     = lerp( 0.20, 0.05, k);
+    torsoTilt = lerp( 0.15, 0,    k);
+  }
+  fig.torsoGroup.rotation.x = torsoTilt;
+  applyLimbs(lThigh, rThigh, lKnee, rKnee,
+             -0.30, 0.40,   // arms: L forward, R back (balance)
+              0.35, 0.45);
+}</code></pre>
+
+  <p>
+    The right thigh's rotation travels from <code>+0.90 rad</code> (about 52° back) to
+    <code>−1.10 rad</code> (63° forward) in just 0.12 seconds of strike phase. That's an
+    angular speed of roughly <code>2.0 / 0.12 ≈ 16.6 rad/s</code> at the hip — fast enough to
+    feel explosive without the figure tearing itself apart.
+  </p>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>Transferring Momentum to the Ball</h2>
+  <p>
+    The animation by itself just moves bones. To make the ball actually fly, the main loop watches
+    for a narrow <em>contact window</em> near the middle of the strike phase. When the parameter
+    <code>u</code> is between <code>0.33</code> and <code>0.50</code> — i.e. the foot is already
+    swinging forward at high speed — the code checks whether the right foot is close enough to the
+    ball, and if so, overwrites the ball's velocity.
+  </p>
+
+<pre><code>if (!player._kickApplied &amp;&amp; u &gt;= 0.33 &amp;&amp; u &lt;= 0.50) {
+  const fp = rightFootWorld();                  // world position of foot
+  const d  = fp.distanceTo(ball.pos);
+  if (d &lt; 0.60) {
+    const power = running ? 18 : 13;             // m/s
+    const dirx  = Math.sin(player.yaw);
+    const dirz  = Math.cos(player.yaw);
+    ball.vel.x = dirx * power;
+    ball.vel.y = 5.5;                            // loft
+    ball.vel.z = dirz * power;
+    player._kickApplied = true;                  // only once per kick
+  }
+}</code></pre>
+
+  <p>
+    A few details matter here:
+  </p>
+  <ul>
+    <li><strong>World-space foot position</strong> — <code>rightFootWorld()</code> calls
+      <code>getWorldPosition(_tmp)</code> on the foot mesh, which does the full forward-kinematic
+      walk from the pelvis down to the foot through the current joint rotations. The foot position
+      is therefore always consistent with what the animation is showing.</li>
+    <li><strong>Contact radius of 0.60 m</strong> — generous. A real soccer ball contact window is
+      a few centimetres, but this is a reaching check over one physics step (<code>dt ≈ 1/60 s</code>),
+      during which the foot sweeps through many centimetres of arc.</li>
+    <li><strong>Direction from yaw</strong> — the ball leaves the foot in the direction the player is
+      currently facing, not in the direction the foot is moving. This is a deliberate simplification:
+      intuitive controls beat physical fidelity for a gameplay figure.</li>
+    <li><strong>One-shot guard</strong> — <code>_kickApplied</code> prevents the same kick from
+      hitting the ball on two consecutive frames inside the window.</li>
+  </ul>
+
+  <div class="formula-box">
+    <span class="label">Output velocity (normal kick):</span>
+    v<sub>ball</sub> = (sin(yaw) · 13, 5.5, cos(yaw) · 13)  m/s<br><br>
+    <span class="label">Running kick:</span>
+    |v<sub>xz</sub>| = 18 m/s ⇒ speed ≈ √(18² + 5.5²) ≈ 18.8 m/s ≈ 68 km/h
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>From Animation to Physics</h2>
+  <p>
+    Notice what this model is <em>not</em> doing. It's not computing the foot's linear velocity,
+    its moment of inertia, the collision normal, or the coefficient of restitution. It simply
+    <em>sets</em> the ball's velocity to a desired magnitude in the player's facing direction.
+  </p>
+
+  <div class="insight">
+    <strong>Why not do real collision physics?</strong> The ball is a rigid body and the foot is a
+    rigid body, and computing an accurate impulse during a multi-joint kick means applying torques
+    through the entire leg chain — a dynamic IK-style solve that would dwarf the rest of the demo's
+    physics budget. For a playable third-person figure, prescriptive "set ball velocity on contact"
+    is indistinguishable from a full solve and a hundred times cheaper. Chapter 10 already covered
+    real contact-point kick physics; this chapter is about <em>making it playable</em>.
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>Body Contact While Running</h2>
+  <p>
+    Outside of explicit kicks the player can also nudge the ball by running into it. A tiny soft
+    contact test in the main loop pushes the ball away radially whenever the player gets within
+    0.5 m of it at a low enough height:
+  </p>
+
+<pre><code>if (player.state !== 'kick') {
+  const dx = ball.pos.x - player.pos.x;
+  const dz = ball.pos.z - player.pos.z;
+  const dh = Math.hypot(dx, dz);
+  if (dh &lt; 0.5 &amp;&amp; ball.pos.y &lt; 0.6) {
+    const nx = dx / (dh + 1e-6);
+    const nz = dz / (dh + 1e-6);
+    const push = Math.max(0.5, horizSpeed * 0.9);
+    ball.vel.x += nx * push * dt * 8;
+    ball.vel.z += nz * push * dt * 8;
+  }
+}</code></pre>
+
+  <p>
+    The push force scales with the player's horizontal speed, so shoving a stationary ball with
+    your torso gives it a small nudge while running at full pelt slaps it away like a forehand.
+    The check is suppressed during the kick animation so the impulse code above isn't double-counted.
+  </p>
+
+  <!-- Navigation -->
+  <div class="nav-row">
+    <a href="./04-walking-gait.html" class="nav-btn">← 11.4 Walking &amp; Running Gait</a>
+    <a href="./06-jumping-and-headers.html" class="nav-btn">11.6 Jumping &amp; Headers →</a>
+  </div>
+
+</div><!-- /page-wrap -->
+</body>
+</html>

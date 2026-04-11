@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lesson 11.3 — Forward Kinematics &amp; Poses</title>
+  <link rel="stylesheet" href="../style.css" />
+  <style>
+    body { background: #0f1117; color: #e2e8f0; font-family: 'Segoe UI', system-ui, sans-serif; margin: 0; padding: 0; }
+    .page-wrap { max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+    h1 { font-size: 2rem; font-weight: 700; color: #f8fafc; margin-bottom: 0.25rem; }
+    .subtitle { color: #94a3b8; margin-bottom: 2rem; font-size: 1.05rem; }
+    h2 { font-size: 1.3rem; font-weight: 600; color: #cbd5e1; margin: 2rem 0 0.75rem; border-left: 3px solid #22c55e; padding-left: 0.75rem; }
+    p  { line-height: 1.75; color: #cbd5e1; margin: 0.5rem 0 1rem; }
+    code { background: #1e2a3a; padding: 0.15em 0.4em; border-radius: 4px; font-size: 0.88em; color: #93c5fd; }
+    pre  { background: #0d1420; border: 1px solid #1e2a3a; border-radius: 8px; padding: 1rem 1.25rem; overflow-x: auto; margin: 1rem 0; }
+    pre code { background: transparent; padding: 0; color: #cbd5e1; font-size: 0.85rem; line-height: 1.6; display: block; }
+
+    .formula-box { background: #1e2433; border: 1px solid #334155; border-radius: 8px; padding: 1rem 1.5rem; margin: 1rem 0; font-family: 'Courier New', monospace; font-size: 0.92rem; color: #93c5fd; }
+    .formula-box .label { color: #94a3b8; font-size: 0.78rem; font-family: inherit; display: block; margin-bottom: 0.25rem; }
+
+    .insight { background: #1a2533; border-left: 4px solid #22c55e; border-radius: 0 8px 8px 0; padding: 1rem 1.25rem; margin: 1.25rem 0; }
+    .insight strong { color: #4ade80; }
+
+    table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 0.55rem 0.75rem; border-bottom: 1px solid #1e2a3a; color: #cbd5e1; }
+    th { color: #94a3b8; font-weight: 600; background: #0d1420; }
+
+    ul, ol { color: #cbd5e1; line-height: 1.9; padding-left: 1.5rem; }
+    li { margin-bottom: 0.25rem; }
+
+    .nav-row { display: flex; justify-content: space-between; margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid #1e2a3a; }
+    .nav-btn { background: #1e2433; border: 1px solid #334155; border-radius: 8px; padding: 0.6rem 1.2rem; color: #93c5fd; text-decoration: none; font-size: 0.9rem; transition: background 0.2s; }
+    .nav-btn:hover { background: #243050; }
+    .chapter-badge { display: inline-block; background: #14532d; color: #4ade80; border-radius: 6px; padding: 0.2rem 0.7rem; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.04em; margin-bottom: 1rem; }
+
+    .breadcrumb { font-size: 0.82rem; color: #64748b; margin-bottom: 1rem; }
+    .breadcrumb a { color: #93c5fd; text-decoration: none; }
+    .breadcrumb a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+<div class="page-wrap">
+
+  <div class="breadcrumb">
+    <a href="../index.html">Home</a> ▸
+    <a href="./index.html">Chapter 11: Player Figures &amp; Interaction</a> ▸
+    Forward Kinematics &amp; Poses
+  </div>
+
+  <div class="chapter-badge">Chapter 11 · Player Figures &amp; Interaction</div>
+  <h1>Lesson 11.3 — Forward Kinematics &amp; Poses</h1>
+  <p class="subtitle">With the skeleton built, animation becomes a question: given a set of joint angles, where does every bone end up? That forward pass through the hierarchy is called <em>forward kinematics</em>.</p>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>What Forward Kinematics Does</h2>
+  <p>
+    Forward kinematics (FK) walks down the skeleton tree and composes each joint's transform on top of
+    its parent's. For a chain of bones, the world-space transform of a child joint is the product of
+    every transform above it:
+  </p>
+
+  <div class="formula-box">
+    <span class="label">Chain of transforms from pelvis to foot:</span>
+    M<sub>foot</sub> = M<sub>pelvis</sub> · M<sub>hip</sub> · M<sub>thigh</sub> · M<sub>knee</sub> · M<sub>shin</sub> · M<sub>ankle</sub><br><br>
+    <span class="label">Each local transform is:</span>
+    M<sub>i</sub> = T(offset<sub>i</sub>) · R(angles<sub>i</sub>)
+  </div>
+
+  <p>
+    Three.js does this product automatically every frame when it updates the scene graph. All we
+    have to do is write the <em>local</em> rotation on each joint group and let the engine propagate.
+    Animating the figure therefore reduces to writing a function from time to joint angles — a
+    <strong>pose function</strong>.
+  </p>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>Rotation Convention</h2>
+  <p>
+    A clear convention is the difference between clean code and joint angles that fight you at every
+    turn. In this rig the bone hangs down along local <strong>−Y</strong>, and the character faces
+    <strong>+Z</strong>. That gives the following rule for an X-axis rotation applied to a bone:
+  </p>
+
+  <table>
+    <thead><tr><th>Joint rotation</th><th>Tip moves toward</th><th>Interpretation</th></tr></thead>
+    <tbody>
+      <tr><td><code>rotation.x = 0</code></td>        <td>straight down (−Y)</td>    <td>Rest pose</td></tr>
+      <tr><td><code>rotation.x &gt; 0</code></td>     <td>behind character (−Z)</td> <td>Leg / arm back</td></tr>
+      <tr><td><code>rotation.x &lt; 0</code></td>     <td>in front (+Z)</td>         <td>Leg / arm forward</td></tr>
+    </tbody>
+  </table>
+
+  <p>
+    So pushing a thigh forward means <em>negative</em> X rotation. Pulling it back — the wind-up
+    phase of a kick, for example — means <em>positive</em> X rotation. Internalising this sign
+    convention early keeps later pose functions readable.
+  </p>
+
+  <div class="insight">
+    <strong>Why X and not Z?</strong> Because the player is oriented so that their facing direction
+    is +Z and their "left / right" axis is X. Rotating around the X axis sweeps the bone through
+    the forward / backward (sagittal) plane — the plane a walking leg lives in.
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>The <code>applyLimbs</code> Helper</h2>
+  <p>
+    Nearly every pose in the demo writes the same eight primary joint angles: the two thighs, two knees,
+    two upper arms and two elbows. A tiny helper keeps the pose functions readable:
+  </p>
+
+<pre><code>function applyLimbs(thL, thR, knL, knR, upL, upR, elL, elR) {
+  fig.legL.thigh.rotation.x = thL;
+  fig.legR.thigh.rotation.x = thR;
+  fig.legL.knee.rotation.x  = knL;
+  fig.legR.knee.rotation.x  = knR;
+  fig.armL.upper.rotation.x = upL;
+  fig.armR.upper.rotation.x = upR;
+  fig.armL.elbow.rotation.x = elL;
+  fig.armR.elbow.rotation.x = elR;
+}</code></pre>
+
+  <p>
+    Each pose function sets the pelvis height and torso tilt, then calls <code>applyLimbs</code>
+    with the eight swing values. Because every value is written every frame, there's no "drift"
+    between poses: the previous frame's angles are completely overwritten.
+  </p>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>The Idle Pose</h2>
+  <p>
+    The simplest pose. The pelvis sways gently left and right, the head slowly turns, the knees are
+    barely bent, the arms counter-sway. Every term is a slow sine of the global clock — enough to
+    feel alive without distracting from the rest of the scene.
+  </p>
+
+<pre><code>function poseIdle(t) {
+  const sway = Math.sin(t * 1.6);
+  fig.pelvis.rotation.z      = sway * 0.025;
+  fig.pelvis.position.y      = DIM.pelvisY + Math.abs(sway) * 0.01;
+  fig.torsoGroup.rotation.x  = 0;
+  fig.neck.rotation.y        = Math.sin(t * 0.7) * 0.18;
+  applyLimbs(
+    0, 0,                         // thighs neutral
+    0.05, 0.05,                   // knees slightly bent
+    sway * 0.08, -sway * 0.08,    // arms counter-sway
+    0.25, 0.25,                   // elbows
+  );
+}</code></pre>
+
+  <div class="insight">
+    <strong>The lerp function</strong> — <code>lerp(a, b, t) = a + (b - a) * t</code> — shows up in every
+    pose in this chapter. It interpolates between two angles as a parameter <code>t</code> sweeps
+    from 0 to 1, and is the engine behind every smooth wind-up, strike, and recovery.
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════ -->
+  <h2>The State Machine</h2>
+  <p>
+    The demo never runs more than one pose per frame. A tiny state machine picks which pose to call
+    based on the player's current situation:
+  </p>
+
+  <ul>
+    <li><code>idle</code> — standing still, no input</li>
+    <li><code>walk</code> — horizontal speed below the run threshold (~4 m/s)</li>
+    <li><code>run</code> — shift held and full throttle</li>
+    <li><code>kick</code> — triggered by <kbd>F</kbd>, runs for 0.6 s then returns to idle</li>
+    <li><code>jump</code> — triggered by <kbd>Space</kbd>, ends when the pelvis returns to the ground</li>
+  </ul>
+
+  <p>
+    Transitions are deterministic: kick and jump temporarily lock out the movement poses so that the
+    action animation can run cleanly. On completion the state drops back to <code>idle</code>, at
+    which point the walk/run pose takes over again if movement keys are still held.
+  </p>
+
+  <p>
+    The next three lessons each dissect one of these poses in detail: walking, kicking, and jumping
+    with headers.
+  </p>
+
+  <!-- Navigation -->
+  <div class="nav-row">
+    <a href="./02-skeleton-and-joints.html" class="nav-btn">← 11.2 Skeleton &amp; Joints</a>
+    <a href="./04-walking-gait.html" class="nav-btn">11.4 Walking &amp; Running Gait →</a>
+  </div>
+
+</div><!-- /page-wrap -->
+</body>
+</html>
