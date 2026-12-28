@@ -230,7 +230,6 @@ class BallPool {
 
     // ── Physics step ───────────────────────────────────────────────────────
     function step(dt) {
-        dt = Math.min(dt, 0.025);
 
         // Run 2 substeps for better stability at high ball counts
         const subDt = dt / 2;
@@ -410,6 +409,8 @@ class BallPool {
     // ── Main loop ──────────────────────────────────────────────────────────
     syncBallCount();
 
+    // 60 steps per second on every screen, or a 144 Hz display would measure more work
+    const advance = DemoUI.createFixedStepper(step, 1 / 60);
     let lastTime = performance.now();
     function loop(now) {
         const dt = (now - lastTime) / 1000;
@@ -420,7 +421,7 @@ class BallPool {
 
         if (!paused) {
             const t0 = performance.now();
-            step(dt);
+            advance(dt);
             physicsMs = physicsMs * 0.9 + (performance.now() - t0) * 0.1; // Smoothed
 
             const t1 = performance.now();

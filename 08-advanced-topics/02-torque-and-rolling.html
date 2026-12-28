@@ -128,7 +128,7 @@ function rollStep(ball, slope_angle, dt) {
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
     const W = canvas.width, H = canvas.height;
-    const SCALE = 80;
+    const SCALE = 64;   // pixels per metre: both 5 m slopes fit side by side at any angle
     const GRAVITY = 9.81 * SCALE;
     const BALL_R = 22;
     const BALL_MASS = 1;
@@ -150,12 +150,14 @@ function rollStep(ball, slope_angle, dt) {
         slidingBall = {
             s: 0, vs: 0,          // Position along slope, velocity along slope
             omega: 0,              // Always 0 for slider
+            turn: 0,               // How far it has turned (rad)
             x: slopeTopX + BALL_R, y: slopeTopY + BALL_R,
             angle
         };
         rollingBall = {
             s: 0, vs: 0,
             omega: 0,
+            turn: 0,
             x: slopeTopX + 3 * W / 4 / 2 + BALL_R, y: slopeTopY + BALL_R,
             angle
         };
@@ -163,16 +165,16 @@ function rollStep(ball, slope_angle, dt) {
 
     function THREE_DEG_TO_RAD(deg) { return deg * Math.PI / 180; }
 
-    function slopeToScreen(s, slope_top_x, slope_top_y, angle) {
+    /** Center of a ball that has gone s metres down the slope and rests on top of it */
+    function ballCenter(s, topX, topY, angle) {
         return {
-            x: slope_top_x + s * SCALE * Math.cos(angle),
-            y: slope_top_y + s * SCALE * Math.sin(angle)
+            x: topX + s * SCALE * Math.cos(angle) + BALL_R * Math.sin(angle),
+            y: topY + s * SCALE * Math.sin(angle) - BALL_R * Math.cos(angle),
         };
     }
 
     function step(dt) {
         if (!running) return;
-        dt = Math.min(dt, 0.033);
         const angle = THREE_DEG_TO_RAD(slopeAngleDeg);
         const g = GRAVITY / SCALE;
         const sin_a = Math.sin(angle), cos_a = Math.cos(angle);
@@ -192,6 +194,7 @@ function rollStep(ball, slope_angle, dt) {
         rollingBall.vs += (g * sin_a - friction / BALL_MASS) * dt;
         rollingBall.omega += (friction * rMeters / I) * dt;
         rollingBall.s += rollingBall.vs * dt;
+        rollingBall.turn += rollingBall.omega * dt;
 
         if (slidingBall.s > slopeLength && rollingBall.s > slopeLength) running = false;
     }
@@ -214,7 +217,8 @@ function rollStep(ball, slope_angle, dt) {
             ctx.strokeStyle = '#334155'; ctx.lineWidth = 3;
             ctx.beginPath(); ctx.moveTo(topX, topY); ctx.lineTo(botX, botY); ctx.stroke();
             ctx.fillStyle = '#475569'; ctx.font = 'bold 13px system-ui'; ctx.textAlign = 'center';
-            ctx.fillText(label, (topX + botX) / 2, (topY + botY) / 2 - 15);
+            ctx.textAlign = 'right';
+            ctx.fillText(label, offsetX + W / 2 - 20, 24);
             return { topX, topY };
         }
 
@@ -224,8 +228,7 @@ function rollStep(ball, slope_angle, dt) {
 
         // Draw balls
         function drawBall(ball, topX, topY, color, showOmega) {
-            const px = topX + ball.s * SCALE * Math.cos(angle) + BALL_R * Math.sin(angle) * -1;
-            const py = topY + ball.s * SCALE * Math.sin(angle) - BALL_R * Math.cos(angle) * -1;
+            const { x: px, y: py } = ballCenter(ball.s, topX, topY, angle);
 
             // Shadow
             ctx.beginPath(); ctx.arc(px + 3, py + 3, BALL_R, 0, Math.PI * 2);
@@ -234,7 +237,7 @@ function rollStep(ball, slope_angle, dt) {
             // Ball with rotation indicator
             ctx.save();
             ctx.translate(px, py);
-            ctx.rotate(angle + ball.omega * ball.s * 0.1); // visual rotation
+            ctx.rotate(angle + ball.turn);
 
             ctx.beginPath(); ctx.arc(0, 0, BALL_R, 0, Math.PI * 2);
             ctx.fillStyle = color; ctx.fill();
@@ -246,9 +249,9 @@ function rollStep(ball, slope_angle, dt) {
             ctx.restore();
 
             // Speed label
-            ctx.fillStyle = '#1e293b'; ctx.font = '11px monospace'; ctx.textAlign = 'center';
-            ctx.fillText(`v=${(ball.vs).toFixed(2)} m/s`, px, py + BALL_R + 16);
-            if (showOmega) ctx.fillText(`ω=${ball.omega.toFixed(2)} r/s`, px, py + BALL_R + 30);
+            ctx.fillStyle = '#1e293b'; ctx.font = '11px monospace'; ctx.textAlign = 'right'; // left of the ball the slope is out of the way
+            ctx.fillText(`v=${(ball.vs).toFixed(2)} m/s`, px, py + BALL_R + 24);
+            if (showOmega) ctx.fillText(`ω=${ball.omega.toFixed(2)} r/s`, px, py + BALL_R + 38);
         }
 
         if (slidingBall) {
@@ -286,13 +289,18 @@ function rollStep(ball, slope_angle, dt) {
     panel.append(startBtn, resetBtn);
 
     makeBalls();
+    const advance = DemoUI.createFixedStepper(step, 1 / 240);
     let lastTime = performance.now();
     function loop(now) {
-        const dt = (now - lastTime) / 1000; lastTime = now;
-        step(dt); draw();
+        advance((now - lastTime) / 1000);
+        lastTime = now;
+        draw();
         requestAnimationFrame(loop);
     }
     requestAnimationFrame(loop);
+
+    // Open the DevTools console and try `demo.state()`
+    window.demo = { ballCenter, state: () => ({ sliding: slidingBall, rolling: rollingBall, radius: BALL_R / SCALE }) };
 </script>
 </body>
 </html>

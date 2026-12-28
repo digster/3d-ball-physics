@@ -73,3 +73,22 @@ for (const hz of [30, 60, 144]) {
     await close();
   });
 }
+
+test('8.2 the ball accelerates at 5/7 of a slide and turns without slipping', async () => {
+  const { page, close } = await openPage('08-advanced-topics/02-torque-and-rolling.html', { clock: true });
+  for (const hz of [30, 144]) {
+    await page.getByRole('button', { name: 'Start Race!' }).click();
+    const r = await page.evaluate(fps => { window.__run(0.8, fps); return window.demo.state(); }, hz);
+    assert.ok(Math.abs(r.rolling.vs / r.sliding.vs - 5 / 7) < 0.01, `${hz} fps: ratio ${r.rolling.vs / r.sliding.vs}`);
+    assert.ok(Math.abs(r.rolling.turn * r.radius - r.rolling.s) < 0.02, `rolled ${r.rolling.turn * r.radius} m, moved ${r.rolling.s} m`);
+    assert.equal(r.sliding.turn, 0);
+  }
+  // On a canvas y grows downward, so "on top of the slope" means a smaller y
+  const onTop = await page.evaluate(() => {
+    const angle = Math.PI / 6;
+    const { x, y } = window.demo.ballCenter(1, 0, 0, angle);
+    return y < x * Math.tan(angle);
+  });
+  assert.ok(onTop, 'the ball must not hang under the slope');
+  await close();
+});

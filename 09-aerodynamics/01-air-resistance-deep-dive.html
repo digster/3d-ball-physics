@@ -393,11 +393,12 @@ function step(ball, dt) {
 
     // ── Animation loop ─────────────────────────────────────────────────────
     resetBall();
+    // The same 10 ms steps as the predicted curves, so the ball follows them exactly
+    const advance = DemoUI.createFixedStepper(stepBall, 0.01);
     let lastTime = performance.now();
     function loop(now) {
-        const dt = Math.min((now - lastTime) / 1000, 0.033);
+        if (playing) advance((now - lastTime) / 1000);
         lastTime = now;
-        if (playing) stepBall(dt);
         draw();
         requestAnimationFrame(loop);
     }
