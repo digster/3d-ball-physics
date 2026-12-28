@@ -114,7 +114,6 @@ function resolveSphereSphere(ballA, ballB, contact) {
     let restitution = 0.8;
     let massA = 1, massB = 1;
     let playing = false;
-    let lastTime = null;
 
     function resetBalls() {
         return {
@@ -232,18 +231,18 @@ function resolveSphereSphere(ballA, ballB, contact) {
     resetBtn.addEventListener('click', () => { const balls = resetBalls(); A = balls.A; B = balls.B; A.mass = massA; B.mass = massB; playing = false; playBtn.textContent = 'Play'; draw(); });
 
     const playBtn = document.createElement('button'); playBtn.textContent = 'Play'; playBtn.className = 'secondary';
-    playBtn.addEventListener('click', () => { playing = !playing; playBtn.textContent = playing ? 'Pause' : 'Play'; if (playing) lastTime = performance.now(); });
+    playBtn.addEventListener('click', () => { playing = !playing; playBtn.textContent = playing ? 'Pause' : 'Play'; });
 
     const stepBtn = document.createElement('button'); stepBtn.textContent = 'Step (1 frame)'; stepBtn.className = 'secondary';
     stepBtn.addEventListener('click', () => { step(1 / 60); draw(); });
 
     btnRow.append(resetBtn, playBtn, stepBtn); panel.appendChild(btnRow);
 
+    // Equal physics steps at any frame rate (lesson 3.6)
+    const advance = DemoUI.createFixedStepper(step, 1 / 120);
+    let lastTime = performance.now();
     function loop(now) {
-        if (playing && lastTime) {
-            const dt = Math.min((now - lastTime) / 1000, 0.05);
-            step(dt);
-        }
+        if (playing) advance((now - lastTime) / 1000);
         lastTime = now;
         draw();
         requestAnimationFrame(loop);

@@ -121,6 +121,7 @@
     const BALL_R = 22;
     const SCALE = 60; // pixels per meter
     const GRAVITY = 9.81 * SCALE;
+    const RESTING_SPEED = 0.2 * SCALE; // slower contacts than this are not bounces
 
     let restitution = 0.75, mu = 0.4;
     let useFriction = true;
@@ -144,9 +145,12 @@
         if (ball.y + BALL_R > FLOOR_Y) {
             ball.y = FLOOR_Y - BALL_R;
             if (ball.vy > 0) {
-                const jNormal = -(1 + restitution) * ball.vy; // mass=1, invMass sum simplified
+                // Gravity gives a resting ball a little downward speed every step.
+                // That is a resting contact, not a bounce, so it does not rebound.
+                const resting = ball.vy < RESTING_SPEED;
+                const jNormal = -(1 + (resting ? 0 : restitution)) * ball.vy; // mass=1, invMass sum simplified
                 ball.vy = ball.vy + jNormal; // = -restitution * vy
-                bounces++;
+                if (!resting) bounces++;
 
                 if (useFriction) {
                     // Tangential = x direction (normal is y)
@@ -160,9 +164,6 @@
         // Wall bounce
         if (ball.x - BALL_R < 0) { ball.x = BALL_R; ball.vx = Math.abs(ball.vx) * restitution; }
         if (ball.x + BALL_R > W) { ball.x = W - BALL_R; ball.vx = -Math.abs(ball.vx) * restitution; }
-
-        // Stop tiny bouncing
-        if (Math.abs(ball.vy) < 1 && ball.y + BALL_R >= FLOOR_Y - 1) ball.vy = 0;
     }
 
     function draw() {
@@ -239,11 +240,12 @@
 
     btnRow.append(fricToggle, playBtn, resetBtn); panel.appendChild(btnRow);
 
+    // Equal physics steps at any frame rate (lesson 3.6)
+    const advance = DemoUI.createFixedStepper(step, 1 / 120);
     let lastTime = performance.now();
     function loop(now) {
-        const dt = Math.min((now - lastTime) / 1000, 0.04);
+        if (playing) advance((now - lastTime) / 1000);
         lastTime = now;
-        if (playing) step(dt);
         draw();
         requestAnimationFrame(loop);
     }

@@ -100,7 +100,7 @@ vB_after = v;   // gets all the speed
     }
     let { A, B } = resetBalls();
 
-    let initialKE = 0;
+    let initialKE = 0; // 0 means: measure it again on the next frame
 
     function computeKE(b) { return 0.5 * b.mass * (b.vx * b.vx) / 3600; } // divide for display units
 
@@ -216,8 +216,8 @@ vB_after = v;   // gets all the speed
     // Controls
     const panel = document.getElementById('controls');
     DemoUI.createSlider(panel, 'Restitution (e)', { min: 0, max: 1, value: 0.8, step: 0.01 }, v => { restitution = v; });
-    DemoUI.createSlider(panel, 'Mass A (kg)', { min: 0.5, max: 5, value: 1.5, step: 0.5 }, v => { massA = v; });
-    DemoUI.createSlider(panel, 'Mass B (kg)', { min: 0.5, max: 5, value: 1.0, step: 0.5 }, v => { massB = v; });
+    DemoUI.createSlider(panel, 'Mass A (kg)', { min: 0.5, max: 5, value: 1.5, step: 0.5 }, v => { massA = A.mass = v; initialKE = 0; });
+    DemoUI.createSlider(panel, 'Mass B (kg)', { min: 0.5, max: 5, value: 1.0, step: 0.5 }, v => { massB = B.mass = v; initialKE = 0; });
 
     const btnRow = document.createElement('div'); btnRow.className = 'control-group';
     const resetBtn = document.createElement('button'); resetBtn.textContent = 'Reset';
@@ -226,11 +226,12 @@ vB_after = v;   // gets all the speed
     playBtn.addEventListener('click', () => { playing = !playing; playBtn.textContent = playing ? 'Pause' : 'Play'; if (initialKE === 0) { const b = resetBalls(); A = b.A; B = b.B; A.mass = massA; B.mass = massB; } });
     btnRow.append(resetBtn, playBtn); panel.appendChild(btnRow);
 
+    // Equal physics steps at any frame rate (lesson 3.6)
+    const advance = DemoUI.createFixedStepper(step, 1 / 120);
     let lastTime = performance.now();
     function loop(now) {
-        const dt = Math.min((now - lastTime) / 1000, 0.05);
+        if (playing) advance((now - lastTime) / 1000);
         lastTime = now;
-        if (playing) step(dt);
         draw();
         requestAnimationFrame(loop);
     }
