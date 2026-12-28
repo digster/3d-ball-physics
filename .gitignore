@@ -12,3 +12,7 @@ Thumbs.db
 # Environment
 .env
 .env.local
+
+# Dev tooling (tests and linting only)
+node_modules/
+test-results/
