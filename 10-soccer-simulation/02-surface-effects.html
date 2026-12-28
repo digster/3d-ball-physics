@@ -236,8 +236,9 @@ const BALLS = [
 // CD VS RE CURVE
 // ─────────────────────────────────────────────────────────────────────────────
 function getCd(Re, ball) {
-  // Sigmoid: Cd transitions from CD_HIGH to CD_LOW centred on RE_CRIT
-  return ball.CD_LOW + (ball.CD_HIGH - ball.CD_LOW) / (1 + Math.exp(-(Re - ball.RE_CRIT) * ball.STEEP));
+  // Sigmoid: 0 well below the critical Re, 1 well above it
+  const turbulent = 1 / (1 + Math.exp(-(Re - ball.RE_CRIT) * ball.STEEP));
+  return ball.CD_HIGH + (ball.CD_LOW - ball.CD_HIGH) * turbulent;
 }
 
 function reynoldsNumber(speed) {
@@ -464,6 +465,9 @@ function drawTrajectories() {
 });
 
 drawTrajectories();
+
+// Open the DevTools console and look inside `demo`
+window.demo = { balls: BALLS, dragCoefficient: getCd };
 </script>
 </body>
 </html>

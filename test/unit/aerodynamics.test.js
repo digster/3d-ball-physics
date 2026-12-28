@@ -99,6 +99,32 @@ describe('flightAcceleration', () => {
   });
 });
 
+describe('knuckleball', () => {
+  const v = new Vec3(28, 0, 0);
+  const drift = spin => {
+    const force = A.createKnuckleForce();
+    let vz = 0;
+    let z = 0;
+    for (let time = 0; time < 1; time += 0.002) {
+      vz += force({ velocity: v, spin, radius: R, time }).z / 0.43 * 0.002;
+      z += vz * 0.002;
+    }
+    return Math.abs(z);
+  };
+  const mean = spin => Array.from({ length: 200 }, () => drift(spin)).reduce((a, b) => a + b) / 200;
+
+  test('wanders by tens of centimetres in a one-second flight', () => {
+    const d = mean(still);
+    assert.ok(d > 0.1 && d < 1.5, `mean drift ${d.toFixed(2)} m`);
+  });
+  test('disappears once the ball spins', () => {
+    assert.ok(mean(new Vec3(0, 50, 0)) < 1e-3);
+  });
+  test('only ever pushes sideways and vertically, never forward', () => {
+    near(A.createKnuckleForce()({ velocity: v, spin: still, radius: R, time: 0.3 }).x, 0);
+  });
+});
+
 describe('spin', () => {
   test('decay is independent of the step size', () => {
     const coarse = new Vec3(0, 80, 0);

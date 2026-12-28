@@ -58,7 +58,8 @@
 
   <p>
     This explorer puts all the physics from Chapters 9–10 in one place. Every slider controls a different
-    aspect of the simulation. The <strong>side view</strong> shows height vs range; the <strong>top view</strong>
+    aspect of the simulation. The path goes on for two bounces after landing; the dot marks the first landing, which is
+    what the numbers describe. The <strong>side view</strong> shows height vs range; the <strong>top view</strong>
     shows lateral deviation from straight (due to sidespin and wind). Use the presets at the top to jump to
     famous kick configurations.
   </p>
@@ -66,12 +67,12 @@
   <!-- Preset chips -->
   <div class="preset-chips">
     <strong style="color:#475569;font-size:0.75rem;align-self:center">Famous kicks:</strong>
-    <span class="chip" id="pre-carlos">Roberto Carlos '97</span>
-    <span class="chip" id="pre-ronaldo">Ronaldo Knuckleball</span>
-    <span class="chip" id="pre-beckham">Beckham Bend</span>
-    <span class="chip" id="pre-totti">Totti Chip</span>
-    <span class="chip" id="pre-messi">Messi Low Drive</span>
-    <span class="chip" id="pre-reset">Reset</span>
+    <button class="chip" id="pre-carlos">Roberto Carlos '97</button>
+    <button class="chip" id="pre-ronaldo">Ronaldo Knuckleball</button>
+    <button class="chip" id="pre-beckham">Beckham Bend</button>
+    <button class="chip" id="pre-totti">Totti Chip</button>
+    <button class="chip" id="pre-messi">Messi Low Drive</button>
+    <button class="chip" id="pre-reset">Reset</button>
   </div>
 
   <div class="explorer">
@@ -83,13 +84,13 @@
         <div class="section-title">Launch</div>
         <div class="ctrl-row"><label>Speed <span id="lbl-spd">28</span> m/s</label><input type="range" id="sl-spd" min="5" max="50" step="0.5" value="28"/></div>
         <div class="ctrl-row"><label>Vertical angle <span id="lbl-vang">22</span>°</label><input type="range" id="sl-vang" min="2" max="75" step="1" value="22"/></div>
-        <div class="ctrl-row"><label>Lateral aim <span id="lbl-hang">0</span>°</label><input type="range" id="sl-hang" min="-30" max="30" step="1" value="0"/></div>
+        <div class="ctrl-row"><label>Aim: right (+) / left (−) <span id="lbl-hang">0</span>°</label><input type="range" id="sl-hang" min="-30" max="30" step="1" value="0"/></div>
       </div>
 
       <div class="sidebar-section">
         <div class="section-title">Spin</div>
-        <div class="ctrl-row"><label>Topspin (−) / Backspin (+) <span id="lbl-spinTop">0</span> rad/s</label><input type="range" id="sl-spinTop" min="-120" max="120" step="5" value="0"/></div>
-        <div class="ctrl-row"><label>Sidespin <span id="lbl-spinSide">0</span> rad/s</label><input type="range" id="sl-spinSide" min="-120" max="120" step="5" value="0"/></div>
+        <div class="ctrl-row"><label>Topspin (+) / backspin (−) <span id="lbl-spinTop">0</span> rad/s</label><input type="range" id="sl-spinTop" min="-80" max="80" step="5" value="0"/></div>
+        <div class="ctrl-row"><label>Sidespin: left (+) / right (−) <span id="lbl-spinSide">0</span> rad/s</label><input type="range" id="sl-spinSide" min="-80" max="80" step="5" value="0"/></div>
         <div class="ctrl-row"><label>Spin decay k <span id="lbl-kd">0.08</span></label><input type="range" id="sl-kd" min="0" max="0.4" step="0.01" value="0.08"/></div>
       </div>
 
@@ -97,8 +98,9 @@
         <div class="section-title">Ball Properties</div>
         <div class="ctrl-row"><label>Mass <span id="lbl-mass">0.43</span> kg</label><input type="range" id="sl-mass" min="0.2" max="1.0" step="0.01" value="0.43"/></div>
         <div class="ctrl-row"><label>Radius <span id="lbl-rad">0.11</span> m</label><input type="range" id="sl-rad" min="0.05" max="0.20" step="0.005" value="0.11"/></div>
-        <div class="ctrl-row"><label>Drag coeff Cd <span id="lbl-cd">0.47</span></label><input type="range" id="sl-cd" min="0.05" max="0.8" step="0.01" value="0.47"/></div>
-        <div class="ctrl-row"><label>Magnus coeff S <span id="lbl-ms">0.00041</span></label><input type="range" id="sl-ms" min="0" max="0.001" step="0.00001" value="0.00041"/></div>
+        <div class="ctrl-row"><label>Drag coeff Cd <span id="lbl-cd">0.2</span></label><input type="range" id="sl-cd" min="0.05" max="0.8" step="0.01" value="0.2"/></div>
+        <div class="ctrl-row"><label>Magnus strength (1 = real) <span id="lbl-ms">1</span></label><input type="range" id="sl-ms" min="0" max="2" step="0.05" value="1"/></div>
+        <div class="ctrl-row"><label>Knuckle wobble (1 = real) <span id="lbl-kn">0</span></label><input type="range" id="sl-kn" min="0" max="2" step="0.1" value="0"/></div>
         <div class="ctrl-row"><label>Restitution e <span id="lbl-rest">0.7</span></label><input type="range" id="sl-rest" min="0.1" max="0.95" step="0.05" value="0.7"/></div>
       </div>
 
@@ -139,84 +141,59 @@
 
 </div><!-- /page-wrap -->
 
+<script src="../lib/vec3.js"></script>
+<script src="../lib/aerodynamics.js"></script>
 <script>
 // ─────────────────────────────────────────────────────────────────────────────
 // PHYSICS
 // ─────────────────────────────────────────────────────────────────────────────
-const G   = 9.81;
+const { Vec3, GRAVITY, spinVector, flightAcceleration, createKnuckleForce, applySpinDecay, spinBounce } = BallPhysics;
 const DT  = 0.002;
+const UP  = new Vec3(0, 1, 0);
+const GROUND_FRICTION = 0.45;
+const BOUNCES = 2; // hops to show after the first landing
 
 function airDensity(alt) { return 1.225 * Math.exp(-alt / 8500); }
 
+/** Returns the path (x = forward, y = up, z = right) and the index of the first landing */
 function integrate(p) {
-  const {
-    speed, vAng, hAng,
-    spinTop, spinSide, kSpin,
-    mass, radius, Cd, magnusS, restitution,
-    windX, altitude,
-  } = p;
+  const { speed, vAng, hAng, spinTop, spinSide, kSpin, mass, radius, Cd, lift, knuckle, restitution, windX, altitude } = p;
 
   const rho  = airDensity(altitude);
-  const area = Math.PI * radius * radius;
+  const wind = new Vec3(windX, 0, 0);
+  const position = new Vec3(0, 0, 0);
+  let velocity = new Vec3(Math.cos(vAng) * Math.cos(hAng), Math.sin(vAng), Math.cos(vAng) * Math.sin(hAng)).scale(speed);
+  let spin = spinVector(velocity, { topspin: spinTop, sidespin: spinSide });
+  const knuckleForce = createKnuckleForce();
 
-  const sinV = Math.sin(vAng), cosV = Math.cos(vAng);
-  const sinH = Math.sin(hAng), cosH = Math.cos(hAng);
+  const path = [position.clone()];
+  let landing = 0;
 
-  let vx = speed * cosV * cosH;  // forward
-  let vy = speed * sinV;          // up
-  let vz = speed * cosV * sinH;  // lateral (sidespin direction)
-  let spinT = spinTop;   // topspin/backspin around z-axis
-  let spinS = spinSide;  // sidespin around y-axis
-
-  let px = 0, py = 0, pz = 0;
-  const pts = [{ x: px, y: py, z: pz }];
-
-  for (let t = 0; t < 25; t += DT) {
-    // Spin decay
-    spinT -= kSpin * spinT * DT;
-    spinS -= kSpin * spinS * DT;
-
-    // Relative velocity (subtract wind from forward component)
-    const rvx = vx - windX;
-    const rvy = vy;
-    const rvz = vz;
-    const rv  = Math.sqrt(rvx*rvx + rvy*rvy + rvz*rvz) + 1e-9;
-    const fD  = 0.5 * rho * Cd * area * rv * rv / mass;
-
-    // Magnus: ω × v_rel
-    // ω = (0, spinS, spinT)  →  ω × v_rel =
-    //   x: spinS*rvz - spinT*rvy
-    //   y: spinT*rvx - 0
-    //   z: 0 - spinS*rvx
-    const fMx = magnusS * (spinS * rvz - spinT * rvy) / mass;
-    const fMy = magnusS * (spinT * rvx)                / mass;
-    const fMz = magnusS * (-spinS * rvx)               / mass;
-
-    const ax = -fD * (rvx / rv) + fMx;
-    const ay = -G  - fD * (rvy / rv) + fMy;
-    const az = -fD * (rvz / rv) + fMz;
-
-    vx += ax * DT;
-    vy += ay * DT;
-    vz += az * DT;
-
-    px += vx * DT;
-    py += vy * DT;
-    pz += vz * DT;
-
-    if (py < 0) {
-      const last = pts[pts.length - 1];
-      const frac = last.y / (last.y - py);
-      pts.push({ x: last.x + frac * (px - last.x), y: 0, z: last.z + frac * (pz - last.z) });
-      break;
+  for (let t = 0, hops = 0; t < 25 && hops <= BOUNCES; t += DT) {
+    applySpinDecay(spin, DT, kSpin);
+    const { acceleration } = flightAcceleration({
+      velocity, spin, wind, radius, mass, airDensity: rho, cd: Cd, liftSlope: lift,
+    });
+    if (knuckle > 0) {
+      const force = knuckleForce({ velocity, spin, radius, airDensity: rho, time: t });
+      acceleration.add(force.scale(knuckle / mass));
     }
-    pts.push({ x: px, y: py, z: pz });
+    velocity.add(Vec3.scale(acceleration, DT));
+    position.add(Vec3.scale(velocity, DT));
+
+    if (position.y < 0) {
+      position.y = 0;
+      landing ||= path.length;
+      hops++;
+      ({ velocity, angularVelocity: spin } = spinBounce(velocity, spin, UP, restitution, GROUND_FRICTION, radius));
+    }
+    path.push(position.clone());
   }
 
-  // Terminal velocity
-  const termV = Math.sqrt(2 * mass * G / (rho * Cd * Math.PI * radius * radius));
+  // Terminal velocity: where drag equals weight
+  const termV = Math.sqrt(2 * mass * GRAVITY / (rho * Cd * Math.PI * radius * radius));
 
-  return { pts, termV };
+  return { path, landing: landing || path.length - 1, termV };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -233,7 +210,8 @@ function getParams() {
     mass:       parseFloat(document.getElementById('sl-mass').value),
     radius:     parseFloat(document.getElementById('sl-rad').value),
     Cd:         parseFloat(document.getElementById('sl-cd').value),
-    magnusS:    parseFloat(document.getElementById('sl-ms').value),
+    lift:       parseFloat(document.getElementById('sl-ms').value),
+    knuckle:    parseFloat(document.getElementById('sl-kn').value),
     restitution: parseFloat(document.getElementById('sl-rest').value),
     windX:      parseFloat(document.getElementById('sl-wind').value),
     altitude:   parseFloat(document.getElementById('sl-alt').value),
@@ -251,6 +229,7 @@ function updateLabels(p) {
   document.getElementById('lbl-rad').textContent  = document.getElementById('sl-rad').value;
   document.getElementById('lbl-cd').textContent   = document.getElementById('sl-cd').value;
   document.getElementById('lbl-ms').textContent   = document.getElementById('sl-ms').value;
+  document.getElementById('lbl-kn').textContent   = document.getElementById('sl-kn').value;
   document.getElementById('lbl-rest').textContent = document.getElementById('sl-rest').value;
   document.getElementById('lbl-wind').textContent = document.getElementById('sl-wind').value;
   document.getElementById('lbl-alt').textContent  = document.getElementById('sl-alt').value;
@@ -259,7 +238,7 @@ function updateLabels(p) {
 // ─────────────────────────────────────────────────────────────────────────────
 // DRAWING
 // ─────────────────────────────────────────────────────────────────────────────
-function drawSideView(pts, canvas) {
+function drawSideView({ path: pts, landing }, canvas) {
   const ctx = canvas.getContext('2d');
   const W = canvas.width, H = canvas.height;
   ctx.clearRect(0, 0, W, H);
@@ -317,13 +296,13 @@ function drawSideView(pts, canvas) {
   }
   ctx.stroke();
 
-  // Landing point
-  const last = pts[pts.length - 1];
+  // First landing
+  const last = pts[landing];
   ctx.beginPath(); ctx.arc(PAD_L + last.x * xS, PAD_T + dH, 5, 0, Math.PI * 2);
   ctx.fillStyle = '#4ade80'; ctx.fill();
 }
 
-function drawTopView(pts, canvas) {
+function drawTopView({ path: pts, landing }, canvas) {
   const ctx = canvas.getContext('2d');
   const W = canvas.width, H = canvas.height;
   ctx.clearRect(0, 0, W, H);
@@ -354,9 +333,10 @@ function drawTopView(pts, canvas) {
     ctx.fillText(v.toFixed(0) + 'm', PAD_L + (i / 6) * dW, PAD_T + dH + 16);
   }
   ctx.textAlign = 'right';
-  for (const z of [-maxZ, 0, maxZ]) {
-    ctx.fillText(z.toFixed(1), PAD_L - 5, midY - z * zS + 4);
-  }
+  // Seen from above with the kick going right, the kicker's left (-z) is up
+  ctx.fillText(`L ${maxZ.toFixed(1)}`, PAD_L - 5, midY - maxZ * zS + 4);
+  ctx.fillText('0', PAD_L - 5, midY + 4);
+  ctx.fillText(`R ${maxZ.toFixed(1)}`, PAD_L - 5, midY + maxZ * zS + 4);
 
   ctx.fillStyle = '#334155'; ctx.font = '11px monospace'; ctx.textAlign = 'left';
   ctx.fillText('Top View (Range vs Lateral)', PAD_L + 4, PAD_T + 14);
@@ -368,31 +348,34 @@ function drawTopView(pts, canvas) {
   ctx.strokeStyle = grad; ctx.lineWidth = 2.5;
   for (let i = 0; i < pts.length; i++) {
     const cx = PAD_L + pts[i].x * xS;
-    const cy = midY - pts[i].z * zS;
+    const cy = midY + pts[i].z * zS;
     if (i === 0) ctx.moveTo(cx, cy); else ctx.lineTo(cx, cy);
   }
   ctx.stroke();
 
-  // Landing
-  const last = pts[pts.length - 1];
-  ctx.beginPath(); ctx.arc(PAD_L + last.x * xS, midY - last.z * zS, 5, 0, Math.PI * 2);
+  // First landing
+  const last = pts[landing];
+  ctx.beginPath(); ctx.arc(PAD_L + last.x * xS, midY + last.z * zS, 5, 0, Math.PI * 2);
   ctx.fillStyle = '#fb923c'; ctx.fill();
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // MAIN UPDATE
 // ─────────────────────────────────────────────────────────────────────────────
+let flight; // the flight on screen: path, landing index and terminal velocity
+
 function update() {
   const p = getParams();
   updateLabels(p);
 
-  const { pts, termV } = integrate(p);
-  drawSideView(pts, document.getElementById('traj-canvas'));
-  drawTopView(pts,  document.getElementById('top-canvas'));
+  flight = integrate(p);
+  const { path, landing, termV } = flight;
+  drawSideView(flight, document.getElementById('traj-canvas'));
+  drawTopView(flight,  document.getElementById('top-canvas'));
 
-  const last   = pts[pts.length - 1];
-  const maxH   = Math.max(...pts.map(q => q.y));
-  const tof    = pts.length * DT;
+  const last   = path[landing];
+  const maxH   = Math.max(...path.map(q => q.y));
+  const tof    = landing * DT;
   const latDev = Math.abs(last.z);
 
   document.getElementById('s-range').textContent  = last.x.toFixed(1) + ' m';
@@ -416,46 +399,29 @@ function setSliders(values) {
   update();
 }
 
-document.getElementById('pre-carlos').addEventListener('click', () => setSliders({
-  'sl-spd': 37, 'sl-vang': 18, 'sl-hang': 8, 'sl-spinTop': 0, 'sl-spinSide': -88,
-  'sl-kd': 0.06, 'sl-mass': 0.43, 'sl-rad': 0.11, 'sl-cd': 0.47, 'sl-ms': 0.00041,
-  'sl-rest': 0.7, 'sl-wind': 0, 'sl-alt': 0,
-}));
-
-document.getElementById('pre-ronaldo').addEventListener('click', () => setSliders({
-  'sl-spd': 28, 'sl-vang': 15, 'sl-hang': 0, 'sl-spinTop': 0, 'sl-spinSide': 3,
-  'sl-kd': 0.05, 'sl-mass': 0.43, 'sl-rad': 0.11, 'sl-cd': 0.3, 'sl-ms': 0.00005,
-  'sl-rest': 0.7, 'sl-wind': 0, 'sl-alt': 0,
-}));
-
-document.getElementById('pre-beckham').addEventListener('click', () => setSliders({
-  'sl-spd': 30, 'sl-vang': 20, 'sl-hang': 6, 'sl-spinTop': -20, 'sl-spinSide': -60,
-  'sl-kd': 0.07, 'sl-mass': 0.43, 'sl-rad': 0.11, 'sl-cd': 0.47, 'sl-ms': 0.00041,
-  'sl-rest': 0.7, 'sl-wind': 0, 'sl-alt': 0,
-}));
-
-document.getElementById('pre-totti').addEventListener('click', () => setSliders({
-  'sl-spd': 16, 'sl-vang': 52, 'sl-hang': 0, 'sl-spinTop': 100, 'sl-spinSide': 0,
-  'sl-kd': 0.06, 'sl-mass': 0.43, 'sl-rad': 0.11, 'sl-cd': 0.47, 'sl-ms': 0.00041,
-  'sl-rest': 0.7, 'sl-wind': 0, 'sl-alt': 0,
-}));
-
-document.getElementById('pre-messi').addEventListener('click', () => setSliders({
-  'sl-spd': 30, 'sl-vang': 10, 'sl-hang': 0, 'sl-spinTop': -40, 'sl-spinSide': 0,
-  'sl-kd': 0.07, 'sl-mass': 0.43, 'sl-rad': 0.11, 'sl-cd': 0.47, 'sl-ms': 0.00041,
-  'sl-rest': 0.7, 'sl-wind': 0, 'sl-alt': 0,
-}));
-
-document.getElementById('pre-reset').addEventListener('click', () => setSliders({
-  'sl-spd': 28, 'sl-vang': 22, 'sl-hang': 0, 'sl-spinTop': 0, 'sl-spinSide': 0,
-  'sl-kd': 0.08, 'sl-mass': 0.43, 'sl-rad': 0.11, 'sl-cd': 0.47, 'sl-ms': 0.00041,
-  'sl-rest': 0.7, 'sl-wind': 0, 'sl-alt': 0,
-}));
+// Everything a preset does not mention goes back to a normal ball on a calm day
+const STANDARD = {
+  'sl-kd': 0.08, 'sl-mass': 0.43, 'sl-rad': 0.11, 'sl-ms': 1, 'sl-rest': 0.7, 'sl-wind': 0, 'sl-alt': 0,
+};
+const PRESETS = {
+  'pre-carlos':  { 'sl-spd': 38, 'sl-vang': 12, 'sl-hang': 12, 'sl-spinTop': 0, 'sl-spinSide': 55, 'sl-cd': 0.2, 'sl-kn': 0 },
+  'pre-ronaldo': { 'sl-spd': 30, 'sl-vang': 15, 'sl-hang': 0, 'sl-spinTop': 0, 'sl-spinSide': 0, 'sl-cd': 0.2, 'sl-kn': 1 },
+  'pre-beckham': { 'sl-spd': 28, 'sl-vang': 18, 'sl-hang': 12, 'sl-spinTop': 10, 'sl-spinSide': 50, 'sl-cd': 0.2, 'sl-kn': 0 },
+  'pre-totti':   { 'sl-spd': 14, 'sl-vang': 52, 'sl-hang': 0, 'sl-spinTop': -25, 'sl-spinSide': 0, 'sl-cd': 0.4, 'sl-kn': 0 },
+  'pre-messi':   { 'sl-spd': 28, 'sl-vang': 8, 'sl-hang': 0, 'sl-spinTop': 20, 'sl-spinSide': 0, 'sl-cd': 0.2, 'sl-kn': 0 },
+  'pre-reset':   { 'sl-spd': 28, 'sl-vang': 22, 'sl-hang': 0, 'sl-spinTop': 0, 'sl-spinSide': 0, 'sl-cd': 0.2, 'sl-kn': 0 },
+};
+for (const [id, values] of Object.entries(PRESETS)) {
+  document.getElementById(id).addEventListener('click', () => setSliders({ ...STANDARD, ...values }));
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // INITIAL RENDER
 // ─────────────────────────────────────────────────────────────────────────────
 update();
+
+// Open the DevTools console and look inside `demo`
+window.demo = { get flight() { return flight; }, integrate };
 </script>
 </body>
 </html>

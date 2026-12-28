@@ -71,7 +71,7 @@
     <li><strong>Angular velocity (spin)</strong> — if the foot strikes off-center,
       the force creates a <em>torque</em> that gives the ball angular momentum.
       <code>Δω = (r × F·Δt) / I</code>, where <code>r</code> is the lever arm (offset from center),
-      and <code>I = 2/5 · m · R²</code> is the ball's moment of inertia (hollow sphere approximation).</li>
+      and <code>I = 2/5 · m · R²</code> is the ball's moment of inertia (solid sphere approximation; a real, hollow ball is a bit harder to spin).</li>
   </ol>
 
   <div class="formula-box">
@@ -116,10 +116,11 @@
         <div class="res-row"><span class="rl">Contact offset Y</span><span class="rv" id="r-oy">0.00 m</span></div>
         <div class="res-row"><span class="rl">Ball speed</span><span class="rv" id="r-spd">—</span></div>
         <div class="res-row"><span class="rl">Launch angle</span><span class="rv" id="r-ang">—</span></div>
-        <div class="res-row"><span class="rl">Topspin/Backspin</span><span class="rv" id="r-spin-y">0 rad/s</span></div>
-        <div class="res-row"><span class="rl">Sidespin</span><span class="rv" id="r-spin-z">0 rad/s</span></div>
+        <div class="res-row"><span class="rl">Topspin (+) / backspin (−)</span><span class="rv" id="r-spin-y">0 rad/s</span></div>
+        <div class="res-row"><span class="rl">Sidespin: left (+) / right (−)</span><span class="rv" id="r-spin-z">0 rad/s</span></div>
         <div class="res-row"><span class="rl">Spin type</span><span class="rv" id="r-type">None</span></div>
-        <div class="res-row" style="border:none"><span class="rl">Range</span><span class="rv" id="r-range">—</span></div>
+        <div class="res-row"><span class="rl">Range</span><span class="rv" id="r-range">—</span></div>
+        <div class="res-row" style="border:none"><span class="rl">Curl at landing</span><span class="rv" id="r-drift">—</span></div>
 
         <div style="margin-top:1rem">
           <div class="ctrl-group">
@@ -147,15 +148,17 @@
   <!-- ═══════════════════════════════════════════════════ -->
   <h2>How Contact Point Maps to Spin</h2>
   <p>
-    Think of the ball face as a 2D contact surface (viewing the ball head-on from the front):
+    Think of the ball face as a 2D contact surface, seen from behind the ball, the way the kicker sees it:
   </p>
   <ul style="color:#cbd5e1;line-height:2;padding-left:1.5rem;">
     <li><strong>Center strike</strong> — offset (0, 0) → no torque → no spin → straight shot with max speed</li>
-    <li><strong>Low strike</strong> — offset (0, −) → torque around horizontal axis → <em>backspin</em>
-      (ball rotates top-forward) → Magnus force lifts the ball, extends flight</li>
+    <li><strong>Low strike</strong> — offset (0, −) → <em>backspin</em> (the top of the ball turns back towards
+      the kicker) → Magnus force lifts the ball, extends flight</li>
     <li><strong>High strike</strong> — offset (0, +) → <em>topspin</em> → Magnus pulls ball down, dipping shot</li>
-    <li><strong>Left strike</strong> — offset (−, 0) → <em>right sidespin</em> → curves left (from shooter's POV)</li>
-    <li><strong>Right strike</strong> — offset (+, 0) → <em>left sidespin</em> → curves right → banana kick</li>
+    <li><strong>Right strike</strong> — offset (+, 0) → the ball turns counterclockwise, seen from above →
+      <em>curls left</em>. A right-footed player does this with the inside of the foot: the banana kick</li>
+    <li><strong>Left strike</strong> — offset (−, 0) → clockwise spin → <em>curls right</em>. For a right-footed
+      player this is the outside of the foot</li>
   </ul>
 
   <div class="insight">
@@ -172,18 +175,16 @@
 
 </div><!-- /page-wrap -->
 
+<script src="../lib/vec3.js"></script>
+<script src="../lib/aerodynamics.js"></script>
 <script>
 // ─────────────────────────────────────────────────────────────────────────────
 // PHYSICS CONSTANTS
 // ─────────────────────────────────────────────────────────────────────────────
 const MASS    = 0.43;
 const RADIUS  = 0.11;
-const AREA    = Math.PI * RADIUS * RADIUS;
 const I_BALL  = 0.4 * MASS * RADIUS * RADIUS;  // moment of inertia (solid sphere approx)
-const CD      = 0.47;
-const MAGNUS_S = 0.00041;
-const G       = 9.81;
-const RHO     = 1.225;
+const { Vec3, spinVector, flightAcceleration } = BallPhysics;
 const DT      = 0.002;
 
 // Contact time during kick (typical: 8–10 ms)
@@ -291,20 +292,8 @@ function drawBallFace() {
 function computeKick() {
   const footSpeed  = parseFloat(document.getElementById('sl-foot').value);
 
-  // The foot approaches the ball in the +x direction (forward).
-  // Contact point r relative to ball centre (in ball's local face coordinates):
-  //   rx = contactX (lateral offset, positive = right side of ball from front)
-  //   ry = contactY (vertical offset, positive = top of ball)
-  //   rz = -RADIUS  (along ball surface toward foot, i.e., the "depth" direction)
-  // But for the face view, we model the lever arm as just the 2D offset:
-  //   r = (contactX, contactY, 0) in ball face coords
-
-  // Force direction: the foot moves in the z-axis (into the screen = forward into ball)
-  // F = (0, 0, F_z) where F_z is forward
-  // The force magnitude from the linear impulse: F·Δt = m·Δv
-  // Center strike: all F goes to forward linear motion → ball speed ≈ foot speed (approx 1:1 transfer)
-  // Off-center: some energy goes to spin
-
+  // The foot pushes forward on a point beside the ball's center. contactX is how far
+  // that point lies to the kicker's right, contactY how far up (both in metres).
   // Fraction of force going to linear motion (reduces with offset)
   const offsetFrac = Math.sqrt(contactX * contactX + contactY * contactY) / RADIUS;
   const spinFrac   = Math.min(offsetFrac, 0.95); // at most 95% to spin
@@ -320,59 +309,38 @@ function computeKick() {
   const loftFromOff = -contactY / RADIUS * 30; // negative contactY = low hit → +loft
   const launchAngle = Math.max(2, Math.min(70, baseLoft + loftFromOff));
 
-  // Angular impulse: τ = r × F
-  // With foot moving in +z direction (into page = forward):
-  // r = (contactX, contactY, 0)
-  // F = (0, 0, F_magnitude)
-  // r × F = (contactY·F - 0, 0·0 - contactX·F, 0) = (contactY·F, -contactX·F, 0)
-  // So: ω_x component (roll) from contactY; ω_y component (sidespin/yaw) from contactX
-  // In our flight coordinate system:
-  //   spinY (topspin/backspin): from contactY — negative contactY (low hit) = backspin
-  //   spinZ (sidespin): from contactX — positive contactX (right of center) = right sidespin
+  // Angular impulse: Δω = (r × F·Δt) / I, and F·Δt is the momentum m·v of the ball.
+  // Pushing forward above the center gives topspin. Pushing forward on the right
+  // side turns the ball counterclockwise seen from above, which curls it left.
+  const spinPerMetre = MASS * ballSpeed / I_BALL;
+  const topspin  = contactY * spinPerMetre; // rad/s, negative = backspin
+  const sidespin = contactX * spinPerMetre; // rad/s, positive = curls left
 
-  const F_impulse = MASS * ballSpeed / CONTACT_TIME; // average force (N)
-  const tau_y = contactX * F_impulse; // torque creating sidespin (around y = up axis)
-  const tau_z = -contactY * F_impulse; // torque creating topspin/backspin (around z = lateral axis)
-
-  const omega_y = (tau_y * CONTACT_TIME) / I_BALL; // sidespin rad/s
-  const omega_z = (tau_z * CONTACT_TIME) / I_BALL; // topspin/backspin rad/s
-
-  return { ballSpeed, launchAngle, omega_y, omega_z, offsetFrac };
+  return { ballSpeed, launchAngle, topspin, sidespin, offsetFrac };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // INTEGRATE TRAJECTORY (drag + Magnus, side view)
 // ─────────────────────────────────────────────────────────────────────────────
-function integrate(speed, angle, spinY, spinZ) {
-  const angleRad = angle * Math.PI / 180;
-  let vx = speed * Math.cos(angleRad);
-  let vy = speed * Math.sin(angleRad);
-  let px = 0, py = 0;
-  const pts = [{ x: 0, y: 0 }];
+function integrate({ ballSpeed, launchAngle, topspin, sidespin }) {
+  const a = launchAngle * Math.PI / 180;
+  const position = new Vec3(0, 0, 0);
+  const velocity = new Vec3(Math.cos(a), Math.sin(a), 0).scale(ballSpeed); // x = forward, z = right
+  const spin = spinVector(velocity, { topspin, sidespin });
+  const pts = [position.clone()];
 
   for (let t = 0; t < 20; t += DT) {
-    const v = Math.sqrt(vx * vx + vy * vy) + 1e-9;
-    const fD = 0.5 * RHO * CD * AREA * v * v / MASS;
-    // Magnus: F = S·(ω × v), sidespin (spinY around y-axis) → force in z (ignored in 2D view)
-    // topspin/backspin (spinZ around z-axis) → force in y direction
-    // F_magnus_y = S·(spinZ·vx - spinY·vy) ← cross product component
-    const fMy = MAGNUS_S * (spinZ * vx) / MASS; // simplified: topspin affects vy
+    const { acceleration } = flightAcceleration({ velocity, spin, radius: RADIUS, mass: MASS });
+    velocity.add(Vec3.scale(acceleration, DT));
+    position.add(Vec3.scale(velocity, DT));
 
-    const ax = -fD * (vx / v);
-    const ay = -G - fD * (vy / v) + fMy;
-
-    vx += ax * DT;
-    vy += ay * DT;
-    px += vx * DT;
-    py += vy * DT;
-
-    if (py < 0) {
+    if (position.y < 0) {
+      // Landed between two steps: go back to the exact spot
       const last = pts[pts.length - 1];
-      const frac = last.y / (last.y - py);
-      pts.push({ x: last.x + frac * (px - last.x), y: 0 });
+      pts.push(last.clone().lerp(position, last.y / (last.y - position.y)));
       break;
     }
-    pts.push({ x: px, y: py });
+    pts.push(position.clone());
   }
   return pts;
 }
@@ -382,7 +350,7 @@ function integrate(speed, angle, spinY, spinZ) {
 // ─────────────────────────────────────────────────────────────────────────────
 function updateAll() {
   const kick = computeKick();
-  const pts  = integrate(kick.ballSpeed, kick.launchAngle, kick.omega_y, kick.omega_z);
+  const pts  = integrate(kick);
 
   // Update result labels
   document.getElementById('r-ox').textContent   = contactX.toFixed(3) + ' m';
@@ -391,20 +359,24 @@ function updateAll() {
   document.getElementById('r-ang').textContent  = kick.launchAngle.toFixed(1) + '°';
   document.getElementById('r-range').textContent = pts[pts.length - 1].x.toFixed(1) + ' m';
 
-  const spinYEl = document.getElementById('r-spin-y');
-  spinYEl.textContent = (kick.omega_z >= 0 ? '+' : '') + kick.omega_z.toFixed(0) + ' rad/s';
-  spinYEl.className = 'rv ' + (kick.omega_z > 5 ? 'spin-neg' : kick.omega_z < -5 ? 'spin-pos' : '');
+  const curl = -pts[pts.length - 1].z; // z points right, so left is positive here
+  document.getElementById('r-drift').textContent =
+    Math.abs(curl) < 0.05 ? 'none' : `${Math.abs(curl).toFixed(1)} m ${curl > 0 ? 'left' : 'right'}`;
 
-  const spinZEl = document.getElementById('r-spin-z');
-  spinZEl.textContent = (kick.omega_y >= 0 ? '+' : '') + kick.omega_y.toFixed(0) + ' rad/s';
-  spinZEl.className = 'rv ' + (Math.abs(kick.omega_y) > 5 ? 'spin-pos' : '');
+  function showSpin(id, rate) {
+    const el = document.getElementById(id);
+    el.textContent = (rate >= 0 ? '+' : '') + rate.toFixed(0) + ' rad/s';
+    el.className = 'rv ' + (rate > 5 ? 'spin-pos' : rate < -5 ? 'spin-neg' : '');
+  }
+  showSpin('r-spin-y', kick.topspin);
+  showSpin('r-spin-z', kick.sidespin);
 
   // Spin type label
-  const tx = Math.abs(kick.omega_y), ty = Math.abs(kick.omega_z);
+  const side = Math.abs(kick.sidespin), top = Math.abs(kick.topspin);
   let spinType = 'Center (no spin)';
-  if (tx > 10 && tx > ty * 1.5) spinType = kick.omega_y > 0 ? 'Right sidespin' : 'Left sidespin';
-  else if (ty > 10 && ty > tx * 1.5) spinType = kick.omega_z > 0 ? 'Topspin' : 'Backspin';
-  else if (tx > 5 || ty > 5) spinType = 'Mixed spin';
+  if (side > 10 && side > top * 1.5) spinType = kick.sidespin > 0 ? 'Sidespin, curls left' : 'Sidespin, curls right';
+  else if (top > 10 && top > side * 1.5) spinType = kick.topspin > 0 ? 'Topspin' : 'Backspin';
+  else if (side > 5 || top > 5) spinType = 'Mixed spin';
   document.getElementById('r-type').textContent = spinType;
 
   // Draw trajectory
@@ -486,11 +458,11 @@ function updateAll() {
   tctx.stroke();
 
   // Spin arc indicator (show backspin/topspin)
-  if (Math.abs(kick.omega_z) > 5) {
-    const spinColor = kick.omega_z > 0 ? '#f87171' : '#4ade80';
-    const arcDir    = kick.omega_z > 0 ? 1 : -1;
+  if (Math.abs(kick.topspin) > 5) {
+    const spinColor = kick.topspin > 0 ? '#f87171' : '#4ade80';
+    const arcDir    = kick.topspin > 0 ? 1 : -1; // topspin is clockwise for a ball flying right
     tctx.beginPath();
-    tctx.arc(PAD_L, PAD_T + dH, 16, Math.PI, Math.PI * (1 + arcDir * 0.6));
+    tctx.arc(PAD_L, PAD_T + dH, 16, Math.PI, Math.PI * (1 + arcDir * 0.6), arcDir < 0);
     tctx.strokeStyle = spinColor;
     tctx.lineWidth   = 2;
     tctx.stroke();
@@ -553,13 +525,13 @@ function setContact(px, py, foot) {
 // Instep: center hit, max power
 document.getElementById('pre-instep').addEventListener('click', () => setContact(0, 0, 30));
 // Topspin: hit slightly above center (high hit = topspin)
-document.getElementById('pre-topspin').addEventListener('click', () => setContact(0, 0.02, 28));
+document.getElementById('pre-topspin').addEventListener('click', () => setContact(0, 0.015, 28));
 // Backspin chip: hit below center
-document.getElementById('pre-backspin').addEventListener('click', () => setContact(0, -0.03, 18));
-// Outside foot curve: hit right side of ball
-document.getElementById('pre-curve').addEventListener('click', () => setContact(0.04, 0, 24));
-// Free kick curl: hit lower-left
-document.getElementById('pre-freekick').addEventListener('click', () => setContact(-0.04, -0.02, 26));
+document.getElementById('pre-backspin').addEventListener('click', () => setContact(0, -0.02, 18));
+// Outside of the right foot: hits the left side of the ball, curls right
+document.getElementById('pre-curve').addEventListener('click', () => setContact(-0.015, 0, 28));
+// Inside of the right foot: hits low on the right side, curls left
+document.getElementById('pre-freekick').addEventListener('click', () => setContact(0.018, -0.006, 32));
 
 // ─────────────────────────────────────────────────────────────────────────────
 // INITIAL STATE

@@ -109,11 +109,11 @@
     <div class="panel-row">
       <span style="font-size:0.75rem;color:#334155">Presets:</span>
       <div class="pchips">
-        <span class="pchip" id="pre-power">Power shot</span>
-        <span class="pchip" id="pre-curl">Curl</span>
-        <span class="pchip" id="pre-chip">Chip</span>
-        <span class="pchip" id="pre-knuckle">Knuckleball</span>
-        <span class="pchip" id="pre-freekick">Free kick</span>
+        <button class="pchip" id="pre-power">Power shot</button>
+        <button class="pchip" id="pre-curl">Curl</button>
+        <button class="pchip" id="pre-chip">Chip</button>
+        <button class="pchip" id="pre-knuckle">Knuckleball</button>
+        <button class="pchip" id="pre-freekick">Free kick</button>
       </div>
       <div style="display:flex;gap:0.4rem;margin-left:auto">
         <button class="tbtn on" id="btn-trail">Trail</button>
@@ -124,12 +124,13 @@
 
     <!-- Row 3: sliders -->
     <div class="slider-grid">
+      <div class="ctrl-group"><label>Distance <span id="lbl-dist">20</span> m</label><input type="range" id="sl-dist" min="11" max="35" step="1" value="20"/></div>
       <div class="ctrl-group"><label>Speed <span id="lbl-spd">28</span> m/s</label><input type="range" id="sl-spd" min="5" max="45" step="0.5" value="28"/></div>
-      <div class="ctrl-group"><label>Angle <span id="lbl-ang">20</span>°</label><input type="range" id="sl-ang" min="2" max="70" step="1" value="20"/></div>
-      <div class="ctrl-group"><label>Aim <span id="lbl-aim">0</span>°</label><input type="range" id="sl-aim" min="-20" max="20" step="1" value="0"/></div>
-      <div class="ctrl-group"><label>Sidespin <span id="lbl-side">0</span> rad/s</label><input type="range" id="sl-side" min="-100" max="100" step="5" value="0"/></div>
-      <div class="ctrl-group"><label>Topspin <span id="lbl-top">0</span> rad/s</label><input type="range" id="sl-top" min="-100" max="100" step="5" value="0"/></div>
-      <div class="ctrl-group"><label>Wind <span id="lbl-wind">0</span> m/s</label><input type="range" id="sl-wind" min="-10" max="10" step="0.5" value="0"/></div>
+      <div class="ctrl-group"><label>Angle <span id="lbl-ang">11</span>°</label><input type="range" id="sl-ang" min="2" max="70" step="1" value="11"/></div>
+      <div class="ctrl-group"><label>Aim: right (+) / left (−) <span id="lbl-aim">0</span>°</label><input type="range" id="sl-aim" min="-20" max="20" step="1" value="0"/></div>
+      <div class="ctrl-group"><label>Sidespin: left (+) / right (−) <span id="lbl-side">20</span> rad/s</label><input type="range" id="sl-side" min="-80" max="80" step="5" value="20"/></div>
+      <div class="ctrl-group"><label>Topspin (+) / backspin (−) <span id="lbl-top">0</span> rad/s</label><input type="range" id="sl-top" min="-80" max="80" step="5" value="0"/></div>
+      <div class="ctrl-group"><label>Wind: tail (+) / head (−) <span id="lbl-wind">0</span> m/s</label><input type="range" id="sl-wind" min="-10" max="10" step="0.5" value="0"/></div>
     </div>
 
   </div>
@@ -139,15 +140,21 @@
     This simulation combines every technique from the course:
     <strong>Chapter 3's integration loop</strong> → fixed timestep accumulator with semi-implicit Euler;
     <strong>Chapter 5's 3D physics</strong> → position, velocity, acceleration, gravity;
-    <strong>Chapter 6–7's collision detection</strong> → sphere-plane (ground), sphere-cylinder (posts);
-    <strong>Chapter 8's performance</strong> → sleep states, spin decay;
-    <strong>Chapter 9's aerodynamics</strong> → drag (F=½ρCdAv²), Magnus (S×ω×v), relative wind;
-    <strong>Chapter 10's soccer-specific physics</strong> → kick mechanics, spin-ground interaction, goal detection.
+    <strong>Chapter 6–7's collision detection</strong> → sphere-plane (ground, net), sphere-cylinder (posts);
+    <strong>Chapter 8's rotation</strong> → angular velocity as a vector, friction that turns spin into speed;
+    <strong>Chapter 9's aerodynamics</strong> → drag with the drag crisis, Magnus (S×ω×v), relative wind;
+    <strong>Chapter 10's soccer-specific physics</strong> → knuckleballs, spin decay, goal and net.
+  </p>
+  <p>
+    All of it lives in the course's <code>lib/</code> folder, in plain files you can read:
+    <code>physics.js</code>, <code>aerodynamics.js</code> and <code>soccer-goal.js</code>. What is left in this page is the
+    scene, the controls, and one short <code>stepPhysics()</code> that calls them in order.
   </p>
   <p>
     The rendering is decoupled from physics — Three.js runs at the display frame rate, physics at a
-    fixed 200 Hz. Force arrows update each rendered frame from the current physics state.
+    fixed 240 Hz. Force arrows update each rendered frame from the current physics state.
     The camera has four modes: follow-ball (tracks via lerp), side view, top view, and goal-mouth cam.
+    Try a shot with no spin at all: it turns into a knuckleball, and no two of them fly the same way.
   </p>
 
   <!-- Navigation -->
@@ -158,6 +165,11 @@
 
 </div><!-- /page-wrap -->
 
+<script src="../lib/demo-utils.js"></script>
+<script src="../lib/vec3.js"></script>
+<script src="../lib/physics.js"></script>
+<script src="../lib/aerodynamics.js"></script>
+<script src="../lib/soccer-goal.js"></script>
 <script type="importmap">
 {
   "imports": {
@@ -175,21 +187,21 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 // ═══════════════════════════════════════════════════════════════════
 const BALL_R    = 0.11;
 const MASS      = 0.43;
-const AREA      = Math.PI * BALL_R * BALL_R;
 const I_BALL    = 0.4 * MASS * BALL_R * BALL_R;
-const CD        = 0.47;
-const MAGNUS_S  = 0.00041;
-const G         = 9.81;
-const RHO       = 1.225;
-const DT_PHYS   = 1 / 200;  // 200 Hz physics
+const DT_PHYS   = 1 / 240;  // 240 Hz physics
 const FIELD_HX  = 52.5;     // half-length
 const FIELD_HZ  = 34;       // half-width
 const GOAL_W    = 7.32;
 const GOAL_H    = 2.44;
-const GOAL_X    = 52.5;     // far goal x-position (ball starts at x≈GOAL_X-20)
+const GOAL_X    = 52.5;     // far goal x-position
+const GOAL_D    = 2.4;
 const POST_R    = 0.06;
 const GROUND_E  = 0.65;     // ground restitution
 const GROUND_MU = 0.45;     // ground friction
+const GRASS     = 0.8;      // rolling resistance: speed lost per second on the ground (1/s)
+
+const { Vec3, Ball, SoccerGoal, spinVector, flightAcceleration, createKnuckleForce, applySpinDecay,
+        spherePlaneCollision, resolvePlaneCollision } = BallPhysics;
 
 // ═══════════════════════════════════════════════════════════════════
 // SCENE SETUP
@@ -301,14 +313,14 @@ function addCyl(ax,ay,az,bx,by,bz,r) {
 addCyl(GOAL_X,0,-GOAL_W/2, GOAL_X,GOAL_H,-GOAL_W/2, POST_R);
 addCyl(GOAL_X,0, GOAL_W/2, GOAL_X,GOAL_H, GOAL_W/2, POST_R);
 addCyl(GOAL_X,GOAL_H,-GOAL_W/2, GOAL_X,GOAL_H, GOAL_W/2, POST_R);
-addCyl(GOAL_X,GOAL_H,-GOAL_W/2, GOAL_X+2.4,GOAL_H,-GOAL_W/2, POST_R*0.6);
-addCyl(GOAL_X,GOAL_H, GOAL_W/2, GOAL_X+2.4,GOAL_H, GOAL_W/2, POST_R*0.6);
+addCyl(GOAL_X,GOAL_H,-GOAL_W/2, GOAL_X+GOAL_D,GOAL_H,-GOAL_W/2, POST_R*0.6);
+addCyl(GOAL_X,GOAL_H, GOAL_W/2, GOAL_X+GOAL_D,GOAL_H, GOAL_W/2, POST_R*0.6);
 
 // Net
 const netPts = [];
 const nR=10,nC=14;
-for(let r=0;r<=nR;r++){const y=(r/nR)*GOAL_H;netPts.push(new THREE.Vector3(GOAL_X,y,-GOAL_W/2),new THREE.Vector3(GOAL_X+2.4,y,-GOAL_W/2));netPts.push(new THREE.Vector3(GOAL_X+2.4,y,-GOAL_W/2),new THREE.Vector3(GOAL_X+2.4,y,GOAL_W/2));}
-for(let c=0;c<=nC;c++){const z=-GOAL_W/2+(c/nC)*GOAL_W;netPts.push(new THREE.Vector3(GOAL_X+2.4,0,z),new THREE.Vector3(GOAL_X+2.4,GOAL_H,z));}
+for(let r=0;r<=nR;r++){const y=(r/nR)*GOAL_H;netPts.push(new THREE.Vector3(GOAL_X,y,-GOAL_W/2),new THREE.Vector3(GOAL_X+GOAL_D,y,-GOAL_W/2));netPts.push(new THREE.Vector3(GOAL_X+GOAL_D,y,-GOAL_W/2),new THREE.Vector3(GOAL_X+GOAL_D,y,GOAL_W/2));}
+for(let c=0;c<=nC;c++){const z=-GOAL_W/2+(c/nC)*GOAL_W;netPts.push(new THREE.Vector3(GOAL_X+GOAL_D,0,z),new THREE.Vector3(GOAL_X+GOAL_D,GOAL_H,z));}
 scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(netPts),new THREE.LineBasicMaterial({color:0xaaaaaa,transparent:true,opacity:0.3})));
 
 // ═══════════════════════════════════════════════════════════════════
@@ -337,200 +349,137 @@ const ballMesh = new THREE.Mesh(
 ballMesh.castShadow = true;
 scene.add(ballMesh);
 
-// ═══════════════════════════════════════════════════════════════════
-// TRAIL
-// ═══════════════════════════════════════════════════════════════════
-let trailLine = null;
-const trailBuffer = [];
-const MAX_TRAIL = 800;
-let showTrail = true;
+// ── Trail ──
+// One buffer for the whole flight. Adding a point writes three numbers; nothing
+// is rebuilt or thrown away while the ball flies.
+const MAX_TRAIL = 1500;
+const trailGeo = new THREE.BufferGeometry();
+trailGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAX_TRAIL * 3), 3));
+const trailLine = new THREE.Line(trailGeo,
+  new THREE.LineBasicMaterial({ color: 0xfb923c, transparent: true, opacity: 0.75 }));
+trailLine.frustumCulled = false; // its bounds change all the time
+scene.add(trailLine);
+let trailCount = 0;
 
-function updateTrail() {
-  if (trailLine) { scene.remove(trailLine); trailLine.geometry.dispose(); }
-  if (!showTrail || trailBuffer.length < 2) return;
-  const geo = new THREE.BufferGeometry().setFromPoints(trailBuffer.map(p => new THREE.Vector3(...p)));
-  trailLine = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xfb923c, transparent: true, opacity: 0.65 }));
-  scene.add(trailLine);
+function clearTrail() {
+  trailCount = 0;
+  trailGeo.setDrawRange(0, 0);
+}
+function extendTrail({ x, y, z }) {
+  if (trailCount === MAX_TRAIL) return;
+  trailGeo.attributes.position.setXYZ(trailCount++, x, y, z);
+  trailGeo.attributes.position.needsUpdate = true;
+  trailGeo.setDrawRange(0, trailCount);
 }
 
 // ═══════════════════════════════════════════════════════════════════
 // FORCE ARROWS
 // ═══════════════════════════════════════════════════════════════════
 let showForces = true;
+const arrowDirection = new THREE.Vector3();
 const arrowGrav = new THREE.ArrowHelper(new THREE.Vector3(0,-1,0), new THREE.Vector3(), 1, 0xfacc15, 0.2, 0.12);
 const arrowDrag = new THREE.ArrowHelper(new THREE.Vector3(-1,0,0), new THREE.Vector3(), 1, 0xf87171, 0.2, 0.12);
 const arrowMagn = new THREE.ArrowHelper(new THREE.Vector3(0,1,0),  new THREE.Vector3(), 1, 0x4ade80, 0.2, 0.12);
 scene.add(arrowGrav, arrowDrag, arrowMagn);
 
-function setArrow(arrow, origin, fx, fy, fz) {
-  const mag = Math.sqrt(fx*fx+fy*fy+fz*fz);
-  if (mag < 0.01) { arrow.setLength(0.001); return; }
+function setArrow(arrow, origin, force) {
+  const newtons = force.magnitude();
+  arrow.visible = showForces && newtons > 0.01;
+  if (!arrow.visible) return;
   arrow.position.copy(origin);
-  arrow.setDirection(new THREE.Vector3(fx,fy,fz).normalize());
-  arrow.setLength(Math.max(0.1, mag * 0.6), 0.2, 0.12);
-  arrow.visible = showForces;
+  arrow.setDirection(arrowDirection.copy(force).divideScalar(newtons));
+  arrow.setLength(Math.max(0.1, newtons * 0.6), 0.2, 0.12);
 }
 
 // ═══════════════════════════════════════════════════════════════════
 // PHYSICS STATE
 // ═══════════════════════════════════════════════════════════════════
+const goal   = new SoccerGoal({ lineX: GOAL_X, width: GOAL_W, height: GOAL_H, depth: GOAL_D, postRadius: POST_R });
+const GROUND = { normal: new Vec3(0, 1, 0), d: 0 };
+
 const sim = {
-  px:0, py:BALL_R, pz:0,
-  vx:0, vy:0, vz:0,
-  spinS:0, spinT:0, // sidespin, topspin
-  bounces:0, inFlight:false, scored:false, done:false,
+  ball: new Ball({ radius: BALL_R, mass: MASS, restitution: GROUND_E, friction: GROUND_MU }),
+  wind: new Vec3(),
+  forces: null,       // the last computed gravity, drag and Magnus force, for the arrows
+  knuckleForce: null, // a new random wobble for every shot
+  time: 0, scored: false, done: true,
 };
-let accumulator = 0;
-let timeScale   = 1;
+let timeScale = 1;
 let goals = 0, shots = 0;
 
-// Goal post capsule definitions
-const POSTS_3D = [
-  { ax:GOAL_X,ay:0,az:-GOAL_W/2, bx:GOAL_X,by:GOAL_H,bz:-GOAL_W/2 },
-  { ax:GOAL_X,ay:0,az: GOAL_W/2, bx:GOAL_X,by:GOAL_H,bz: GOAL_W/2 },
-  { ax:GOAL_X,ay:GOAL_H,az:-GOAL_W/2, bx:GOAL_X,by:GOAL_H,bz:GOAL_W/2 },
-];
-
-function closestOnSeg(px,py,pz, ax,ay,az, bx,by,bz) {
-  const dx=bx-ax,dy=by-ay,dz=bz-az, lsq=dx*dx+dy*dy+dz*dz;
-  if(lsq<1e-10) return {x:ax,y:ay,z:az};
-  const t=Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy+(pz-az)*dz)/lsq));
-  return {x:ax+t*dx, y:ay+t*dy, z:az+t*dz};
-}
-
+/** One physics step. Everything is in metres, seconds, kilograms and newtons. */
 function stepPhysics(dt) {
   if (sim.done) return;
+  const { ball } = sim;
+  sim.time += dt;
 
-  const windX = parseFloat(document.getElementById('sl-wind').value);
-  const rho   = RHO;
+  // 1. In the air: gravity, drag, Magnus, and the wobble of a ball without spin
+  const flight = {
+    velocity: ball.velocity, spin: ball.angularVelocity, radius: ball.radius, mass: ball.mass, wind: sim.wind,
+  };
+  sim.forces = flightAcceleration(flight);
+  const knuckle = sim.knuckleForce({ ...flight, time: sim.time });
+  const acceleration = Vec3.add(sim.forces.acceleration, knuckle.scale(1 / ball.mass));
 
-  // Spin decay
-  sim.spinS -= 0.08 * sim.spinS * dt;
-  sim.spinT -= 0.08 * sim.spinT * dt;
+  // 2. Move (semi-implicit Euler: speed first, then position)
+  const from = ball.position.clone();
+  ball.velocity.add(Vec3.scale(acceleration, dt));
+  ball.position.add(Vec3.scale(ball.velocity, dt));
+  applySpinDecay(ball.angularVelocity, dt);
 
-  const rvx = sim.vx - windX;
-  const rvy = sim.vy;
-  const rvz = sim.vz;
-  const rv  = Math.sqrt(rvx*rvx+rvy*rvy+rvz*rvz) + 1e-9;
-  const fD  = 0.5 * rho * CD * AREA * rv * rv;
-  const dragX = -fD * (rvx/rv);
-  const dragY = -fD * (rvy/rv);
-  const dragZ = -fD * (rvz/rv);
-
-  const fMx = MAGNUS_S * (sim.spinS * rvz - sim.spinT * rvy);
-  const fMy = MAGNUS_S * (sim.spinT * rvx);
-  const fMz = MAGNUS_S * (-sim.spinS * rvx);
-
-  const ax = (dragX + fMx) / MASS;
-  const ay = -G + (dragY + fMy) / MASS;
-  const az = (dragZ + fMz) / MASS;
-
-  sim.vx += ax * dt; sim.vy += ay * dt; sim.vz += az * dt;
-  sim.px += sim.vx * dt; sim.py += sim.vy * dt; sim.pz += sim.vz * dt;
-
-  // Ground collision
-  if (sim.py < BALL_R) {
-    sim.py = BALL_R;
-    sim.vy = -sim.vy * GROUND_E;
-    sim.vx *= (1 - GROUND_MU * (1 - GROUND_E) * 0.5);
-    sim.vz *= (1 - GROUND_MU * (1 - GROUND_E) * 0.5);
-    sim.bounces++;
-    if (Math.abs(sim.vy) < 0.3) sim.done = true;
+  // 3. On the ground: bounce, with friction trading spin for speed, and roll out
+  const ground = spherePlaneCollision(ball, GROUND);
+  if (ground) {
+    resolvePlaneCollision(ball, ground);
+    const slowdown = Math.exp(-GRASS * dt);
+    ball.velocity.scale(slowdown);
+    ball.angularVelocity.scale(slowdown);
   }
 
-  // Field boundary walls
-  if (Math.abs(sim.pz) > FIELD_HZ) { sim.pz = Math.sign(sim.pz)*FIELD_HZ; sim.vz *= -0.5; }
-
-  // Post collisions
-  for (const p of POSTS_3D) {
-    const cp   = closestOnSeg(sim.px,sim.py,sim.pz, p.ax,p.ay,p.az, p.bx,p.by,p.bz);
-    const dx   = sim.px-cp.x, dy=sim.py-cp.y, dz=sim.pz-cp.z;
-    const dist = Math.sqrt(dx*dx+dy*dy+dz*dz);
-    const minD = BALL_R + POST_R;
-    if (dist < minD && dist > 1e-5) {
-      const pen = minD - dist;
-      const nx=dx/dist, ny=dy/dist, nz=dz/dist;
-      sim.px+=nx*pen; sim.py+=ny*pen; sim.pz+=nz*pen;
-      const vn = sim.vx*nx + sim.vy*ny + sim.vz*nz;
-      if (vn < 0) {
-        sim.vx -= (1+0.75)*vn*nx;
-        sim.vy -= (1+0.75)*vn*ny;
-        sim.vz -= (1+0.75)*vn*nz;
-        sim.bounces++;
-      }
-    }
+  // 4. Posts, crossbar and net
+  goal.collide(ball, from);
+  if (!sim.scored && goal.contains(ball)) {
+    sim.scored = true;
+    goals++;
+    celebrate();
   }
 
-  // Goal detection & net damping
-  if (sim.px > GOAL_X - BALL_R) {
-    const inGoalFace = Math.abs(sim.pz) < GOAL_W/2 && sim.py < GOAL_H;
-    if (inGoalFace && !sim.scored && sim.px > GOAL_X + 0.1) {
-      sim.scored = true;
-      goals++;
-      document.getElementById('s-goals').textContent = goals;
-      const msg = document.getElementById('status-msg');
-      msg.style.display = 'block';
-      setTimeout(() => { msg.style.display = 'none'; }, 1600);
-    }
-    // Back net
-    if (sim.px > GOAL_X + 2.4) { sim.px = GOAL_X+2.4-BALL_R; sim.vx *= -0.04; sim.vy *= 0.05; sim.vz *= 0.05; }
-    // Side nets
-    if (Math.abs(sim.pz) > GOAL_W/2 - BALL_R && sim.px > GOAL_X) {
-      sim.pz = Math.sign(sim.pz)*(GOAL_W/2-BALL_R);
-      sim.vz *= -0.04; sim.vx *= 0.05;
-    }
-  }
+  // 5. The shot is over when the ball leaves the field, or after a few seconds
+  const { x, y, z } = ball.position;
+  if (sim.time > 5 || x > GOAL_X + 12 || x < -FIELD_HX - 5 || Math.abs(z) > FIELD_HZ + 5 || y > 40) sim.done = true;
+}
 
-  // Out of field — stop simulation
-  if (sim.px > GOAL_X + 3.5 || sim.px < -FIELD_HX - 5 || Math.abs(sim.pz) > FIELD_HZ + 5 || sim.py > 40) {
-    sim.done = true;
-  }
-
-  // Update HUD live stats
-  const speed = Math.sqrt(sim.vx**2+sim.vy**2+sim.vz**2);
-  const dragN = Math.sqrt(dragX**2+dragY**2+dragZ**2).toFixed(1);
-  const magnN = Math.sqrt(fMx**2+fMy**2+fMz**2).toFixed(2);
-  document.getElementById('s-speed').textContent = speed.toFixed(1);
-  document.getElementById('s-drag').textContent  = dragN;
-  document.getElementById('s-magn').textContent  = magnN;
-  document.getElementById('s-spin').textContent  = Math.sqrt(sim.spinS**2+sim.spinT**2).toFixed(0);
-
-  // Force arrows
-  const origin = new THREE.Vector3(sim.px, Math.max(sim.py, BALL_R), sim.pz);
-  setArrow(arrowGrav, origin, 0, -G*MASS, 0);
-  setArrow(arrowDrag, origin, dragX, dragY, dragZ);
-  setArrow(arrowMagn, origin, fMx, fMy, fMz);
+function celebrate() {
+  const msg = document.getElementById('status-msg');
+  msg.style.display = 'block';
+  setTimeout(() => { msg.style.display = 'none'; }, 1600);
 }
 
 // ═══════════════════════════════════════════════════════════════════
 // SHOOT
 // ═══════════════════════════════════════════════════════════════════
-function shoot() {
-  const speed = parseFloat(document.getElementById('sl-spd').value);
-  const vang  = parseFloat(document.getElementById('sl-ang').value) * Math.PI / 180;
-  const hang  = parseFloat(document.getElementById('sl-aim').value) * Math.PI / 180;
-  const side  = parseFloat(document.getElementById('sl-side').value);
-  const top   = parseFloat(document.getElementById('sl-top').value);
+const slider = id => document.getElementById('sl-' + id).valueAsNumber;
 
-  // Start from ~penalty spot (x = GOAL_X - 11)
-  Object.assign(sim, {
-    px: GOAL_X - 11, py: BALL_R, pz: 0,
-    vx: speed * Math.cos(vang) * Math.cos(hang),
-    vy: speed * Math.sin(vang),
-    vz: speed * Math.cos(vang) * Math.sin(hang),
-    spinS: side, spinT: top,
-    bounces: 0, inFlight: true, scored: false, done: false,
-  });
-  accumulator = 0;
-  trailBuffer.length = 0;
+function shoot() {
+  const up   = slider('ang') * Math.PI / 180;
+  const side = slider('aim') * Math.PI / 180;
+
+  const { ball } = sim;
+  ball.position.set(GOAL_X - slider('dist'), BALL_R, 0);
+  ball.velocity.set(Math.cos(up) * Math.cos(side), Math.sin(up), Math.cos(up) * Math.sin(side)).scale(slider('spd'));
+  ball.angularVelocity.copy(spinVector(ball.velocity, { topspin: slider('top'), sidespin: slider('side') }));
+  Object.assign(sim, { time: 0, scored: false, done: false, knuckleForce: createKnuckleForce() });
+
+  ballMesh.quaternion.identity();
+  clearTrail();
   shots++;
-  document.getElementById('s-shots').textContent = shots;
 }
 
 // ═══════════════════════════════════════════════════════════════════
 // CAMERA MODES
 // ═══════════════════════════════════════════════════════════════════
 let camMode = 'follow';
+const CAM_OFFSET = new THREE.Vector3(-8, 3, -3), camGoal = new THREE.Vector3();
 
 function activateCam(id, mode) {
   document.querySelectorAll('.cbtn').forEach(b => b.classList.remove('active'));
@@ -547,39 +496,46 @@ document.getElementById('cam-goal').addEventListener('click',   () => { activate
 // ═══════════════════════════════════════════════════════════════════
 // PRESETS
 // ═══════════════════════════════════════════════════════════════════
-function setSlidersAndShoot(spd,ang,aim,side,top) {
-  document.getElementById('sl-spd').value=spd; document.getElementById('lbl-spd').textContent=spd;
-  document.getElementById('sl-ang').value=ang; document.getElementById('lbl-ang').textContent=ang;
-  document.getElementById('sl-aim').value=aim; document.getElementById('lbl-aim').textContent=aim;
-  document.getElementById('sl-side').value=side; document.getElementById('lbl-side').textContent=side;
-  document.getElementById('sl-top').value=top; document.getElementById('lbl-top').textContent=top;
-  shoot();
+const SLIDERS = ['dist', 'spd', 'ang', 'aim', 'side', 'top', 'wind'];
+const setLabel = id => { document.getElementById('lbl-' + id).textContent = document.getElementById('sl-' + id).value; };
+
+const PRESETS = {
+  'pre-power':    { dist: 18, spd: 35, ang: 10, aim: 8, side: 0, top: 15 }, // some spin, so it does not knuckle
+  'pre-curl':     { dist: 22, spd: 25, ang: 16, aim: 14, side: 50, top: 0 },
+  'pre-chip':     { dist: 14, spd: 13, ang: 43, aim: 0, side: 0, top: -20 },
+  'pre-knuckle':  { dist: 25, spd: 28, ang: 14, aim: 0, side: 0, top: 0 },
+  'pre-freekick': { dist: 28, spd: 28, ang: 18, aim: 14, side: 55, top: 10 },
+};
+
+for (const [id, values] of Object.entries(PRESETS)) {
+  document.getElementById(id).addEventListener('click', () => {
+    for (const [name, value] of Object.entries({ wind: 0, ...values })) {
+      document.getElementById('sl-' + name).value = value;
+      setLabel(name);
+    }
+    sim.wind.set(0, 0, 0);
+    shoot();
+  });
 }
-document.getElementById('pre-power').addEventListener('click',   () => setSlidersAndShoot(35,12,0,0,0));
-document.getElementById('pre-curl').addEventListener('click',    () => setSlidersAndShoot(28,18,5,70,0));
-document.getElementById('pre-chip').addEventListener('click',    () => setSlidersAndShoot(15,52,0,0,80));
-document.getElementById('pre-knuckle').addEventListener('click', () => setSlidersAndShoot(28,14,0,3,3));
-document.getElementById('pre-freekick').addEventListener('click',() => setSlidersAndShoot(32,18,4,80,0));
 
 // Sliders
-['spd','ang','aim','side','top','wind'].forEach(id => {
-  document.getElementById('sl-'+id).addEventListener('input', e => {
-    document.getElementById('lbl-'+id).textContent = e.target.value;
-  });
-});
+for (const id of SLIDERS) {
+  document.getElementById('sl-' + id).addEventListener('input', () => setLabel(id));
+}
+// Wind acts on a ball that is already flying. The other settings wait for the next shot.
+document.getElementById('sl-wind').addEventListener('input', () => sim.wind.set(slider('wind'), 0, 0));
 
 // Shoot button
 document.getElementById('btn-shoot').addEventListener('click', shoot);
 
 // Toggles
 document.getElementById('btn-trail').addEventListener('click', function() {
-  showTrail = !showTrail;
-  this.classList.toggle('on', showTrail);
+  trailLine.visible = !trailLine.visible;
+  this.classList.toggle('on', trailLine.visible);
 });
 document.getElementById('btn-forces').addEventListener('click', function() {
   showForces = !showForces;
   this.classList.toggle('on', showForces);
-  [arrowGrav,arrowDrag,arrowMagn].forEach(a => a.visible = showForces);
 });
 document.getElementById('btn-slowmo').addEventListener('click', function() {
   const slowmo = timeScale !== 0.2;
@@ -592,18 +548,35 @@ document.getElementById('btn-slowmo').addEventListener('click', function() {
 // ANIMATION LOOP
 // ═══════════════════════════════════════════════════════════════════
 let lastT = 0, autoShootTimer = 0;
+const advance  = DemoUI.createFixedStepper(stepPhysics, DT_PHYS);
+const spinAxis = new THREE.Vector3(), turn = new THREE.Quaternion();
+
+// The HUD is refreshed once per frame, and only where a number really changed
+function setText(id, text) {
+  const el = document.getElementById(id);
+  if (el.textContent !== text) el.textContent = text;
+}
+
+function updateHUD() {
+  const { ball, forces } = sim;
+  setText('s-goals', String(goals));
+  setText('s-shots', String(shots));
+  setText('s-speed', ball.velocity.magnitude().toFixed(1));
+  setText('s-spin', ball.angularVelocity.magnitude().toFixed(0));
+  if (!forces) return;
+  setText('s-drag', forces.drag.magnitude().toFixed(1));
+  setText('s-magn', forces.magnus.magnitude().toFixed(1));
+  setArrow(arrowGrav, ball.position, forces.gravity);
+  setArrow(arrowDrag, ball.position, forces.drag);
+  setArrow(arrowMagn, ball.position, forces.magnus);
+}
 
 function animate(t) {
   requestAnimationFrame(animate);
   const wallDt = Math.min((t - lastT) / 1000, 0.05);
   lastT = t;
 
-  // Physics (fixed step)
-  accumulator += wallDt * timeScale;
-  while (accumulator >= DT_PHYS) {
-    stepPhysics(DT_PHYS);
-    accumulator -= DT_PHYS;
-  }
+  advance(wallDt * timeScale);
 
   // Auto-shoot after done
   if (sim.done) {
@@ -613,25 +586,23 @@ function animate(t) {
     autoShootTimer = 0;
   }
 
-  // Update ball mesh
-  ballMesh.position.set(sim.px, Math.max(sim.py, BALL_R), sim.pz);
-  ballMesh.rotation.y += 1.5 * wallDt * Math.sign(sim.vx);
-  ballMesh.rotation.z += 1.5 * wallDt * Math.sign(sim.vz);
-
-  // Trail
-  if (showTrail && !sim.done) {
-    trailBuffer.push([sim.px, Math.max(sim.py, 0.01), sim.pz]);
-    if (trailBuffer.length > MAX_TRAIL) trailBuffer.shift();
-    if (trailBuffer.length % 3 === 0) updateTrail();
+  // Ball: place it, and turn it by ω × dt about its spin axis
+  const { ball } = sim;
+  ballMesh.position.copy(ball.position);
+  const rate = ball.angularVelocity.magnitude();
+  if (rate > 0 && !sim.done) {
+    spinAxis.copy(ball.angularVelocity).divideScalar(rate);
+    ballMesh.quaternion.premultiply(turn.setFromAxisAngle(spinAxis, rate * wallDt * timeScale));
   }
+  if (!sim.done) extendTrail(ball.position);
+  updateHUD();
 
   // Camera follow
   if (camMode === 'follow') {
-    const target = new THREE.Vector3(sim.px, Math.max(sim.py, BALL_R), sim.pz);
-    const offset = new THREE.Vector3(-8, 3, -3);
-    const desired = target.clone().add(offset);
-    camera.position.lerp(desired, 0.04);
-    controls.target.lerp(target, 0.06);
+    camGoal.copy(ball.position).add(CAM_OFFSET);
+    // Close a fixed share of the gap per second, so the camera is as smooth at 144 Hz as at 60
+    camera.position.lerp(camGoal, 1 - Math.exp(-2.5 * wallDt));
+    controls.target.lerp(ballMesh.position, 1 - Math.exp(-3.7 * wallDt));
     controls.enabled = false;
   } else {
     controls.enabled = true;
@@ -645,6 +616,9 @@ window.addEventListener('resize', resize);
 resize();
 shoot(); // kick off with a default shot
 animate(0);
+
+// Open the DevTools console and look inside `demo`
+window.demo = { sim, goal, shoot, stepPhysics };
 </script>
 </body>
 </html>

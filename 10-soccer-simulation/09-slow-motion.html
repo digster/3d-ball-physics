@@ -81,8 +81,8 @@
   <h2>Force Arrows in Replay</h2>
   <p>
     One of the most educational features of a replay system is showing the forces acting on the ball
-    at each instant. By storing <code>(px, py, pz, vx, vy, vz, omega)</code> at each frame, we can
-    recompute drag, Magnus, and gravity arrows at any replay position — even in slow motion.
+    at each instant. By storing position, velocity, orientation and the three forces at each frame, we can
+    show drag, Magnus, and gravity arrows at any replay position — even in slow motion or backwards.
   </p>
 
   <!-- ═══════════════════════════════════════════════════ -->
@@ -103,10 +103,10 @@
       <button class="rbtn" id="btn-stepb">◀◀ Step</button>
       <button class="rbtn" id="btn-stepf">Step ▶▶</button>
       <div class="speed-pills">
-        <span class="spill" data-speed="0.1">0.1×</span>
-        <span class="spill" data-speed="0.25">0.25×</span>
-        <span class="spill active" data-speed="1.0">1×</span>
-        <span class="spill" data-speed="2.0">2×</span>
+        <button class="spill" data-speed="0.1" aria-pressed="false">0.1×</button>
+        <button class="spill" data-speed="0.25" aria-pressed="false">0.25×</button>
+        <button class="spill active" data-speed="1.0" aria-pressed="true">1×</button>
+        <button class="spill" data-speed="2.0" aria-pressed="false">2×</button>
       </div>
       <div class="progress-wrap">
         <input type="range" id="prog" min="0" max="100" value="0" step="0.1" />
@@ -135,12 +135,12 @@
           <input type="range" class="ctrl-sl" id="sl-ang" min="5" max="60" step="1" value="20" />
         </div>
         <div class="ctrl-group">
-          <label>Sidespin <span id="lbl-side">40</span> rad/s</label>
-          <input type="range" class="ctrl-sl" id="sl-side" min="-100" max="100" step="5" value="40" />
+          <label>Sidespin: left (+) / right (−) <span id="lbl-side">40</span> rad/s</label>
+          <input type="range" class="ctrl-sl" id="sl-side" min="-80" max="80" step="5" value="40" />
         </div>
         <div class="ctrl-group">
-          <label>Topspin <span id="lbl-top">0</span> rad/s</label>
-          <input type="range" class="ctrl-sl" id="sl-top" min="-100" max="100" step="5" value="0" />
+          <label>Topspin (+) / backspin (−) <span id="lbl-top">0</span> rad/s</label>
+          <input type="range" class="ctrl-sl" id="sl-top" min="-80" max="80" step="5" value="0" />
         </div>
       </div>
     </div>
@@ -161,6 +161,8 @@
 
 </div><!-- /page-wrap -->
 
+<script src="../lib/vec3.js"></script>
+<script src="../lib/aerodynamics.js"></script>
 <script type="importmap">
 {
   "imports": {
@@ -178,70 +180,47 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 // ─────────────────────────────────────────────────────────────────────────────
 const BALL_R   = 0.11;
 const MASS     = 0.43;
-const AREA     = Math.PI * BALL_R * BALL_R;
-const CD       = 0.47;
-const MAGNUS_S = 0.00041;
-const G        = 9.81;
-const RHO      = 1.225;
+const { Vec3, spinVector, flightAcceleration, applySpinDecay, spinBounce } = BallPhysics;
+const UP       = new Vec3(0, 1, 0);
 const DT_SIM   = 0.003; // simulation step per stored frame
 
 // ─────────────────────────────────────────────────────────────────────────────
 // PRE-COMPUTE TRAJECTORY
-// Returns array of {px,py,pz, vx,vy,vz, spinS,spinT, fx,fy,fz (drag+magnus)}
+// Returns one entry per step: position, velocity, orientation and the forces
 // ─────────────────────────────────────────────────────────────────────────────
-function buildTrajectory(speed, angleDeg, spinSide, spinTop) {
+function buildTrajectory(speed, angleDeg, sidespin, topspin) {
   const a = angleDeg * Math.PI / 180;
-  let vx = speed * Math.cos(a);
-  let vy = speed * Math.sin(a);
-  let vz = 0;
-  let sS = spinSide, sT = spinTop;
-  let px = 0, py = BALL_R, pz = 0;
+  const position = new Vec3(0, BALL_R, 0);
+  let velocity = new Vec3(Math.cos(a), Math.sin(a), 0).scale(speed);
+  let spin = spinVector(velocity, { topspin, sidespin });
 
+  const orientation = new THREE.Quaternion();
+  const turn = new THREE.Quaternion(), axis = new THREE.Vector3();
   const frames = [];
 
   for (let t = 0; t < 20; t += DT_SIM) {
-    const v   = Math.sqrt(vx*vx + vy*vy + vz*vz) + 1e-9;
-    const fD  = 0.5 * RHO * CD * AREA * v * v / MASS;
-    const fMx = MAGNUS_S * (sS * vz - sT * vy) / MASS;
-    const fMy = MAGNUS_S * (sT * vx)             / MASS;
-    const fMz = MAGNUS_S * (-sS * vx)            / MASS;
-
-    const dragX = -fD * (vx / v);
-    const dragY = -fD * (vy / v);
-    const dragZ = -fD * (vz / v);
-
+    const forces = flightAcceleration({ velocity, spin, radius: BALL_R, mass: MASS });
     frames.push({
-      px, py, pz,
-      vx, vy, vz,
-      spinS: sS, spinT: sT,
-      // Forces (for arrows) — normalized so arrows are visible
-      grav:  { x: 0,     y: -G * MASS,   z: 0    },
-      drag:  { x: dragX * MASS, y: dragY * MASS, z: dragZ * MASS },
-      magn:  { x: fMx * MASS,  y: fMy * MASS,  z: fMz * MASS  },
+      position: position.clone(),
+      velocity: velocity.clone(),
+      orientation: orientation.clone(),
+      gravity: forces.gravity, drag: forces.drag, magnus: forces.magnus,
     });
 
-    // Spin decay
-    sS -= 0.08 * sS * DT_SIM;
-    sT -= 0.08 * sT * DT_SIM;
+    applySpinDecay(spin, DT_SIM);
+    velocity.add(Vec3.scale(forces.acceleration, DT_SIM));
+    position.add(Vec3.scale(velocity, DT_SIM));
 
-    const ax = dragX + fMx;
-    const ay = -G + dragY + fMy;
-    const az = dragZ + fMz;
+    // Turn by ω × dt about the spin axis (lesson 8.1)
+    const rate = spin.magnitude();
+    if (rate > 0) orientation.premultiply(turn.setFromAxisAngle(axis.copy(spin).divideScalar(rate), rate * DT_SIM));
 
-    vx += ax * DT_SIM;
-    vy += ay * DT_SIM;
-    vz += az * DT_SIM;
-    px += vx * DT_SIM;
-    py += vy * DT_SIM;
-    pz += vz * DT_SIM;
-
-    if (py < BALL_R) {
-      py = BALL_R;
-      vy *= -0.6;
-      vx *= 0.85; vz *= 0.85;
-      if (Math.abs(vy) < 0.5) break;
+    if (position.y < BALL_R) {
+      position.y = BALL_R;
+      ({ velocity, angularVelocity: spin } = spinBounce(velocity, spin, UP, 0.6, 0.45, BALL_R));
+      if (velocity.y < 0.5) break;
     }
-    if (px > 100 || py > 50) break;
+    if (position.x > 100 || position.y > 50) break;
   }
   return frames;
 }
@@ -315,9 +294,9 @@ scene.add(ball);
 // Trail line
 let trailLine = null;
 function buildTrailLine(frames) {
-  if (trailLine) { scene.remove(trailLine); trailLine.geometry.dispose(); }
+  if (trailLine) { scene.remove(trailLine); trailLine.geometry.dispose(); trailLine.material.dispose(); }
   if (frames.length < 2) return;
-  const pts = frames.map(f => new THREE.Vector3(f.px, Math.max(f.py, 0.01), f.pz));
+  const pts = frames.map(f => new THREE.Vector3().copy(f.position));
   const geo = new THREE.BufferGeometry().setFromPoints(pts);
   trailLine = new THREE.Line(geo, new THREE.LineBasicMaterial({
     color: 0xfb923c, transparent: true, opacity: 0.4,
@@ -337,29 +316,21 @@ const arrowVel   = new THREE.ArrowHelper(new THREE.Vector3(1,  0, 0), new THREE.
 
 scene.add(arrowGrav, arrowDrag, arrowMagn, arrowVel);
 
+const arrowDirection = new THREE.Vector3();
+
 function updateArrows(frame) {
-  const origin = new THREE.Vector3(frame.px, Math.max(frame.py, BALL_R), frame.pz);
-
-  function setArrow(arrow, f) {
-    const mag = Math.sqrt(f.x * f.x + f.y * f.y + f.z * f.z);
-    if (mag < 0.001) { arrow.setLength(0); return; }
-    const dir = new THREE.Vector3(f.x, f.y, f.z).normalize();
-    arrow.setDirection(dir);
-    arrow.position.copy(origin);
-    arrow.setLength(Math.max(0.05, mag * FORCE_SCALE), 0.15, 0.1);
+  function setArrow(arrow, v, scale) {
+    const size = v.magnitude();
+    arrow.visible = size > 0.001;
+    if (!arrow.visible) return;
+    arrow.position.copy(frame.position);
+    arrow.setDirection(arrowDirection.copy(v).divideScalar(size));
+    arrow.setLength(Math.max(0.05, size * scale), 0.15, 0.1);
   }
-
-  setArrow(arrowGrav, frame.grav);
-  setArrow(arrowDrag, frame.drag);
-  setArrow(arrowMagn, frame.magn);
-
-  // Velocity arrow
-  const vMag = Math.sqrt(frame.vx ** 2 + frame.vy ** 2 + frame.vz ** 2);
-  if (vMag > 0.1) {
-    arrowVel.setDirection(new THREE.Vector3(frame.vx, frame.vy, frame.vz).normalize());
-    arrowVel.position.copy(origin);
-    arrowVel.setLength(Math.max(0.1, vMag * 0.12), 0.1, 0.08);
-  }
+  setArrow(arrowGrav, frame.gravity, FORCE_SCALE);
+  setArrow(arrowDrag, frame.drag, FORCE_SCALE);
+  setArrow(arrowMagn, frame.magnus, FORCE_SCALE);
+  setArrow(arrowVel, frame.velocity, 0.12);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -374,13 +345,13 @@ let accumulator = 0;
 function goToFrame(idx) {
   replayIdx = Math.max(0, Math.min(idx, frames.length - 1));
   const f   = frames[replayIdx];
-  ball.position.set(f.px, Math.max(f.py, BALL_R), f.pz);
-  ball.rotation.y += 0.1;
+  ball.position.copy(f.position);
+  ball.quaternion.copy(f.orientation); // stored per frame, so rewinding turns it back
   updateArrows(f);
 
   const progress = frames.length > 1 ? (replayIdx / (frames.length - 1)) * 100 : 0;
   document.getElementById('prog').value  = progress;
-  document.getElementById('s-time').textContent = (replayIdx * DT_SIM).toFixed(2);
+  document.getElementById('s-time').textContent = (replayIdx * DT_SIM).toFixed(3); // a step is 3 ms
 }
 
 function shoot() {
@@ -392,6 +363,7 @@ function shoot() {
   frames    = buildTrajectory(speed, angle, side, top);
   replayIdx = 0;
   playing   = true;
+  accumulator = 0;
   buildTrailLine(frames);
   goToFrame(0);
   controls.target.set(20, 3, 0);
@@ -408,8 +380,10 @@ document.getElementById('btn-stepf').addEventListener('click', () => { playing =
 
 document.querySelectorAll('.spill').forEach(pill => {
   pill.addEventListener('click', () => {
-    document.querySelectorAll('.spill').forEach(p => p.classList.remove('active'));
-    pill.classList.add('active');
+    document.querySelectorAll('.spill').forEach(p => {
+      p.classList.toggle('active', p === pill);
+      p.setAttribute('aria-pressed', p === pill);
+    });
     timeScale = parseFloat(pill.dataset.speed);
   });
 });
@@ -460,6 +434,9 @@ window.addEventListener('resize', resize);
 resize();
 shoot();
 animate(0);
+
+// Open the DevTools console and look inside `demo`
+window.demo = { get frames() { return frames; } };
 </script>
 </body>
 </html>
