@@ -81,6 +81,7 @@ function installTestClock({ seed }) {
 async function openPage(rel, { clock = false, seed = 1, cdn = true, context = {} } = {}) {
   const browser = await launch();
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, ...context });
+  ctx.setDefaultTimeout(3000); // pages are local: a control that is not there yet never will be
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));

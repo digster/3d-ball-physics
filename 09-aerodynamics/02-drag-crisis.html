@@ -44,7 +44,7 @@
 
     <h2>The Cd vs Re Curve</h2>
     <p>
-        The characteristic "dimple" in the drag curve for smooth spheres occurs at Re ≈ 100,000–300,000.
+        The sudden drop in the drag curve of a ball occurs at Re ≈ 100,000–300,000. The rougher the surface, the earlier it comes.
         Sports equipment engineers exploit this deliberately:
     </p>
     <ul>
@@ -65,14 +65,14 @@ function reynoldsNumber(speed, diameter) {
 
 /**
  * Drag coefficient as a function of Reynolds number.
- * Smooth sphere: Cd ≈ 0.47 at low Re, drops to ~0.12 at high Re.
+ * Cd ≈ 0.47 at low Re, drops to ~0.12 at high Re.
  * The transition happens as a smooth S-curve around Re = 200,000.
  */
 function dragCoefficient(re) {
     const CD_LOW  = 0.47;   // Laminar regime
     const CD_HIGH = 0.12;   // Turbulent regime (post drag crisis)
     const RE_MID  = 2e5;    // Midpoint of transition
-    const STEEPNESS = 5e-6; // Controls how sharp the transition is
+    const STEEPNESS = 4e-5; // Controls how sharp the transition is
 
     // Logistic (sigmoid) function: smooth S-curve
     const sigmoid = 1 / (1 + Math.exp(-(re - RE_MID) * STEEPNESS));
@@ -110,17 +110,18 @@ function step(ball, dt, rho = 1.225) {
 
     <h2>Exercises</h2>
     <ol>
-        <li>Launch at 20 m/s (72 km/h). Both trajectories are nearly the same — you're in the laminar regime.</li>
-        <li>Launch at 35 m/s (126 km/h). Now you're in the transition zone — the Re-dependent ball goes significantly farther.</li>
-        <li>Launch at 50 m/s (180 km/h). Well past the drag crisis — the Re-dependent ball can fly almost 50% farther!</li>
-        <li>Reduce ball diameter to 0.04 m (golf ball). Notice the drag crisis occurs at a lower speed for smaller balls.</li>
+        <li>Launch at 8 m/s (29 km/h). Both trajectories are nearly the same: you're in the laminar regime.</li>
+        <li>Launch at 15 m/s (54 km/h). Now you're in the transition zone, and the Re-dependent ball starts to pull ahead.</li>
+        <li>Launch at 35 m/s (126 km/h). Well past the drag crisis: the Re-dependent ball flies much farther.</li>
+        <li>Reduce ball diameter to 0.04 m (golf ball) at 35 m/s. A smaller ball has a lower Re at the same speed, so it is back in the laminar regime. That is why golf balls need dimples: they trigger the crisis early.</li>
     </ol>
 
     <div class="key-idea">
         <strong>The Jabulani Controversy (2010 World Cup)</strong>
-        The Adidas Jabulani had a very smooth, thermally-bonded surface. At typical shooting speeds
-        (~25–33 m/s), it sat right at the drag crisis transition zone — sometimes behaving
-        like a low-drag ball, sometimes like a high-drag ball depending on tiny speed changes.
+        The Adidas Jabulani had a very smooth, thermally-bonded surface. Wind tunnel tests put its
+        drag crisis near Re ≈ 330,000–360,000, or about 22–24 m/s: right where a hard shot slows
+        down on its way to the goal. It could behave
+        like a low-drag ball or like a high-drag ball depending on tiny speed changes.
         This unpredictability made it knuckle erratically. Goalkeepers found it nearly impossible
         to predict. The 2014 Brazuca ball was redesigned with longer, deeper seams to push the
         transition to lower Re numbers, making it more predictably turbulent at game speeds.
@@ -151,7 +152,7 @@ function step(ball, dt, rho = 1.225) {
     let fixedCd = 0.47;
 
     // ── Drag crisis model ──────────────────────────────────────────────────
-    const CD_LOW = 0.47, CD_HIGH = 0.12, RE_MID = 2e5, STEEPNESS = 5e-6;
+    const CD_LOW = 0.47, CD_HIGH = 0.12, RE_MID = 2e5, STEEPNESS = 4e-5;
 
     function reFromSpeed(speed) { return speed * diameter / NU; }
     function cdFromRe(re) {
@@ -351,16 +352,18 @@ function step(ball, dt, rho = 1.225) {
     // ── Controls ───────────────────────────────────────────────────────────
     const panel = document.getElementById('controls');
 
+    // Nothing moves on its own here, so draw only when a setting changes
+    const addSlider = (label, range, onChange) =>
+        DemoUI.createSlider(panel, label, range, v => { onChange(v); draw(); });
 
-    DemoUI.createSlider(panel, 'Launch Speed (m/s)', { min: 5, max: 60, value: 35, step: 1 }, v => { launchSpeedMs = v; });
-    DemoUI.createSlider(panel, 'Launch Angle (°)', { min: 10, max: 75, value: 35, step: 1 }, v => { launchAngleDeg = v; });
-    DemoUI.createSlider(panel, 'Ball Diameter (m)', { min: 0.04, max: 0.30, value: 0.22, step: 0.005 }, v => { diameter = v; });
-    DemoUI.createSlider(panel, 'Ball Mass (kg)', { min: 0.05, max: 1.5, value: 0.43, step: 0.01 }, v => { mass = v; });
-    DemoUI.createSlider(panel, 'Fixed Cd', { min: 0.1, max: 0.8, value: 0.47, step: 0.01 }, v => { fixedCd = v; });
+    addSlider('Launch Speed (m/s)', { min: 5, max: 60, value: 35, step: 1 }, v => { launchSpeedMs = v; });
+    addSlider('Launch Angle (°)', { min: 10, max: 75, value: 35, step: 1 }, v => { launchAngleDeg = v; });
+    addSlider('Ball Diameter (m)', { min: 0.04, max: 0.30, value: 0.22, step: 0.005 }, v => { diameter = v; });
+    addSlider('Ball Mass (kg)', { min: 0.05, max: 1.5, value: 0.43, step: 0.01 }, v => { mass = v; });
+    addSlider('Fixed Cd', { min: 0.1, max: 0.8, value: 0.47, step: 0.01 }, v => { fixedCd = v; });
 
     // ── Main loop ──────────────────────────────────────────────────────────
-    function loop() { draw(); requestAnimationFrame(loop); }
-    requestAnimationFrame(loop);
+    draw();
 </script>
 </body>
 </html>

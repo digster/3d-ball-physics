@@ -26,6 +26,12 @@ describe('Magnus force', () => {
     const cl = f / (0.5 * A.AIR_DENSITY_SEA_LEVEL * Math.PI * R * R * 30 * 30);
     assert.ok(cl > 0.12 && cl < 0.35, `lift coefficient ${cl.toFixed(3)}`);
   });
+  test('agrees with a published estimate for a free kick', () => {
+    // Asai, Akatsuka and Haake, "The physics of football" (Physics World, 1998):
+    // 25-30 m/s with 8-10 rev/s gives a lift force of about 3.5 N.
+    const f = A.computeMagnusForce(new Vec3(27.5, 0, 0), new Vec3(0, 9 * 2 * Math.PI, 0), still, R).magnitude();
+    near(f, 3.5, 0.7);
+  });
   test('is perpendicular to the velocity, so it does no work', () => {
     near(A.computeMagnusForce(new Vec3(20, 5, -3), new Vec3(10, 40, 7), still, R).dot(new Vec3(20, 5, -3)), 0, 1e-9);
   });

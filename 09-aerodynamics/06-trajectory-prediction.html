@@ -184,12 +184,12 @@
         <input type="range" id="sl-angle" min="5" max="80" step="1" value="35" />
       </div>
       <div class="ctrl-group">
-        <label>Topspin (−) / Backspin (+) <span id="lbl-spin">0</span> rad/s</label>
-        <input type="range" id="sl-spin" min="-120" max="120" step="5" value="0" />
+        <label>Topspin (+) / Backspin (−) <span id="lbl-spin">0</span> rad/s</label>
+        <input type="range" id="sl-spin" min="-60" max="60" step="5" value="0" />
       </div>
       <div class="ctrl-group">
-        <label>Sidespin <span id="lbl-side">0</span> rad/s</label>
-        <input type="range" id="sl-side" min="-120" max="120" step="5" value="0" />
+        <label>Sidespin: left (+) / right (−) <span id="lbl-side">0</span> rad/s</label>
+        <input type="range" id="sl-side" min="-60" max="60" step="5" value="0" />
       </div>
       <div class="ctrl-group">
         <label>Wind (head−/tail+) <span id="lbl-wind">0</span> m/s</label>
@@ -266,16 +266,18 @@
 
 </div><!-- /page-wrap -->
 
+<script src="../lib/vec3.js"></script>
+<script src="../lib/aerodynamics.js"></script>
 <script>
 // ─────────────────────────────────────────────────────────────────────────────
 // PHYSICS CONSTANTS & PARAMETERS
 // ─────────────────────────────────────────────────────────────────────────────
+// The flight model lives in lib/aerodynamics.js, so every lesson from here on
+// bends the ball by the same amount and in the same direction.
+const { Vec3, spinVector, flightAcceleration } = BallPhysics;
+
 const MASS    = 0.43;   // kg (FIFA soccer ball)
 const RADIUS  = 0.11;   // m
-const AREA    = Math.PI * RADIUS * RADIUS; // cross-sectional area
-const CD      = 0.47;   // drag coefficient (smooth sphere baseline)
-const MAGNUS_S = 0.00041; // Magnus coefficient (S in F = S·(ω×v))
-const G       = 9.81;   // m/s²
 const DT      = 0.002;  // 2 ms integration step for prediction
 const MAX_T   = 12;     // maximum integration time (seconds)
 
@@ -289,14 +291,14 @@ function airDensity(altitudeM) {
 
 // ─────────────────────────────────────────────────────────────────────────────
 // INTEGRATE ONE TRAJECTORY
-// Returns array of {x, y, z} points (y = up, z = sideways)
+// Returns array of {x, y, z} points (x = forward, y = up, z = to the right)
 // Options:
-//   useDrag    — include quadratic drag
+//   useDrag    — include drag, with the drag crisis from lesson 9.2
 //   useMagnus  — include Magnus force
-//   windX      — headwind (negative) or tailwind (positive) along x-axis
+//   windX      — headwind (negative) or tailwind (positive) along x-axis (m/s)
 //   altitude   — metres above sea level
-//   spinY      — topspin(−)/backspin(+) angular velocity about y-axis (rad/s)
-//   spinZ      — sidespin angular velocity about z-axis (rad/s)
+//   topspin    — positive dips the ball, negative is backspin (rad/s)
+//   sidespin   — positive curls to the left, negative to the right (rad/s)
 // ─────────────────────────────────────────────────────────────────────────────
 function integrate(speed, angleDeg, opts) {
   const {
@@ -304,75 +306,39 @@ function integrate(speed, angleDeg, opts) {
     useMagnus = false,
     windX     = 0,
     altitude  = 0,
-    spinY     = 0,   // topspin/backspin — creates up/down Magnus force
-    spinZ     = 0,   // sidespin — creates lateral Magnus force
+    topspin   = 0,
+    sidespin  = 0,
   } = opts;
 
-  const rho = airDensity(altitude);
   const angleRad = angleDeg * Math.PI / 180;
+  const position = new Vec3(0, 0, 0);
+  const velocity = new Vec3(Math.cos(angleRad), Math.sin(angleRad), 0).scale(speed);
 
-  // Initial velocity vector (x = forward, y = up, z = lateral)
-  let vx = speed * Math.cos(angleRad);
-  let vy = speed * Math.sin(angleRad);
-  let vz = 0;
+  // Everything the forces depend on that stays the same during the flight
+  const conditions = {
+    radius: RADIUS,
+    mass: MASS,
+    spin: spinVector(velocity, { topspin, sidespin }),
+    wind: new Vec3(windX, 0, 0),
+    airDensity: airDensity(altitude),
+    ...(useDrag   ? {} : { cd: 0 }),        // Cd = 0 switches drag off
+    ...(useMagnus ? {} : { liftSlope: 0 }), // no lift switches Magnus off
+  };
 
-  let px = 0, py = 0, pz = 0;
-  const points = [{ x: px, y: py, z: pz }];
-
+  const points = [position.clone()];
   for (let t = 0; t < MAX_T; t += DT) {
-    // Relative velocity (ball velocity minus wind velocity)
-    const rvx = vx - windX;
-    const rvy = vy;
-    const rvz = vz;
-    const relSpeed = Math.sqrt(rvx*rvx + rvy*rvy + rvz*rvz);
-
-    let ax = 0, ay = -G, az = 0;
-
-    if (useDrag && relSpeed > 0.001) {
-      // F_drag = ½ρ·Cd·A·v_rel² opposing relative motion
-      const dragMag = 0.5 * rho * CD * AREA * relSpeed * relSpeed / MASS;
-      ax -= dragMag * (rvx / relSpeed);
-      ay -= dragMag * (rvy / relSpeed);
-      az -= dragMag * (rvz / relSpeed);
-    }
-
-    if (useMagnus && relSpeed > 0.001) {
-      // Angular velocity vector ω = (0, spinY, spinZ)
-      // F_magnus = S · (ω × v_rel)
-      // ω × v_rel = (spinY·rvz − spinZ·rvy,  spinZ·rvx − 0·rvz,  0·rvy − spinY·rvx)
-      //           = (spinY·rvz − spinZ·rvy,  spinZ·rvx,  −spinY·rvx)
-      const fmx = MAGNUS_S * (spinY * rvz - spinZ * rvy);
-      const fmy = MAGNUS_S * (spinZ * rvx);           // topspin creates downward force
-      const fmz = MAGNUS_S * (-spinY * rvx);          // sidespin creates lateral force
-
-      ax += fmx / MASS;
-      ay += fmy / MASS;
-      az += fmz / MASS;
-    }
-
     // Semi-implicit Euler integration
-    vx += ax * DT;
-    vy += ay * DT;
-    vz += az * DT;
+    const { acceleration } = flightAcceleration({ velocity, ...conditions });
+    velocity.add(Vec3.scale(acceleration, DT));
+    position.add(Vec3.scale(velocity, DT));
 
-    px += vx * DT;
-    py += vy * DT;
-    pz += vz * DT;
-
-    // Stop when the ball hits the ground
-    if (py < 0) {
-      // Linear interpolate the landing point
-      const lastPt = points[points.length - 1];
-      const frac   = lastPt.y / (lastPt.y - py);
-      points.push({
-        x: lastPt.x + frac * (px - lastPt.x),
-        y: 0,
-        z: lastPt.z + frac * (pz - lastPt.z),
-      });
+    // Stop when the ball hits the ground, at the exact landing point
+    if (position.y < 0) {
+      const last = points[points.length - 1];
+      points.push(last.clone().lerp(position, last.y / (last.y - position.y)));
       break;
     }
-
-    points.push({ x: px, y: py, z: pz });
+    points.push(position.clone());
   }
 
   return points;
@@ -398,12 +364,12 @@ let viewMode = 'side'; // 'side' or 'top'
 
 // Convert world point to canvas pixels
 // side view: x→horizontal, y→vertical (up)
-// top  view: x→horizontal, z→vertical (deviation)
+// top  view: x→horizontal, z→vertical. Seen from above, the kicker's left is up.
 function worldToCanvas(pt, xScale, xOff, yScale, yOff) {
   const wx = pt.x * xScale + xOff;
   const wy = (viewMode === 'side')
     ? yOff - pt.y * yScale
-    : yOff - pt.z * yScale; // z is sideways in top-view
+    : yOff + pt.z * yScale;
   return { cx: wx, cy: wy };
 }
 
@@ -438,21 +404,21 @@ let trajs = {};
 function compute() {
   const speed = parseFloat(document.getElementById('sl-speed').value);
   const angle = parseFloat(document.getElementById('sl-angle').value);
-  const spinY = parseFloat(document.getElementById('sl-spin').value);   // topspin/backspin
-  const spinZ = parseFloat(document.getElementById('sl-side').value);   // sidespin
+  const topspin  = parseFloat(document.getElementById('sl-spin').value);
+  const sidespin = parseFloat(document.getElementById('sl-side').value);
   const windX = parseFloat(document.getElementById('sl-wind').value);
   const alt   = parseFloat(document.getElementById('sl-alt').value);
 
   // Update labels
   document.getElementById('lbl-speed').textContent = speed.toFixed(1);
   document.getElementById('lbl-angle').textContent = angle;
-  document.getElementById('lbl-spin').textContent  = spinY;
-  document.getElementById('lbl-side').textContent  = spinZ;
+  document.getElementById('lbl-spin').textContent  = topspin;
+  document.getElementById('lbl-side').textContent  = sidespin;
   document.getElementById('lbl-wind').textContent  = windX >= 0 ? '+' + windX.toFixed(1) : windX.toFixed(1);
   document.getElementById('lbl-alt').textContent   = alt;
 
   // Shared options
-  const baseOpts = { spinY, spinZ, altitude: alt };
+  const baseOpts = { topspin, sidespin, altitude: alt };
 
   trajs.nodrag  = integrate(speed, angle, { ...baseOpts });
   trajs.drag    = integrate(speed, angle, { ...baseOpts, useDrag: true });
@@ -574,7 +540,7 @@ function draw() {
     for (let i = 0; i <= nHLines; i++) {
       const val = ((i / nHLines) - 0.5) * 2 * halfZ;
       const cy  = yOff - val * yScale;
-      ctx.fillText(val.toFixed(0) + 'm', PAD_L - 6, cy + 4);
+      ctx.fillText(Math.abs(val).toFixed(1) + 'm', PAD_L - 6, cy + 4);
     }
     ctx.fillStyle = '#334155';
     ctx.textAlign = 'center';
@@ -582,7 +548,7 @@ function draw() {
     ctx.save();
     ctx.translate(14, PAD_T + drawH / 2);
     ctx.rotate(-Math.PI / 2);
-    ctx.fillText('Lateral', 0, 0);
+    ctx.fillText('← Right      Left →', 0, 0);
     ctx.restore();
   }
 
@@ -649,7 +615,7 @@ function applyPreset(speed, angle, spin, side, wind, alt) {
 
 // Free kick: high speed, medium angle, heavy sidespin (Roberto Carlos style)
 document.getElementById('pre-freekick').addEventListener('click', () => {
-  applyPreset(37, 22, 0, -88, 0, 0);
+  applyPreset(35, 16, 0, 55, 0, 0);
   viewMode = 'top';
   document.getElementById('btn-top').classList.add('active');
   document.getElementById('btn-side').classList.remove('active');
@@ -667,7 +633,7 @@ document.getElementById('pre-knuckleball').addEventListener('click', () => {
 
 // High lob: slow, steep angle, backspin
 document.getElementById('pre-lob').addEventListener('click', () => {
-  applyPreset(18, 65, 60, 0, 0, 0);
+  applyPreset(18, 65, -30, 0, 0, 0);
   viewMode = 'side';
   document.getElementById('btn-side').classList.add('active');
   document.getElementById('btn-top').classList.remove('active');
@@ -676,7 +642,7 @@ document.getElementById('pre-lob').addEventListener('click', () => {
 
 // Topspin drive: medium speed, low angle, heavy topspin (dips down fast)
 document.getElementById('pre-topspin').addEventListener('click', () => {
-  applyPreset(25, 20, -100, 0, 0, 0);
+  applyPreset(25, 20, 50, 0, 0, 0);
   viewMode = 'side';
   document.getElementById('btn-side').classList.add('active');
   document.getElementById('btn-top').classList.remove('active');
@@ -696,6 +662,9 @@ document.getElementById('pre-altitude').addEventListener('click', () => {
 // INITIAL RENDER
 // ─────────────────────────────────────────────────────────────────────────────
 compute();
+
+// Open the DevTools console and try `demo.integrate(25, 20, { useDrag: true })`
+window.demo = { integrate, get trajectories() { return trajs; } };
 </script>
 </body>
 </html>

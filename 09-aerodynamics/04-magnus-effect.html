@@ -26,7 +26,7 @@
         Where:
     </p>
     <ul>
-        <li><strong>S</strong> — Magnus coefficient (depends on ball properties, roughly S ≈ ½ρ × C<sub>L</sub> × A × r for a sphere)</li>
+        <li><strong>S</strong> — Magnus coefficient (depends on the ball and the air: S ≈ ½ρ × A × r)</li>
         <li><strong>ω⃗</strong> — angular velocity vector (rad/s) — points along the spin axis</li>
         <li><strong>v⃗</strong> — velocity vector of the ball (m/s)</li>
         <li><strong>×</strong> — cross product. The result is perpendicular to both ω and v.</li>
@@ -36,25 +36,43 @@
         Its magnitude grows with both spin rate and ball speed.
     </p>
 
+    <h2>Where S Comes From</h2>
+    <p>
+        Aerodynamicists write the sideways force like drag, with a <strong>lift coefficient</strong> C<sub>L</sub>:
+        F = ½ρ × A × C<sub>L</sub> × v². For a kicked soccer ball C<sub>L</sub> is close to the
+        <strong>spin parameter</strong> r·ω / v, which compares the speed of the ball's surface with the
+        speed of the ball. Put that in, and one v cancels:
+    </p>
+    <div class="formula">F = ½ρ × A × (r·ω / v) × v² = (½ρ × A × r) × ω × v = S × ω × v</div>
+
     <h2>Spin Presets and Their Effects</h2>
+    <p>
+        The spin axis depends on where the ball is going. For a ball flying along +X, with +Y up:
+    </p>
     <table>
         <tr><th>Spin Type</th><th>ω direction</th><th>Effect on flight</th></tr>
-        <tr><td>Topspin</td><td>Left (−X) in right-flying ball</td><td>Ball dips downward faster</td></tr>
-        <tr><td>Backspin</td><td>Right (+X) in right-flying ball</td><td>Ball floats — Magnus lifts it</td></tr>
-        <tr><td>Right sidespin</td><td>Up (+Y)</td><td>Ball curves right (toward positive Z)</td></tr>
-        <tr><td>Left sidespin</td><td>Down (−Y)</td><td>Ball curves left (toward negative Z)</td></tr>
-        <tr><td>No spin</td><td>(0, 0, 0)</td><td>No Magnus force — pure parabola + drag</td></tr>
+        <tr><td>Topspin</td><td>−Z (to the kicker's left)</td><td>Ball dips downward faster</td></tr>
+        <tr><td>Backspin</td><td>+Z (to the kicker's right)</td><td>Ball floats — Magnus lifts it</td></tr>
+        <tr><td>Counterclockwise sidespin, seen from above</td><td>Up (+Y)</td><td>Ball curves left (toward −Z)</td></tr>
+        <tr><td>Clockwise sidespin, seen from above</td><td>Down (−Y)</td><td>Ball curves right (toward +Z)</td></tr>
+        <tr><td>No spin</td><td>(0, 0, 0)</td><td>No Magnus force — only gravity and drag</td></tr>
     </table>
+    <p>
+        A spin axis along ±X would do nothing at all: it is parallel to the velocity, so ω × v = 0.
+        That is how a rifle bullet spins, for stability and not for lift.
+    </p>
 
     <h2>Practical Magnitudes</h2>
     <p>
         A well-struck soccer free kick at 30 m/s with 8 rev/s (≈ 50 rad/s) of sidespin generates:
     </p>
-    <pre><code>S ≈ 0.5 * 1.225 * 0.3 * π * 0.11² ≈ 0.007 kg/m
-|F_magnus| = S × |ω| × |v| = 0.007 × 50 × 30 ≈ 10.5 N</code></pre>
+    <pre><code>S = 0.5 * 1.225 * π * 0.11² * 0.11 ≈ 0.0026 kg
+|F_magnus| = S × |ω| × |v| = 0.0026 × 50 × 30 ≈ 3.8 N</code></pre>
     <p>
-        That's about 2.5× the ball's weight — enough to deflect the ball several meters sideways
-        over a 30-meter free kick. This is the <strong>banana kick</strong>.
+        That's about 0.9× the ball's weight, enough to deflect the ball several meters sideways
+        over a 30-meter free kick. This is the <strong>banana kick</strong>. The estimate agrees with
+        published ones: <a href="https://physicsworld.com/a/the-physics-of-football/">Physics World</a>
+        gives about 3.5 N, and up to 4 m of deflection, for a similar kick.
     </p>
 
     <h2>The Code</h2>
@@ -64,12 +82,11 @@
  * @param {Vec3} omega    - angular velocity (rad/s)
  * @param {number} radius - ball radius (m)
  * @param {number} rho    - air density (kg/m³)
- * @param {number} Cl     - lift coefficient (default 0.3 for soccer ball)
  * @returns {Vec3} Magnus force in Newtons
  */
-function magnusForce(velocity, omega, radius, rho = 1.225, Cl = 0.3) {
+function magnusForce(velocity, omega, radius, rho = 1.225) {
     const A = Math.PI * radius * radius;  // Cross-sectional area
-    const S = 0.5 * rho * Cl * A * radius; // Magnus coefficient
+    const S = 0.5 * rho * A * radius;     // Magnus coefficient
 
     // Cross product ω × v
     const fx = omega.y * velocity.z - omega.z * velocity.y;
@@ -82,7 +99,7 @@ function magnusForce(velocity, omega, radius, rho = 1.225, Cl = 0.3) {
 // Per-frame integration
 function step(ball, dt) {
     const drag = dragForce(ball.vel, rho, Cd, ball.r);
-    const magnus = magnusForce(ball.vel, ball.omega, ball.r, rho, Cl);
+    const magnus = magnusForce(ball.vel, ball.omega, ball.r, rho);
     const gravity = { x: 0, y: -9.81 * ball.mass, z: 0 };
 
     // Sum all forces
@@ -100,8 +117,8 @@ function step(ball, dt) {
     ball.pos.y += ball.vel.y * dt;
     ball.pos.z += ball.vel.z * dt;
 
-    // Spin decay (air friction on spin)
-    const decay = Math.pow(0.98, dt * 60);
+    // Spin decay (air friction on spin): about 8% per second
+    const decay = Math.exp(-0.08 * dt);
     ball.omega.x *= decay;
     ball.omega.y *= decay;
     ball.omega.z *= decay;
@@ -125,20 +142,21 @@ function step(ball, dt) {
 
     <h2>Exercises</h2>
     <ol>
-        <li>Set "Sidespin" preset at 30 m/s. The ball curves noticeably sideways — this is the banana kick.</li>
-        <li>Set "Topspin" at 25 m/s. The ball dips faster than without spin — used to make long-range shots dip under the crossbar.</li>
-        <li>Set "Backspin" at 20 m/s. The ball seems to float longer — backspin lifts it. Useful in lofted crosses.</li>
-        <li>Increase spin to maximum (50 rad/s) with sidespin. The curvature becomes extreme — unrealistic for a soccer ball, but illustrates the physics.</li>
-        <li>Reduce launch speed to 10 m/s. Magnus effect becomes proportionally larger (drag and Magnus both scale with v, but gravity is constant).</li>
+        <li>Launch "Sidespin left" at 28 m/s. The ball curves several meters sideways — this is the banana kick.</li>
+        <li>Launch "Topspin (dip)", then "No spin". The topspin ball stays lower and lands much sooner — used to make long-range shots dip under the crossbar.</li>
+        <li>Launch "Backspin (float)". The ball rises higher and hangs longer. Useful in lofted crosses.</li>
+        <li>Increase spin to the maximum (60 rad/s, almost 10 rev/s) with sidespin. That is about as much as professionals put on a free kick.</li>
+        <li>Reduce the launch speed to 18 m/s with sidespin. Both forces get weaker, but the path bends more sharply: the Magnus force falls with v, while the force needed to bend a path falls with v².</li>
     </ol>
 
     <div class="key-idea">
         <strong>Roberto Carlos's 1997 Free Kick</strong>
-        Carlos struck the ball with the outside of his left foot from 35m out, at roughly
-        ~37 m/s with ~88 rad/s of left-to-right sidespin. The ball initially curved so far
-        to the right that a ball boy ducked — then the Magnus force bent it back and it curled
-        into the top-left corner. The deflection was over 3 meters. At the time, French defender
-        Bixente Lizarazu said "It's impossible. It doesn't happen." The physics says otherwise.
+        Against France at the Tournoi de France, Carlos struck the ball with the outside of his left foot
+        from about 35 m out, at a reported 137 km/h (38 m/s). It started well wide to the right, then the
+        Magnus force bent it back to the left and it went in off the inside of the post, with goalkeeper
+        Fabien Barthez rooted to the spot. Physicists later showed why the bend looked so late: drag slows
+        the ball while the spin lasts, so the curve keeps getting tighter, along a spiral. You can see
+        that in the trail of the demo above.
     </div>
 
     <div class="nav-footer">
@@ -148,6 +166,8 @@ function step(ball, dt) {
 </div>
 
 <script src="../lib/demo-utils.js"></script>
+<script src="../lib/vec3.js"></script>
+<script src="../lib/aerodynamics.js"></script>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.174.0/examples/jsm/"}}
 </script>
@@ -245,7 +265,7 @@ function step(ball, dt) {
     const magnusArrow = makeArrow(0x22c55e);
 
     // ── Trail ──────────────────────────────────────────────────────────────
-    const MAX_TRAIL = 300;
+    const MAX_TRAIL = 1200;
     const trailPositions = new Float32Array(MAX_TRAIL * 3);
     const trailGeo = new THREE.BufferGeometry();
     trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPositions, 3));
@@ -258,39 +278,41 @@ function step(ball, dt) {
     let trailCount = 0;
 
     // ── Physics state ──────────────────────────────────────────────────────
-    const RHO = 1.225, G = 9.81;
+    // The forces come from lib/aerodynamics.js, which is the code above plus the
+    // drag crisis from lesson 9.2.
+    const { Vec3, spinVector, flightAcceleration, applySpinDecay } = BallPhysics;
     const BALL_R = 0.11, BALL_MASS = 0.43;
-    const CD = 0.47, CL = 0.30;
-    const A = Math.PI * BALL_R * BALL_R;
+    const LAUNCH_ANGLE = 14 * Math.PI / 180;
+    const FORWARD = new Vec3(1, 0, 0); // the ball flies along +X
 
     let launchSpeed = 28; // m/s
-    let spinPreset = 'sidespin';
-    let spinRate = 30;    // rad/s
+    let spinPreset = 'left';
+    let spinRate = 50;    // rad/s
 
     let ball = null;
     let running = false;
 
     function getOmega() {
-        // Spin axis in world coords (ball flies in +X direction)
         switch (spinPreset) {
-            case 'topspin':   return new THREE.Vector3(-spinRate, 0, 0); // ω in -X → dips
-            case 'backspin':  return new THREE.Vector3( spinRate, 0, 0); // ω in +X → floats
-            case 'sidespin':  return new THREE.Vector3(0,  spinRate, 0); // ω in +Y → curves
-            case 'rsidespin': return new THREE.Vector3(0, -spinRate, 0); // ω in -Y → curves other way
-            default:          return new THREE.Vector3(0, 0, 0);
+            case 'topspin':  return spinVector(FORWARD, { topspin: spinRate });
+            case 'backspin': return spinVector(FORWARD, { topspin: -spinRate });
+            case 'left':     return spinVector(FORWARD, { sidespin: spinRate });
+            case 'right':    return spinVector(FORWARD, { sidespin: -spinRate });
+            default:         return Vec3.zero();
         }
     }
 
     function resetBall() {
         ball = {
-            pos: new THREE.Vector3(0, 0.5, 0),
-            vel: new THREE.Vector3(launchSpeed, 0.1, 0), // tiny upward component
-            omega: getOmega(),
-            rx: 0, ry: 0, rz: 0
+            position: new Vec3(0, BALL_R, 0),
+            velocity: new Vec3(Math.cos(LAUNCH_ANGLE), Math.sin(LAUNCH_ANGLE), 0).scale(launchSpeed),
+            spin: getOmega(),
+            orientation: new THREE.Quaternion(),
         };
         trailCount = 0;
         trailGeo.setDrawRange(0, 0);
         running = false;
+        showForces();
     }
 
     function launch() {
@@ -298,106 +320,76 @@ function step(ball, dt) {
         running = true;
     }
 
-    function computeMagnus(vel, omega) {
-        const fx = omega.y * vel.z - omega.z * vel.y;
-        const fy = omega.z * vel.x - omega.x * vel.z;
-        const fz = omega.x * vel.y - omega.y * vel.x;
-        const S = 0.5 * RHO * CL * A * BALL_R;
-        return new THREE.Vector3(fx * S, fy * S, fz * S);
-    }
+    const forcesOn = b => flightAcceleration({
+        velocity: b.velocity, spin: b.spin, radius: BALL_R, mass: BALL_MASS,
+    });
 
-    function computeDrag(vel) {
-        const speed = vel.length();
-        if (speed < 0.001) return new THREE.Vector3();
-        const mag = 0.5 * RHO * CD * A * speed * speed;
-        return vel.clone().normalize().multiplyScalar(-mag);
-    }
-
-    let lateralDrift = 0;
+    const _axis = new THREE.Vector3(), _turn = new THREE.Quaternion();
 
     function step(dt) {
-        if (!ball || !running) return;
-        dt = Math.min(dt, 0.016);
+        if (!running) return;
 
-        const drag = computeDrag(ball.vel);
-        const magnus = computeMagnus(ball.vel, ball.omega);
-        const gravity = new THREE.Vector3(0, -G * BALL_MASS, 0);
+        ball.velocity.add(Vec3.scale(forcesOn(ball).acceleration, dt));
+        ball.position.add(Vec3.scale(ball.velocity, dt));
+        applySpinDecay(ball.spin, dt);
 
-        const totalF = drag.clone().add(magnus).add(gravity);
-
-        ball.vel.addScaledVector(totalF, dt / BALL_MASS);
-        ball.pos.addScaledVector(ball.vel, dt);
-
-        // Visual rotation from angular velocity
-        ball.rx += ball.omega.x * dt;
-        ball.ry += ball.omega.y * dt;
-        ball.rz += ball.omega.z * dt;
-
-        // Spin decay
-        const decay = Math.pow(0.99, dt * 60);
-        ball.omega.multiplyScalar(decay);
-
-        // Trail
-        if (trailCount < MAX_TRAIL) {
-            trailPositions[trailCount * 3]     = ball.pos.x;
-            trailPositions[trailCount * 3 + 1] = ball.pos.y;
-            trailPositions[trailCount * 3 + 2] = ball.pos.z;
-            trailCount++;
-            trailGeo.attributes.position.needsUpdate = true;
-            trailGeo.setDrawRange(0, trailCount);
+        // Turn the ball by ω × dt about its spin axis (lesson 8.1)
+        const rate = ball.spin.magnitude();
+        if (rate > 0) {
+            _turn.setFromAxisAngle(_axis.copy(ball.spin).divideScalar(rate), rate * dt);
+            ball.orientation.premultiply(_turn);
         }
 
-        lateralDrift = ball.pos.z;
-
-        // Update force arrows
-        const ASCALE = 0.08;
-        const gravitySc = gravity.clone().multiplyScalar(ASCALE);
-        const dragSc = drag.clone().multiplyScalar(ASCALE * 3);
-        const magnusSc = magnus.clone().multiplyScalar(ASCALE * 3);
-
-        updateArrow(gravArrow, ball.pos, gravitySc);
-        updateArrow(dragArrow, ball.pos, dragSc);
-        updateArrow(magnusArrow, ball.pos, magnusSc);
-
         // Stop on landing
-        if (ball.pos.y < 0) {
-            ball.pos.y = 0;
+        if (ball.position.y < BALL_R) {
+            ball.position.y = BALL_R;
             running = false;
         }
 
-        // Readout
-        const speed = ball.vel.length();
-        const magnusMag = magnus.length();
-        const dragMag = drag.length();
+        // Trail
+        if (trailCount < MAX_TRAIL) {
+            trailGeo.attributes.position.setXYZ(trailCount++, ball.position.x, ball.position.y, ball.position.z);
+            trailGeo.attributes.position.needsUpdate = true;
+            trailGeo.setDrawRange(0, trailCount);
+        }
+    }
+
+    // Runs once per frame, not per physics step: nobody can see more than that
+    function showForces() {
+        const { gravity, drag, magnus } = forcesOn(ball);
+        updateArrow(gravArrow, ball.position, gravity);
+        updateArrow(dragArrow, ball.position, drag);
+        updateArrow(magnusArrow, ball.position, magnus);
+
         const ro = document.getElementById('readout');
-        ro.children[0].textContent = `Speed: ${speed.toFixed(2)} m/s`;
-        ro.children[1].textContent = `Magnus: ${magnusMag.toFixed(2)} N`;
-        ro.children[2].textContent = `Drag: ${dragMag.toFixed(2)} N`;
-        ro.children[3].textContent = `Lateral drift: ${lateralDrift.toFixed(2)} m`;
-        ro.children[4].textContent = `Height: ${Math.max(0, ball.pos.y).toFixed(2)} m`;
+        ro.children[0].textContent = `Speed: ${ball.velocity.magnitude().toFixed(2)} m/s`;
+        ro.children[1].textContent = `Magnus: ${magnus.magnitude().toFixed(2)} N`;
+        ro.children[2].textContent = `Drag: ${drag.magnitude().toFixed(2)} N`;
+        ro.children[3].textContent = `Lateral drift: ${ball.position.z.toFixed(2)} m`;
+        ro.children[4].textContent = `Height: ${(ball.position.y - BALL_R).toFixed(2)} m`;
     }
 
     function updateArrow(arrow, origin, force) {
-        const len = force.length();
-        arrow.visible = len > 0.05;
+        const newtons = force.magnitude();
+        arrow.visible = newtons > 0.05;
         if (arrow.visible) {
             arrow.position.copy(origin);
-            arrow.setDirection(force.clone().normalize());
-            arrow.setLength(Math.min(len * 8, 5), 0.4, 0.2);
+            arrow.setDirection(_axis.copy(force).divideScalar(newtons));
+            arrow.setLength(newtons * 0.6, 0.4, 0.2); // 0.6 m of arrow per newton
         }
     }
 
     // ── Controls ───────────────────────────────────────────────────────────
     const panel = document.getElementById('controls');
 
-
     DemoUI.createSlider(panel, 'Launch Speed (m/s)', { min: 5, max: 45, value: 28, step: 1 }, v => { launchSpeed = v; });
-    DemoUI.createSlider(panel, 'Spin Rate (rad/s)', { min: 0, max: 50, value: 30, step: 1 }, v => { spinRate = v; });
+    DemoUI.createSlider(panel, 'Spin Rate (rad/s)', { min: 0, max: 60, value: 50, step: 1 }, v => { spinRate = v; });
 
     // Preset buttons
     const presetRow = document.createElement('div'); presetRow.className = 'control-group';
     const presets = [
-        { label: 'Sidespin (banana)', key: 'sidespin' },
+        { label: 'Sidespin left (banana)', key: 'left' },
+        { label: 'Sidespin right', key: 'right' },
         { label: 'Topspin (dip)', key: 'topspin' },
         { label: 'Backspin (float)', key: 'backspin' },
         { label: 'No spin', key: 'none' },
@@ -405,7 +397,7 @@ function step(ball, dt) {
     presets.forEach(p => {
         const btn = document.createElement('button');
         btn.textContent = p.label;
-        btn.className = p.key === 'sidespin' ? '' : 'secondary';
+        btn.className = p.key === spinPreset ? '' : 'secondary';
         btn.addEventListener('click', () => {
             spinPreset = p.key;
             presetRow.querySelectorAll('button').forEach(b => b.className = 'secondary');
@@ -444,14 +436,13 @@ function step(ball, dt) {
     resetBall();
 
     const clock = new THREE.Clock();
+    const advance = DemoUI.createFixedStepper(step, 1 / 240);
     function animate() {
-        const dt = clock.getDelta();
-        step(dt);
+        advance(clock.getDelta());
+        if (running) showForces();
 
-        if (ball) {
-            ballMesh.position.copy(ball.pos);
-            ballMesh.rotation.set(ball.rx, ball.ry, ball.rz);
-        }
+        ballMesh.position.copy(ball.position);
+        ballMesh.quaternion.copy(ball.orientation);
 
         orbit.update();
         renderer.render(scene, camera);
@@ -462,6 +453,9 @@ function step(ball, dt) {
         const w = container.clientWidth, h = container.clientHeight;
         camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h);
     });
+
+    // Open the DevTools console and try `demo.ball` to look inside
+    window.demo = { get ball() { return ball; } };
 </script>
 </body>
 </html>
