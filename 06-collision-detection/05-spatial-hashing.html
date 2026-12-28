@@ -154,6 +154,7 @@ function simulationStep(dt) {
     </div>
 </div>
 
+<script src="../lib/demo-utils.js"></script>
 <script>
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
@@ -309,16 +310,8 @@ function simulationStep(dt) {
 
     // UI
     const panel = document.getElementById('controls');
-    function mkSlider(label, min, max, value, step, onChange) {
-        const g = document.createElement('div'); g.className = 'control-group';
-        const lbl = document.createElement('label'); lbl.textContent = label;
-        const disp = document.createElement('span'); disp.className = 'value-display'; disp.textContent = value;
-        const sl = document.createElement('input'); sl.type = 'range'; sl.min = min; sl.max = max; sl.step = step; sl.value = value;
-        sl.addEventListener('input', () => { const v = parseInt(sl.value); disp.textContent = v; onChange(v); });
-        g.append(lbl, disp, sl); panel.appendChild(g);
-    }
-    mkSlider('Number of Balls', 20, 150, 80, 5, v => { numBalls = v; balls = makeBalls(v); });
-    mkSlider('Cell Size (px)', 20, 200, 60, 5, v => { cellSizePx = v; });
+    DemoUI.createSlider(panel, 'Number of Balls', { min: 20, max: 150, value: 80, step: 5 }, v => { numBalls = v; balls = makeBalls(v); });
+    DemoUI.createSlider(panel, 'Cell Size (px)', { min: 20, max: 200, value: 60, step: 5 }, v => { cellSizePx = v; });
 </script>
 </body>
 </html>

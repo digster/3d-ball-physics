@@ -119,6 +119,7 @@ function resolveSphereSphere(ballA, ballB, contact) {
     </div>
 </div>
 
+<script src="../lib/demo-utils.js"></script>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.174.0/examples/jsm/"}}
 </script>
@@ -219,24 +220,19 @@ function resolveSphereSphere(ballA, ballB, contact) {
     orbit.enableDamping = true;
 
     const panel = document.getElementById('controls');
-    function mkSlider(label, min, max, value, step, onChange) {
-        const g = document.createElement('div'); g.className = 'control-group';
-        const lbl = document.createElement('label'); lbl.textContent = label;
-        const disp = document.createElement('span'); disp.className = 'value-display'; disp.textContent = value.toFixed(2);
-        const sl = document.createElement('input'); sl.type = 'range'; sl.min = min; sl.max = max; sl.step = step; sl.value = value;
-        sl.addEventListener('input', () => { const v = parseFloat(sl.value); disp.textContent = v.toFixed(2); onChange(v); updateScene(); });
-        g.append(lbl, disp, sl); panel.appendChild(g);
-    }
+    // Every slider here also has to refresh the scene
+    const addSlider = (label, range, onChange) =>
+        DemoUI.createSlider(panel, label, range, v => { onChange(v); updateScene(); });
 
-    mkSlider('Sphere A position (x)', -4, 0, -2.5, 0.05, v => { posAx = v; });
-    mkSlider('Sphere B position (x)', 0, 4, 2.5, 0.05, v => { posBx = v; });
-    mkSlider('Radius A', 0.3, 2.5, 1.0, 0.05, v => {
+    addSlider('Sphere A position (x)', { min: -4, max: 0, value: -2.5, step: 0.05 }, v => { posAx = v; });
+    addSlider('Sphere B position (x)', { min: 0, max: 4, value: 2.5, step: 0.05 }, v => { posBx = v; });
+    addSlider('Radius A', { min: 0.3, max: 2.5, value: 1.0, step: 0.05 }, v => {
         radiusA = v;
         meshA.geometry.dispose();
         meshA.geometry = new THREE.SphereGeometry(radiusA, 32, 32);
         updateScene();
     });
-    mkSlider('Radius B', 0.3, 2.5, 1.5, 0.05, v => {
+    addSlider('Radius B', { min: 0.3, max: 2.5, value: 1.5, step: 0.05 }, v => {
         radiusB = v;
         meshB.geometry.dispose();
         meshB.geometry = new THREE.SphereGeometry(radiusB, 32, 32);

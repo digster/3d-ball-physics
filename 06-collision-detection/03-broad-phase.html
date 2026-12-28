@@ -138,6 +138,7 @@ for (const ballA of balls) {
     </div>
 </div>
 
+<script src="../lib/demo-utils.js"></script>
 <script>
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
@@ -286,16 +287,11 @@ for (const ballA of balls) {
 
     // UI
     const panel = document.getElementById('controls');
-    function mkSlider(label, min, max, value, step, onChange) {
-        const g = document.createElement('div'); g.className = 'control-group';
-        const lbl = document.createElement('label'); lbl.textContent = label;
-        const disp = document.createElement('span'); disp.className = 'value-display'; disp.textContent = value;
-        const sl = document.createElement('input'); sl.type = 'range'; sl.min = min; sl.max = max; sl.step = step; sl.value = value;
-        sl.addEventListener('input', () => { const v = parseInt(sl.value); disp.textContent = v; onChange(v); draw(); });
-        g.append(lbl, disp, sl); panel.appendChild(g);
-    }
-    mkSlider('Number of Balls', 5, 150, 50, 5, v => { numBalls = v; initBalls(); });
-    mkSlider('Cell Size (px)', 20, 200, 60, 5, v => { cellSize = v; });
+    // Every slider here also has to refresh the scene
+    const addSlider = (label, range, onChange) =>
+        DemoUI.createSlider(panel, label, range, v => { onChange(v); draw(); });
+    addSlider('Number of Balls', { min: 5, max: 150, value: 50, step: 5 }, v => { numBalls = v; initBalls(); });
+    addSlider('Cell Size (px)', { min: 20, max: 200, value: 60, step: 5 }, v => { cellSize = v; });
 
     const reshuffleBtn = document.createElement('button');
     reshuffleBtn.textContent = 'Reshuffle Balls';

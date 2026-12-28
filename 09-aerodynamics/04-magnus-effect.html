@@ -147,6 +147,7 @@ function step(ball, dt) {
     </div>
 </div>
 
+<script src="../lib/demo-utils.js"></script>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.174.0/examples/jsm/"}}
 </script>
@@ -389,21 +390,9 @@ function step(ball, dt) {
     // ── Controls ───────────────────────────────────────────────────────────
     const panel = document.getElementById('controls');
 
-    function mkSlider(label, min, max, value, step_v, decimals, onChange) {
-        const g = document.createElement('div'); g.className = 'control-group';
-        const lbl = document.createElement('label'); lbl.textContent = label;
-        const disp = document.createElement('span'); disp.className = 'value-display'; disp.textContent = value.toFixed(decimals);
-        const sl = document.createElement('input'); sl.type = 'range'; sl.min = min; sl.max = max; sl.step = step_v; sl.value = value;
-        sl.addEventListener('input', () => {
-            const v = parseFloat(sl.value);
-            disp.textContent = v.toFixed(decimals);
-            onChange(v);
-        });
-        g.append(lbl, disp, sl); panel.appendChild(g);
-    }
 
-    mkSlider('Launch Speed (m/s)', 5, 45, 28, 1, 0, v => { launchSpeed = v; });
-    mkSlider('Spin Rate (rad/s)', 0, 50, 30, 1, 0, v => { spinRate = v; });
+    DemoUI.createSlider(panel, 'Launch Speed (m/s)', { min: 5, max: 45, value: 28, step: 1 }, v => { launchSpeed = v; });
+    DemoUI.createSlider(panel, 'Spin Rate (rad/s)', { min: 0, max: 50, value: 30, step: 1 }, v => { spinRate = v; });
 
     // Preset buttons
     const presetRow = document.createElement('div'); presetRow.className = 'control-group';

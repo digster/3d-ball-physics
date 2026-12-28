@@ -132,6 +132,7 @@ function step(ball, dt, rho = 1.225) {
     </div>
 </div>
 
+<script src="../lib/demo-utils.js"></script>
 <script>
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
@@ -350,24 +351,12 @@ function step(ball, dt, rho = 1.225) {
     // ── Controls ───────────────────────────────────────────────────────────
     const panel = document.getElementById('controls');
 
-    function mkSlider(label, min, max, value, step_v, decimals, onChange) {
-        const g = document.createElement('div'); g.className = 'control-group';
-        const lbl = document.createElement('label'); lbl.textContent = label;
-        const disp = document.createElement('span'); disp.className = 'value-display'; disp.textContent = value.toFixed(decimals);
-        const sl = document.createElement('input'); sl.type = 'range'; sl.min = min; sl.max = max; sl.step = step_v; sl.value = value;
-        sl.addEventListener('input', () => {
-            const v = parseFloat(sl.value);
-            disp.textContent = v.toFixed(decimals);
-            onChange(v);
-        });
-        g.append(lbl, disp, sl); panel.appendChild(g);
-    }
 
-    mkSlider('Launch Speed (m/s)', 5, 60, 35, 1, 0, v => { launchSpeedMs = v; });
-    mkSlider('Launch Angle (°)', 10, 75, 35, 1, 0, v => { launchAngleDeg = v; });
-    mkSlider('Ball Diameter (m)', 0.04, 0.30, 0.22, 0.005, 3, v => { diameter = v; });
-    mkSlider('Ball Mass (kg)', 0.05, 1.5, 0.43, 0.01, 2, v => { mass = v; });
-    mkSlider('Fixed Cd', 0.1, 0.8, 0.47, 0.01, 2, v => { fixedCd = v; });
+    DemoUI.createSlider(panel, 'Launch Speed (m/s)', { min: 5, max: 60, value: 35, step: 1 }, v => { launchSpeedMs = v; });
+    DemoUI.createSlider(panel, 'Launch Angle (°)', { min: 10, max: 75, value: 35, step: 1 }, v => { launchAngleDeg = v; });
+    DemoUI.createSlider(panel, 'Ball Diameter (m)', { min: 0.04, max: 0.30, value: 0.22, step: 0.005 }, v => { diameter = v; });
+    DemoUI.createSlider(panel, 'Ball Mass (kg)', { min: 0.05, max: 1.5, value: 0.43, step: 0.01 }, v => { mass = v; });
+    DemoUI.createSlider(panel, 'Fixed Cd', { min: 0.1, max: 0.8, value: 0.47, step: 0.01 }, v => { fixedCd = v; });
 
     // ── Main loop ──────────────────────────────────────────────────────────
     function loop() { draw(); requestAnimationFrame(loop); }

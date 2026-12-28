@@ -123,6 +123,7 @@ function rollStep(ball, slope_angle, dt) {
     </div>
 </div>
 
+<script src="../lib/demo-utils.js"></script>
 <script>
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
@@ -270,16 +271,11 @@ function rollStep(ball, slope_angle, dt) {
 
     // Controls
     const panel = document.getElementById('controls');
-    function mkSlider(label, min, max, value, step_v, onChange) {
-        const g = document.createElement('div'); g.className = 'control-group';
-        const lbl = document.createElement('label'); lbl.textContent = label;
-        const disp = document.createElement('span'); disp.className = 'value-display'; disp.textContent = value.toFixed(1);
-        const sl = document.createElement('input'); sl.type = 'range'; sl.min = min; sl.max = max; sl.step = step_v; sl.value = value;
-        sl.addEventListener('input', () => { const v = parseFloat(sl.value); disp.textContent = v.toFixed(1); onChange(v); makeBalls(); running = false; draw(); });
-        g.append(lbl, disp, sl); panel.appendChild(g);
-    }
-    mkSlider('Slope Angle (°)', 5, 70, 25, 1, v => { slopeAngleDeg = v; });
-    mkSlider('Friction (μ)', 0, 1, 0.4, 0.01, v => { mu = v; });
+    // Moving a slider sets the race up again
+    const addSlider = (label, range, onChange) =>
+        DemoUI.createSlider(panel, label, range, v => { onChange(v); makeBalls(); running = false; draw(); });
+    addSlider('Slope Angle (°)', { min: 5, max: 70, value: 25, step: 1 }, v => { slopeAngleDeg = v; });
+    addSlider('Friction (μ)', { min: 0, max: 1, value: 0.4, step: 0.01 }, v => { mu = v; });
 
     const startBtn = document.createElement('button');
     startBtn.textContent = 'Start Race!';

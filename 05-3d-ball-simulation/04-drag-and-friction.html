@@ -117,6 +117,7 @@ function applyGroundFriction(velocity, mu, isOnGround) {
     </div>
 </div>
 
+<script src="../lib/demo-utils.js"></script>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.174.0/examples/jsm/"}}
 </script>
@@ -251,19 +252,11 @@ function applyGroundFriction(velocity, mu, isOnGround) {
         btn.addEventListener('click', () => { state = !state; btn.textContent = state ? 'ON' : 'OFF'; btn.className = state ? '' : 'secondary'; onChange(state); });
         g.append(lbl, btn); panel.appendChild(g);
     }
-    function mkSlider(label, min, max, value, step, onChange) {
-        const g = document.createElement('div'); g.className = 'control-group';
-        const lbl = document.createElement('label'); lbl.textContent = label;
-        const disp = document.createElement('span'); disp.className = 'value-display'; disp.textContent = value.toFixed(2);
-        const sl = document.createElement('input'); sl.type = 'range'; sl.min = min; sl.max = max; sl.step = step; sl.value = value;
-        sl.addEventListener('input', () => { const v = parseFloat(sl.value); disp.textContent = v.toFixed(2); onChange(v); });
-        g.append(lbl, disp, sl); panel.appendChild(g);
-    }
 
     mkToggle('Air Drag', true, (v) => { useDrag = v; });
     mkToggle('Ground Friction', true, (v) => { useFriction = v; });
-    mkSlider('Drag Coefficient (Cd)', 0, 1.5, 0.47, 0.01, v => { Cd = v; });
-    mkSlider('Friction Coefficient (μ)', 0, 1.0, 0.4, 0.01, v => { mu = v; });
+    DemoUI.createSlider(panel, 'Drag Coefficient (Cd)', { min: 0, max: 1.5, value: 0.47, step: 0.01 }, v => { Cd = v; });
+    DemoUI.createSlider(panel, 'Friction Coefficient (μ)', { min: 0, max: 1.0, value: 0.4, step: 0.01 }, v => { mu = v; });
 
     const resetBtn = document.createElement('button');
     resetBtn.textContent = 'Reset Ball';

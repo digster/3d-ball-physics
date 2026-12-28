@@ -103,6 +103,7 @@
     </div>
 </div>
 
+<script src="../lib/demo-utils.js"></script>
 <script>
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
@@ -366,21 +367,9 @@
     // ── Controls ───────────────────────────────────────────────────────────
     const panel = document.getElementById('controls');
 
-    function mkSlider(label, min, max, value, step_v, decimals, onChange) {
-        const g = document.createElement('div'); g.className = 'control-group';
-        const lbl = document.createElement('label'); lbl.textContent = label;
-        const disp = document.createElement('span'); disp.className = 'value-display'; disp.textContent = value.toFixed(decimals);
-        const sl = document.createElement('input'); sl.type = 'range'; sl.min = min; sl.max = max; sl.step = step_v; sl.value = value;
-        sl.addEventListener('input', () => {
-            const v = parseFloat(sl.value);
-            disp.textContent = v.toFixed(decimals);
-            onChange(v);
-        });
-        g.append(lbl, disp, sl); panel.appendChild(g);
-    }
 
-    mkSlider('Flow Speed (m/s)', 5, 50, 30, 1, 0, v => { flowSpeed = v; });
-    mkSlider('Spin Rate (rad/s) — + = topspin', -30, 30, 15, 1, 0, v => { spinRate = v; });
+    DemoUI.createSlider(panel, 'Flow Speed (m/s)', { min: 5, max: 50, value: 30, step: 1 }, v => { flowSpeed = v; });
+    DemoUI.createSlider(panel, 'Spin Rate (rad/s) — + = topspin', { min: -30, max: 30, value: 15, step: 1 }, v => { spinRate = v; });
 
     const btnRow = document.createElement('div'); btnRow.className = 'control-group';
     const topspinBtn = document.createElement('button');

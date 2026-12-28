@@ -114,6 +114,7 @@ if (contact) {
     </div>
 </div>
 
+<script src="../lib/demo-utils.js"></script>
 <script>
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
@@ -262,16 +263,11 @@ if (contact) {
 
     // Radius sliders
     const panel = document.getElementById('controls');
-    function mkSlider(label, min, max, value, step, onChange) {
-        const g = document.createElement('div'); g.className = 'control-group';
-        const lbl = document.createElement('label'); lbl.textContent = label;
-        const disp = document.createElement('span'); disp.className = 'value-display'; disp.textContent = value;
-        const sl = document.createElement('input'); sl.type = 'range'; sl.min = min; sl.max = max; sl.step = step; sl.value = value;
-        sl.addEventListener('input', () => { const v = parseInt(sl.value); disp.textContent = v; onChange(v); draw(); });
-        g.append(lbl, disp, sl); panel.appendChild(g);
-    }
-    mkSlider('Radius A', 20, 120, 60, 2, v => { ballA.r = v; });
-    mkSlider('Radius B', 20, 120, 80, 2, v => { ballB.r = v; });
+    // Every slider here also has to refresh the scene
+    const addSlider = (label, range, onChange) =>
+        DemoUI.createSlider(panel, label, range, v => { onChange(v); draw(); });
+    addSlider('Radius A', { min: 20, max: 120, value: 60, step: 2 }, v => { ballA.r = v; });
+    addSlider('Radius B', { min: 20, max: 120, value: 80, step: 2 }, v => { ballB.r = v; });
 
     draw();
 </script>

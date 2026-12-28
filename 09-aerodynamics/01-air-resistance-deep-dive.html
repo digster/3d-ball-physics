@@ -135,6 +135,7 @@ function step(ball, dt) {
     </div>
 </div>
 
+<script src="../lib/demo-utils.js"></script>
 <script>
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
@@ -354,25 +355,15 @@ function step(ball, dt) {
     // ── Controls ───────────────────────────────────────────────────────────
     const panel = document.getElementById('controls');
 
-    function mkSlider(label, min, max, value, step_v, decimals, onChange) {
-        const g = document.createElement('div'); g.className = 'control-group';
-        const lbl = document.createElement('label'); lbl.textContent = label;
-        const disp = document.createElement('span'); disp.className = 'value-display'; disp.textContent = value.toFixed(decimals);
-        const sl = document.createElement('input'); sl.type = 'range'; sl.min = min; sl.max = max; sl.step = step_v; sl.value = value;
-        sl.addEventListener('input', () => {
-            const v = parseFloat(sl.value);
-            disp.textContent = v.toFixed(decimals);
-            onChange(v);
-            resetBall(); playing = false;
-        });
-        g.append(lbl, disp, sl); panel.appendChild(g);
-    }
+    // Moving a slider puts the ball back on the ground
+    const addSlider = (label, range, onChange) =>
+        DemoUI.createSlider(panel, label, range, v => { onChange(v); resetBall(); playing = false; });
 
-    mkSlider('Launch Speed (m/s)', 5, 40, 25, 1, 0, v => { launchSpeedMs = v; });
-    mkSlider('Launch Angle (°)', 10, 80, 35, 1, 0, v => { launchAngleDeg = v; });
-    mkSlider('Drag Coefficient (Cd)', 0, 1.0, 0.47, 0.01, 2, v => { Cd = v; });
-    mkSlider('Ball Radius (m)', 0.03, 0.22, 0.11, 0.005, 3, v => { ballRadius = v; });
-    mkSlider('Ball Mass (kg)', 0.05, 1.5, 0.43, 0.01, 2, v => { ballMass = v; });
+    const speedSlider = addSlider('Launch Speed (m/s)', { min: 5, max: 40, value: 25, step: 1 }, v => { launchSpeedMs = v; });
+    const angleSlider = addSlider('Launch Angle (°)', { min: 10, max: 80, value: 35, step: 1 }, v => { launchAngleDeg = v; });
+    const cdSlider = addSlider('Drag Coefficient (Cd)', { min: 0, max: 1.0, value: 0.47, step: 0.01 }, v => { Cd = v; });
+    const radiusSlider = addSlider('Ball Radius (m)', { min: 0.03, max: 0.22, value: 0.11, step: 0.005 }, v => { ballRadius = v; });
+    const massSlider = addSlider('Ball Mass (kg)', { min: 0.05, max: 1.5, value: 0.43, step: 0.01 }, v => { ballMass = v; });
 
     const btnRow = document.createElement('div'); btnRow.className = 'control-group';
 
@@ -390,26 +381,15 @@ function step(ball, dt) {
     const presetSoccer = document.createElement('button');
     presetSoccer.textContent = 'Soccer Ball Preset'; presetSoccer.className = 'secondary';
     presetSoccer.addEventListener('click', () => {
-        launchSpeedMs = 28; launchAngleDeg = 32; Cd = 0.47; ballRadius = 0.11; ballMass = 0.43;
-        // Update slider displays (quick hacky approach: rebuild)
-        panel.innerHTML = ''; rebuildControls();
-        resetBall(); playing = false;
+        speedSlider.set(28);
+        angleSlider.set(32);
+        cdSlider.set(0.47);
+        radiusSlider.set(0.11);
+        massSlider.set(0.43);
     });
 
     btnRow.append(launchBtn, toggleNoAir, presetSoccer);
     panel.appendChild(btnRow);
-
-    // Rebuild helper so presets can reset sliders
-    function rebuildControls() {
-        mkSlider('Launch Speed (m/s)', 5, 40, launchSpeedMs, 1, 0, v => { launchSpeedMs = v; });
-        mkSlider('Launch Angle (°)', 10, 80, launchAngleDeg, 1, 0, v => { launchAngleDeg = v; });
-        mkSlider('Drag Coefficient (Cd)', 0, 1.0, Cd, 0.01, 2, v => { Cd = v; });
-        mkSlider('Ball Radius (m)', 0.03, 0.22, ballRadius, 0.005, 3, v => { ballRadius = v; });
-        mkSlider('Ball Mass (kg)', 0.05, 1.5, ballMass, 0.01, 2, v => { ballMass = v; });
-        btnRow.innerHTML = ''; // Already appended, re-append
-        btnRow.append(launchBtn, toggleNoAir, presetSoccer);
-        panel.appendChild(btnRow);
-    }
 
     // ── Animation loop ─────────────────────────────────────────────────────
     resetBall();
