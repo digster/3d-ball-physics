@@ -132,7 +132,7 @@ function applyGroundFriction(velocity, mu, isOnGround) {
     scene.background = new THREE.Color(0x0f172a);
 
     const camera = new THREE.PerspectiveCamera(55, W / H, 0.1, 100);
-    camera.position.set(8, 6, 10);
+    camera.position.set(9, 4, 13);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(W, H);
@@ -146,18 +146,23 @@ function applyGroundFriction(velocity, mu, isOnGround) {
     sun.castShadow = true;
     scene.add(sun);
 
+    // The box goes from -5 to +5 on every axis, so its floor is at y = -5
+    const BOX_HALF = 5;
+
     // Floor
     const floor = new THREE.Mesh(
         new THREE.PlaneGeometry(20, 20),
         new THREE.MeshStandardMaterial({ color: 0x1e293b })
     );
     floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -BOX_HALF;
     floor.receiveShadow = true;
     scene.add(floor);
-    scene.add(new THREE.GridHelper(20, 20, 0x334155, 0x1e293b));
+    const grid = new THREE.GridHelper(20, 20, 0x475569, 0x334155);
+    grid.position.y = -BOX_HALF + 0.01;
+    scene.add(grid);
 
     // Box walls (visual)
-    const BOX_HALF = 5;
     const wallMat = new THREE.MeshStandardMaterial({ color: 0x334155, transparent: true, opacity: 0.15, side: THREE.BackSide });
     const wallGeo = new THREE.BoxGeometry(BOX_HALF * 2, BOX_HALF * 2, BOX_HALF * 2);
     scene.add(new THREE.Mesh(wallGeo, wallMat));
@@ -182,7 +187,7 @@ function applyGroundFriction(velocity, mu, isOnGround) {
         new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.2 })
     );
     shadowCircle.rotation.x = -Math.PI / 2;
-    shadowCircle.position.y = 0.001;
+    shadowCircle.position.y = -BOX_HALF + 0.02;
     scene.add(shadowCircle);
 
     // Physics state
@@ -239,7 +244,8 @@ function applyGroundFriction(velocity, mu, isOnGround) {
 
     const orbit = new OrbitControls(camera, renderer.domElement);
     orbit.enableDamping = true;
-    orbit.target.set(0, 1, 0);
+    orbit.target.set(0, -1, 0);
+    orbit.update();
 
     // UI
     const panel = document.getElementById('controls');
@@ -297,6 +303,9 @@ function applyGroundFriction(velocity, mu, isOnGround) {
         const w = container.clientWidth, h = container.clientHeight;
         camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h);
     });
+
+    // Open the DevTools console and look inside `demo`
+    window.demo = { ball: ballMesh, floor, camera };
 </script>
 </body>
 </html>

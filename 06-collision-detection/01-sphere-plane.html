@@ -181,6 +181,7 @@ function resolveSpherePlane(ball, contact) {
     orbit.enableDamping = true;
 
     // State
+    const PLANE_FACING = new THREE.Vector3(0, 0, 1);
     let planeAngle = 0;    // Degrees from horizontal
     let sphereY = 3;
 
@@ -196,7 +197,8 @@ function resolveSpherePlane(ball, contact) {
         const { normal, d } = getPlane();
 
         // Update visual plane orientation
-        planeMesh.rotation.z = -THREE.MathUtils.degToRad(planeAngle);
+        // PlaneGeometry faces +Z when it is created: turn that direction into the normal
+        planeMesh.quaternion.setFromUnitVectors(PLANE_FACING, normal);
 
         // Update normal arrow
         arrowHelper.setDirection(normal);
@@ -238,6 +240,9 @@ function resolveSpherePlane(ball, contact) {
         const w = container.clientWidth, h = container.clientHeight;
         camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h);
     });
+
+    // Open the DevTools console and look inside `demo`
+    window.demo = { plane: planeMesh, normal: () => getPlane().normal };
 </script>
 </body>
 </html>
