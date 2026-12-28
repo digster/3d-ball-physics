@@ -36,6 +36,20 @@
     .back { display: inline-block; margin-bottom: 6px; font-size: 0.72rem;
             color: #93c5fd; text-decoration: none; letter-spacing: 0.02em; }
     .back:hover { color: #bfdbfe; text-decoration: underline; }
+
+    /* ── Touch controls (only on devices without a mouse) ── */
+    #touch { display: none; position: fixed; inset: auto 0 0 0; padding: 16px;
+             justify-content: space-between; align-items: flex-end; pointer-events: none; z-index: 10; }
+    #touch div { display: grid; grid-template-columns: repeat(3, 56px); gap: 6px; }
+    #touch .actions { grid-template-columns: repeat(2, 72px); }
+    #touch button { height: 56px; background: rgba(5, 10, 20, 0.7); border: 1px solid #1e3a5f;
+                    border-radius: 10px; color: #93c5fd; font: 600 0.85rem system-ui, sans-serif;
+                    pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; }
+    #touch button.held { background: #1e3a5f; color: #fff; }
+    @media (hover: none) and (pointer: coarse) {
+      #touch { display: flex; }
+      .keys, .legend { display: none; }
+    }
   </style>
 </head>
 <body>
@@ -68,8 +82,28 @@
     </div>
   </div>
 
+  <!-- Each button acts like the key named in data-key -->
+  <div id="touch">
+    <div>
+      <button data-key="KeyA" style="grid-area:2/1" aria-label="Strafe left">◀</button>
+      <button data-key="KeyW" style="grid-area:1/2" aria-label="Forward">▲</button>
+      <button data-key="KeyS" style="grid-area:2/2" aria-label="Back">▼</button>
+      <button data-key="KeyD" style="grid-area:2/3" aria-label="Strafe right">▶</button>
+    </div>
+    <div class="actions">
+      <button data-key="KeyR">Reset</button>
+      <button data-key="ShiftLeft">Run</button>
+      <button data-key="Space">Jump</button>
+      <button data-key="KeyF">Kick</button>
+    </div>
+  </div>
+
   <canvas id="c"></canvas>
 
+<script src="../lib/demo-utils.js"></script>
+<script src="../lib/vec3.js"></script>
+<script src="../lib/physics.js"></script>
+<script src="../lib/aerodynamics.js"></script>
 <script type="importmap">
 {
   "imports": {
@@ -145,11 +179,15 @@ scene.add(new THREE.HemisphereLight(0x9ec5ff, 0x163c1e, 0.55));
 // ═══════════════════════════════════════════════════════════════════
 // BALL
 // ═══════════════════════════════════════════════════════════════════
-const BALL_R = 0.22;
+const { Vec3, Ball } = BallPhysics;
+const BALL_R = 0.11;
+const ballBody = new Ball({ radius: BALL_R, mass: 0.43, restitution: 0.62, friction: 0.45 });
 const ball = {
   mesh: null,
-  pos: new THREE.Vector3(1.6, BALL_R, 0),
-  vel: new THREE.Vector3(),
+  body: ballBody,
+  // Shortcuts into the physics body: setting ball.vel.x changes the ball's velocity
+  pos: ballBody.position,
+  vel: ballBody.velocity,
 };
 (function makeBall() {
   const tc = document.createElement('canvas'); tc.width = tc.height = 128;
@@ -356,13 +394,35 @@ const player = {
 // INPUT
 // ═══════════════════════════════════════════════════════════════════
 const keys = Object.create(null);
+
+function press(code) {
+  if (keys[code]) return; // held keys repeat: act on the first press only
+  keys[code] = true;
+  if (code === 'Space') triggerJump();
+  if (code === 'KeyF')  triggerKick();
+  if (code === 'KeyR')  resetBall();
+}
+function release(code) { keys[code] = false; }
+
 addEventListener('keydown', e => {
-  keys[e.code] = true;
-  if (e.code === 'Space') { e.preventDefault(); triggerJump(); }
-  if (e.code === 'KeyF')   triggerKick();
-  if (e.code === 'KeyR')   resetBall();
+  // Space scrolls the page or presses the focused button otherwise. Links keep working.
+  if (e.code === 'Space') e.preventDefault();
+  press(e.code);
 });
-addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('keyup', e => release(e.code));
+
+// If the window loses focus while a key is down, its keyup never arrives here
+addEventListener('blur', () => Object.keys(keys).forEach(release));
+
+for (const button of document.querySelectorAll('#touch button')) {
+  const code = button.dataset.key;
+  const hold = down => {
+    button.classList.toggle('held', down);
+    if (down) press(code); else release(code);
+  };
+  button.addEventListener('pointerdown', () => hold(true));
+  for (const end of ['pointerup', 'pointercancel', 'pointerleave']) button.addEventListener(end, () => hold(false));
+}
 
 function triggerKick() {
   if (player.state === 'kick' || !player.grounded) return;
@@ -383,9 +443,11 @@ function triggerJump() {
 }
 
 function resetBall() {
-  ball.pos.set(1.6, BALL_R, 0);
+  ball.pos.set(1.6, BALL_R, 1.1); // ahead and to the right, where the player does not hide it
   ball.vel.set(0, 0, 0);
+  ballBody.angularVelocity.set(0, 0, 0);
 }
+resetBall();
 
 // ═══════════════════════════════════════════════════════════════════
 // POSES
@@ -516,51 +578,35 @@ function poseJump(heightFrac) {
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// BALL PHYSICS (simple, gravity + drag + ground bounce)
+// BALL PHYSICS (lib/: flight with drag and spin, bounce, rolling)
 // ═══════════════════════════════════════════════════════════════════
-const BALL_G    = 9.81;
-const BALL_E    = 0.62;
-const BALL_DRAG = 0.08;
-const BALL_FRIC = 0.80;
+const GROUND = { normal: new Vec3(0, 1, 0), d: 0 };
+const GRASS  = 0.9; // rolling resistance: speed lost per second on the ground (1/s)
 
 function stepBall(dt) {
-  ball.vel.y -= BALL_G * dt;
-  const speed = ball.vel.length();
-  if (speed > 1e-4) {
-    ball.vel.addScaledVector(ball.vel, -BALL_DRAG * speed * dt);
-  }
-  ball.pos.addScaledVector(ball.vel, dt);
+  const { acceleration } = BallPhysics.flightAcceleration({
+    velocity: ball.vel, spin: ballBody.angularVelocity, radius: BALL_R, mass: ballBody.mass,
+  });
+  ball.vel.add(Vec3.scale(acceleration, dt));
+  ball.pos.add(Vec3.scale(ball.vel, dt));
+  BallPhysics.applySpinDecay(ballBody.angularVelocity, dt);
 
-  // Ground bounce
-  if (ball.pos.y < BALL_R) {
-    ball.pos.y = BALL_R;
-    if (ball.vel.y < 0) {
-      ball.vel.y = -ball.vel.y * BALL_E;
-      ball.vel.x *= BALL_FRIC;
-      ball.vel.z *= BALL_FRIC;
-      if (Math.abs(ball.vel.y) < 0.4) ball.vel.y = 0;
-    }
-  }
-
-  // Rolling friction while on ground
-  if (ball.pos.y <= BALL_R + 0.001 && ball.vel.y === 0) {
-    const k = Math.exp(-0.9 * dt);
-    ball.vel.x *= k;
-    ball.vel.z *= k;
+  // Friction with the ground makes the ball roll by itself
+  const contact = BallPhysics.spherePlaneCollision(ballBody, GROUND);
+  if (contact) {
+    BallPhysics.resolvePlaneCollision(ballBody, contact);
+    const slowdown = Math.exp(-GRASS * dt);
+    ball.vel.scale(slowdown);
+    ballBody.angularVelocity.scale(slowdown);
   }
 
   // Soft field boundary
   if (Math.abs(ball.pos.x) > 38) { ball.pos.x = Math.sign(ball.pos.x) * 38; ball.vel.x *= -0.4; }
   if (Math.abs(ball.pos.z) > 38) { ball.pos.z = Math.sign(ball.pos.z) * 38; ball.vel.z *= -0.4; }
 
-  ball.mesh.position.copy(ball.pos);
-
-  // Visual rolling — rotate around the axis perpendicular to horizontal velocity
-  const hs = Math.hypot(ball.vel.x, ball.vel.z);
-  if (hs > 0.01) {
-    const axis = new THREE.Vector3(-ball.vel.z, 0, ball.vel.x).normalize();
-    ball.mesh.rotateOnWorldAxis(axis, hs * dt / BALL_R);
-  }
+  // Turn the mesh by ω × dt about the spin axis (lesson 8.1)
+  const rate = ballBody.angularVelocity.magnitude();
+  if (rate > 0) ball.mesh.rotateOnWorldAxis(_tmp.copy(ballBody.angularVelocity).divideScalar(rate), rate * dt);
 }
 
 // Helpers to read world positions of specific joints
@@ -571,13 +617,13 @@ function headWorld()      { fig.head.getWorldPosition(_tmp);      return _tmp; }
 // ═══════════════════════════════════════════════════════════════════
 // MAIN LOOP
 // ═══════════════════════════════════════════════════════════════════
-let last = performance.now();
 let tSec = 0;
 
-function frame(now) {
-  requestAnimationFrame(frame);
-  const dt = Math.min((now - last) / 1000, 0.05);
-  last = now;
+/**
+ * Everything that moves, in steps of 1/120 s. The kick only connects during a
+ * tenth of a second, so on a slow machine whole frames could jump past it.
+ */
+function update(dt) {
   tSec += dt;
 
   // ── Input → horizontal movement (disabled during kick) ──────────
@@ -706,23 +752,45 @@ function frame(now) {
   }
 
   stepBall(dt);
+}
 
-  // ── Third-person chase camera ───────────────────────────────────
+// ── Third-person chase camera ───────────────────────────────────────
+/** Move the camera towards its place behind the player: 0 = stay, 1 = jump there */
+function followPlayer(blend) {
   const camTarget  = new THREE.Vector3(player.pos.x, player.pos.y + 1.2, player.pos.z);
   const back       = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
   const camDesired = camTarget.clone().addScaledVector(back, 4.5).add(new THREE.Vector3(0, 2.0, 0));
-  camera.position.lerp(camDesired, 0.08);
+  camera.position.lerp(camDesired, blend);
   camera.lookAt(camTarget);
+}
+// "Forward" means away from the camera, so it has to start in the right place
+followPlayer(1);
+
+const advance = DemoUI.createFixedStepper(update, 1 / 120);
+let last = performance.now();
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min((now - last) / 1000, 0.1);
+  last = now;
+  advance(dt);
+  ball.mesh.position.copy(ball.pos);
+
+  followPlayer(1 - Math.exp(-5 * dt)); // the same smoothness at any frame rate
 
   // ── HUD ─────────────────────────────────────────────────────────
   document.getElementById('state').textContent = player.state.toUpperCase();
-  const ballSpeed = ball.vel.length();
+  const ballSpeed = ball.vel.magnitude();
+  const horizSpeed = Math.hypot(player.vel.x, player.vel.z);
   document.getElementById('stats').textContent =
     `speed ${horizSpeed.toFixed(1)} · ball ${ballSpeed.toFixed(1)} m/s`;
 
   renderer.render(scene, camera);
 }
 requestAnimationFrame(frame);
+
+// Open the DevTools console and look inside `demo`
+window.demo = { player, ball };
 </script>
 </body>
 </html>
