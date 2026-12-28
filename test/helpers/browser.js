@@ -73,7 +73,8 @@ function installTestClock({ seed }) {
  * @param {object} [options]
  * @param {boolean} [options.clock=false] - Drive frames with window.__run(seconds, hz)
  * @param {number} [options.seed=1] - Seed for Math.random when clock is on
- * @param {boolean} [options.cdn=true] - Set false to simulate an unreachable CDN
+ * @param {boolean} [options.cdn=true] - Set false to simulate an unreachable CDN.
+ *     Errors while loading are expected then; otherwise they reject the promise.
  * @param {object} [options.context] - Extra Playwright context options
  * @returns {Promise<{page: import('playwright').Page, errors: string[], close: () => Promise<void>}>}
  */
@@ -97,6 +98,7 @@ async function openPage(rel, { clock = false, seed = 1, cdn = true, context = {}
   if (clock) await page.addInitScript(installTestClock, { seed });
   // 'load' waits for module scripts, so lesson code has run when this resolves.
   await page.goto(pathToFileURL(path.join(ROOT, rel)).href, { waitUntil: 'load' });
+  if (cdn && errors.length) throw new Error(`${rel} failed to start: ${errors.join(' | ')}`);
   return { page, errors, close: () => ctx.close() };
 }
 

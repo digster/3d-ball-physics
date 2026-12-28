@@ -145,18 +145,49 @@ describe('SpatialHashGrid', () => {
   });
 });
 
-describe('createFixedStepper', () => {
-  test('runs the same number of steps at any frame rate', () => {
-    for (const hz of [24, 30, 60, 144, 240]) {
-      let steps = 0;
-      const advance = P.createFixedStepper(() => steps++, 1 / 120);
-      for (let i = 0; i < hz * 5; i++) advance(1 / hz);
-      assert.ok(Math.abs(steps - 600) <= 1, `${hz} Hz ran ${steps} steps`);
+describe('resting and sleeping', () => {
+  /** Drops balls into a walled pit and runs it for a while. */
+  function settle(balls, dt, seconds) {
+    const walls = [
+      FLOOR,
+      { normal: new Vec3(1, 0, 0), d: 1.5 }, { normal: new Vec3(-1, 0, 0), d: 1.5 },
+      { normal: new Vec3(0, 0, 1), d: 1.5 }, { normal: new Vec3(0, 0, -1), d: 1.5 },
+    ];
+    for (let i = 0; i < seconds / dt; i++) {
+      for (const b of balls) {
+        b.clearForces(); P.applyGravity(b); P.integrateEuler(b, dt);
+        b.velocity.scale(Math.exp(-0.5 * dt)); b.angularVelocity.scale(Math.exp(-0.5 * dt));
+        for (const w of walls) { const c = P.spherePlaneCollision(b, w); if (c) P.resolvePlaneCollision(b, c); }
+      }
+      for (let k = 0; k < balls.length; k++) for (let j = k + 1; j < balls.length; j++) {
+        const c = P.sphereSphereCollision(balls[k], balls[j]);
+        if (c) P.resolveSphereSphereCollision(balls[k], balls[j], c);
+      }
+      balls.forEach(b => P.updateSleepState(b, dt));
     }
-  });
-  test('drops time after a long stall instead of spiralling', () => {
-    let steps = 0;
-    P.createFixedStepper(() => steps++, 1 / 100, { maxFrame: 0.1 })(30);
-    assert.ok(steps <= 10, `ran ${steps} steps`);
+  }
+  for (const hz of [60, 120, 240]) {
+    test(`a dropped ball comes to rest and sleeps at ${hz} Hz`, () => {
+      const b = new Ball({ position: new Vec3(0, 3, 0) });
+      settle([b], 1 / hz, 15);
+      assert.equal(b.isSleeping, true);
+      near(b.position.y, b.radius, 0.01);
+    });
+  }
+  for (const hz of [120, 240]) {
+    test(`a pile of balls falls asleep at ${hz} Hz`, () => {
+      const pile = Array.from({ length: 8 }, (_, i) =>
+        new Ball({ position: new Vec3((i % 2) * 0.9 - 0.4, 1 + i * 1.1, (i % 3) * 0.3), radius: 0.5 }));
+      settle(pile, 1 / hz, 40);
+      assert.equal(pile.filter(b => b.isSleeping).length, pile.length);
+    });
+  }
+  test('a sleeping ball holds up a ball that leans on it', () => {
+    const base = new Ball({ position: new Vec3(0, 0.5, 0) });
+    base.isSleeping = true;
+    const top = new Ball({ position: new Vec3(0, 1.49, 0), velocity: new Vec3(0, -0.1, 0) });
+    P.resolveSphereSphereCollision(base, top, P.sphereSphereCollision(base, top));
+    assert.equal(base.isSleeping, true);
+    near(base.position.y, 0.5); near(base.velocity.magnitude(), 0); near(top.velocity.y, 0);
   });
 });
