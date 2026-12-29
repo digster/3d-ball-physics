@@ -210,7 +210,6 @@ for (const ballA of balls) {
         const candidates = grid.query(selected);
         const candidateIds = new Set(candidates.map(b => b.id));
         const queriedCells = grid.getQueriedCells(selected);
-        const queriedSet = new Set(queriedCells.map(c => `${c.cx},${c.cy}`));
 
         // Draw queried cells (highlighted)
         for (const { cx, cy } of queriedCells) {

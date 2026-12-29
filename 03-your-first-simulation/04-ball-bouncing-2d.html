@@ -235,15 +235,15 @@ requestAnimationFrame(animate);</code></pre>
     const readout = document.getElementById('readout');
 
     // Ball state
-    let ball = {
-        x: canvas.width / 2,
-        y: 50,
-        vx: 120,     // Some horizontal velocity for visual interest
-        vy: 0,
-        radius: 20
-    };
+    const ball = {
+    x: canvas.width / 2,
+    y: 50,
+    vx: 120,     // Some horizontal velocity for visual interest
+    vy: 0,
+    radius: 20
+};
 
-    let gravity = 600;
+    const gravity = 600;
     let restitution = 0.8;
     let bounceCount = 0;
     let lastTime = performance.now();

@@ -314,7 +314,7 @@
      * @returns {{ x: number, y: number, depth: number }}
      */
     function project(v, rotX, rotY) {
-        let [x, y, z] = v;
+        const [x, y, z] = v;
 
         // Rotate around Y axis
         const cosY = Math.cos(rotY), sinY = Math.sin(rotY);

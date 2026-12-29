@@ -123,8 +123,8 @@ if (contact) {
     const W = canvas.width, H = canvas.height;
     const CX = W / 2, CY = H / 2;
 
-    let ballA = { x: CX - 90, y: CY, r: 60 };
-    let ballB = { x: CX + 90, y: CY, r: 80 };
+    const ballA = { x: CX - 90, y: CY, r: 60 };
+    const ballB = { x: CX + 90, y: CY, r: 80 };
     let dragging = null;
 
     function computeManifold(a, b) {
@@ -243,24 +243,25 @@ if (contact) {
     }
 
     // Drag interaction
-    canvas.addEventListener('mousedown', (e) => {
+    // Pointer events cover mouse, touch and pen with the same code
+    const pointerPosition = e => {
         const rect = canvas.getBoundingClientRect();
-        const mx = (e.clientX - rect.left) * (W / rect.width);
-        const my = (e.clientY - rect.top) * (H / rect.height);
-        const dA = Math.hypot(ballA.x - mx, ballA.y - my);
-        const dB = Math.hypot(ballB.x - mx, ballB.y - my);
-        dragging = dA < dB ? 'A' : 'B';
+        return { x: (e.clientX - rect.left) * (W / rect.width), y: (e.clientY - rect.top) * (H / rect.height) };
+    };
+    canvas.addEventListener('pointerdown', e => {
+        const { x, y } = pointerPosition(e);
+        const distanceA = Math.hypot(ballA.x - x, ballA.y - y);
+        const distanceB = Math.hypot(ballB.x - x, ballB.y - y);
+        dragging = distanceA < distanceB ? ballA : ballB;
+        canvas.setPointerCapture(e.pointerId); // keep dragging outside the canvas
     });
-    canvas.addEventListener('mousemove', (e) => {
+    canvas.addEventListener('pointermove', e => {
         if (!dragging) return;
-        const rect = canvas.getBoundingClientRect();
-        const mx = (e.clientX - rect.left) * (W / rect.width);
-        const my = (e.clientY - rect.top) * (H / rect.height);
-        if (dragging === 'A') { ballA.x = mx; ballA.y = my; }
-        else { ballB.x = mx; ballB.y = my; }
+        Object.assign(dragging, pointerPosition(e));
         draw();
     });
-    window.addEventListener('mouseup', () => { dragging = null; });
+    for (const end of ['pointerup', 'pointercancel']) canvas.addEventListener(end, () => { dragging = null; });
+    canvas.style.touchAction = 'none'; // a finger on the canvas moves a ball, not the page
     canvas.style.cursor = 'grab';
 
     // Radius sliders

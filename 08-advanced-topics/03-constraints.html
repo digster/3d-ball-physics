@@ -219,7 +219,7 @@ class DistanceConstraint {
     let pivotX = W / 2, pivotY = 80;
     let draggingPivot = false;
     let lastConstraintError = 0;
-    let fixedTimestep = 1 / 120;
+    const fixedTimestep = 1 / 120;
     let accumulator = 0;
 
     // ── Build chain from pivot ─────────────────────────────────────────────
@@ -374,7 +374,6 @@ class DistanceConstraint {
         for (let i = 0; i < particles.length; i++) {
             const p = particles[i];
             const isBob = i === particles.length - 1 && !p.fixed;
-            const isJoint = !p.fixed && !isBob;
 
             if (p.fixed) {
                 // Pivot anchor: pin symbol

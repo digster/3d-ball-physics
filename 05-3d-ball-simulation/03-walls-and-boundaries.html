@@ -189,8 +189,8 @@ function resolveBoxCollisions(ball) {
     let trailCount = 0;
 
     // Physics state
-    let ballPos = new THREE.Vector3(0, 0, 0);
-    let ballVel = new THREE.Vector3(3, 5, 2);
+    const ballPos = new THREE.Vector3(0, 0, 0);
+    const ballVel = new THREE.Vector3(3, 5, 2);
     let bounces = 0;
     let gravity = 9.8;
     let restitution = 0.8;

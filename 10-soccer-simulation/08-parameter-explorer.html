@@ -201,7 +201,7 @@ function getParams() {
   };
 }
 
-function updateLabels(p) {
+function updateLabels() {
   document.getElementById('lbl-spd').textContent  = parseFloat(document.getElementById('sl-spd').value).toFixed(1);
   document.getElementById('lbl-vang').textContent = document.getElementById('sl-vang').value;
   document.getElementById('lbl-hang').textContent = document.getElementById('sl-hang').value;
@@ -349,7 +349,7 @@ let flight; // the flight on screen: path, landing index and terminal velocity
 
 function update() {
   const p = getParams();
-  updateLabels(p);
+  updateLabels();
 
   flight = integrate(p);
   const { path, landing, termV } = flight;

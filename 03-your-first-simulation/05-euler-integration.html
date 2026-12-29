@@ -209,7 +209,7 @@ function totalEnergy(ball, gravity) {
     /**
      * Calculates total mechanical energy for a ball.
      */
-    function totalEnergy(ball, xOffset) {
+    function totalEnergy(ball) {
         const speed2 = ball.vx * ball.vx + ball.vy * ball.vy;
         const KE = 0.5 * speed2;
         const height = floorY - ball.y;
@@ -220,7 +220,7 @@ function totalEnergy(ball, gravity) {
     /**
      * Runs one Euler physics step on a ball.
      */
-    function eulerStep(ball, dt, xOffset) {
+    function eulerStep(ball, dt) {
         if (explicit) {
             // Explicit Euler: move with the OLD velocity, then update it
             ball.y += ball.vy * dt;
@@ -337,7 +337,7 @@ function totalEnergy(ball, gravity) {
     }
 
     // Record initial energy for reference
-    let initialEnergy = totalEnergy(makeBall(0), 0);
+    let initialEnergy = totalEnergy(makeBall(0));
 
     /**
      * Main animation loop.
@@ -352,20 +352,20 @@ function totalEnergy(ball, gravity) {
         // --- Run left simulation (small dt, sub-stepped) ---
         accumL += realDt;
         while (accumL >= dtSmall) {
-            eulerStep(ballL, dtSmall, 0);
+            eulerStep(ballL, dtSmall);
             accumL -= dtSmall;
         }
 
         // --- Run right simulation (large dt, sub-stepped) ---
         accumR += realDt;
         while (accumR >= dtLarge) {
-            eulerStep(ballR, dtLarge, halfW);
+            eulerStep(ballR, dtLarge);
             accumR -= dtLarge;
         }
 
         // Track energy
-        energyL.push(totalEnergy(ballL, 0));
-        energyR.push(totalEnergy(ballR, halfW));
+        energyL.push(totalEnergy(ballL));
+        energyR.push(totalEnergy(ballR));
         if (energyL.length > MAX_HISTORY) energyL.shift();
         if (energyR.length > MAX_HISTORY) energyR.shift();
 
@@ -426,7 +426,7 @@ function totalEnergy(ball, gravity) {
 
     eulerResetBtn.addEventListener('click', () => {
         resetAll();
-        initialEnergy = totalEnergy(makeBall(0), 0);
+        initialEnergy = totalEnergy(makeBall(0));
     });
 
     // Touch support: sliders and buttons are natively touch-compatible

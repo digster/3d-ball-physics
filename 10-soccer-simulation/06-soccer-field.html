@@ -260,7 +260,6 @@ addSpot(0, 0);
 
 // Penalty areas (both ends)
 for (const side of [-1, 1]) {
-  const cx = side * FIELD_L / 2 - side * PEN_D / 2;
   addRect(side * (FIELD_L / 2 - PEN_D / 2), 0, PEN_D, PEN_W);
   // Goal area
   addRect(side * (FIELD_L / 2 - GOAL_A_D / 2), 0, GOAL_A_D, GOAL_A_W);

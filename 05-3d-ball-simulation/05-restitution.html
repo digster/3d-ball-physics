@@ -246,7 +246,7 @@ if (Math.abs(ball.vel.y) < 0.05 && ball.pos.y < ball.radius + 0.01) {
             acc -= FIXED_DT;
         }
 
-        balls.forEach((b, i) => {
+        balls.forEach(b => {
             b.mesh.position.copy(b.pos);
         });
 

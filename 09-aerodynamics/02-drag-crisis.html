@@ -191,7 +191,6 @@ function step(ball, dt, rho = 1.225) {
 
     // ── Layout ─────────────────────────────────────────────────────────────
     const GRAPH_H = 160;  // top Cd vs Re graph height
-    const TRAJ_H = H - GRAPH_H - 20; // trajectory area below
 
     // Cd graph axes
     const RE_MIN = 1e3, RE_MAX = 8e5;
@@ -311,12 +310,12 @@ function step(ball, dt, rho = 1.225) {
         }
 
         // Fixed Cd trajectory (gray)
-        drawTrajPath(simulate(false), '#94a3b8', `Fixed Cd=${fixedCd}`);
+        drawTrajPath(simulate(false), '#94a3b8');
         // Re-dependent trajectory (orange)
-        drawTrajPath(simulate(true), '#f97316', 'Re-dep Cd');
+        drawTrajPath(simulate(true), '#f97316');
     }
 
-    function drawTrajPath(path, color, label) {
+    function drawTrajPath(path, color) {
         if (path.length < 2) return;
         ctx.beginPath();
         const p0 = worldToTraj(path[0].x, path[0].y);

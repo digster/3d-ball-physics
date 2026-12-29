@@ -452,7 +452,7 @@ console.log(pos);
 
         // Marker at current angle
         // Normalize currentAngle into [0, 2*PI] for the marker position
-        let normAngle = ((currentAngle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+        const normAngle = ((currentAngle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
         const markerX = x + (normAngle / (Math.PI * 2)) * w;
         const markerVal = fn(currentAngle);
         const markerY = midY - markerVal * (h / 2 - 4);

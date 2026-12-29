@@ -193,8 +193,8 @@ function applyGroundFriction(velocity, mu, isOnGround) {
     scene.add(shadowCircle);
 
     // Physics state
-    let ballPos = new THREE.Vector3(0, 4, 0);
-    let ballVel = new THREE.Vector3(4, 0, 3);
+    const ballPos = new THREE.Vector3(0, 4, 0);
+    const ballVel = new THREE.Vector3(4, 0, 3);
 
     // Physics parameters
     let useDrag = true;
@@ -226,7 +226,8 @@ function applyGroundFriction(velocity, mu, isOnGround) {
         vel.z *= factor;
     }
 
-    function resolveCollisions(onGround) {
+    /** Bounce off the walls. Returns whether the ball touches the floor. */
+    function resolveCollisions() {
         const h = BOX_HALF - BALL_RADIUS;
         const restitution = 0.75;
         let onFloor = false;

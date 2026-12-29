@@ -148,7 +148,7 @@ ballMesh.position.set(physics.x, physics.y, physics.z);</code></pre>
     scene.add(floor);
 
     // Sphere — we'll rebuild it when parameters change
-    let params = { radius: 1.5, wSegs: 32, hSegs: 32, roughness: 0.7, metalness: 0.0, color: '#e44020', wireframe: false };
+    const params = { radius: 1.5, wSegs: 32, hSegs: 32, roughness: 0.7, metalness: 0.0, color: '#e44020', wireframe: false };
 
     const mat = new THREE.MeshStandardMaterial({
         color: new THREE.Color(params.color),
@@ -156,7 +156,7 @@ ballMesh.position.set(physics.x, physics.y, physics.z);</code></pre>
         metalness: params.metalness,
         wireframe: params.wireframe
     });
-    let sphere = new THREE.Mesh(new THREE.SphereGeometry(params.radius, params.wSegs, params.hSegs), mat);
+    const sphere = new THREE.Mesh(new THREE.SphereGeometry(params.radius, params.wSegs, params.hSegs), mat);
     sphere.castShadow = true;
     scene.add(sphere);
 

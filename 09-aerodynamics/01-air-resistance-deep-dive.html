@@ -267,10 +267,10 @@ function step(ball, dt) {
         // Pre-computed trajectories
         if (showNoAir) {
             const pathNoDrag = simulate(0);
-            drawPath(pathNoDrag, '#94a3b8', 'No air (C\u2099=0)');
+            drawPath(pathNoDrag, '#94a3b8');
         }
         const pathWithDrag = simulate(Cd);
-        drawPath(pathWithDrag, '#ef4444', `With drag (C\u2099=${Cd.toFixed(2)})`);
+        drawPath(pathWithDrag, '#ef4444');
 
         // Legend
         drawLegend();
@@ -315,7 +315,7 @@ function step(ball, dt) {
         ro.children[3].textContent = `Terminal velocity: ${termVel.toFixed(2)} m/s (${(termVel * 3.6).toFixed(0)} km/h)`;
     }
 
-    function drawPath(path, color, label) {
+    function drawPath(path, color) {
         if (path.length < 2) return;
         ctx.beginPath();
         const p0 = worldToScreen(path[0].x, path[0].y);

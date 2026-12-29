@@ -156,12 +156,12 @@ requestAnimationFrame(animate);</code></pre>
     const readout = document.getElementById('readout');
 
     // Ball state
-    let ball = {
-        x: canvas.width / 2,
-        y: 50,
-        vy: 0,
-        radius: 22
-    };
+    const ball = {
+    x: canvas.width / 2,
+    y: 50,
+    vy: 0,
+    radius: 22
+};
 
     let gravity = 600;
     let elapsedTime = 0;

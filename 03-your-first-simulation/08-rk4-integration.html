@@ -502,7 +502,7 @@ function springDeriv(state) {
      * Main animation loop.
      */
     function animate(currentTime) {
-        let realDt = Math.min((currentTime - lastTime) / 1000, 0.25);
+        const realDt = Math.min((currentTime - lastTime) / 1000, 0.25);
         lastTime = currentTime;
 
         springK = parseInt(springKSlider.value);

@@ -144,7 +144,6 @@ function rollStep(ball, slope_angle, dt) {
     function makeBalls() {
         const angle = THREE_DEG_TO_RAD(slopeAngleDeg);
         const slopeLength = 5.0; // meters
-        const startX = 0.3;
         const floorY = H - 60;
         const slopeTopX = W / 4 - slopeLength * SCALE * Math.cos(angle) / 2;
         const slopeTopY = floorY - slopeLength * SCALE * Math.sin(angle);

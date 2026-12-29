@@ -47,7 +47,7 @@
 
     <h2>Live Demo — Many Balls Bouncing</h2>
     <p>
-        Balls bouncing in a box using spatial hashing for collision detection. Click cells to see which balls they contain. FPS counter shows performance.
+        Balls bouncing in a box using spatial hashing for collision detection. Darker cells hold more balls. Click a cell to see which balls it contains, and click it again to deselect it.
     </p>
 
     <div class="demo-area">
@@ -59,6 +59,8 @@
         <span>Cell size: 60px</span>
         <span>Occupied cells: 0</span>
         <span>Pairs checked: 0</span>
+        <span>FPS: --</span>
+        <span>Selected cell: none</span>
     </div>
 
     <h2>The Full SpatialHashGrid Code (3D)</h2>
@@ -207,6 +209,7 @@ function simulationStep(dt) {
     let pairsChecked = 0;
     let lastTime = performance.now();
     let fps = 0;
+    let selected = null; // the clicked cell, as { cx, cy }
     let fpsFrames = 0;
     let fpsLast = performance.now();
 
@@ -285,12 +288,29 @@ function simulationStep(dt) {
             ctx.stroke();
         }
 
+        // The clicked cell and the balls registered in it
+        let contents = 'none';
+        if (selected) {
+            const inside = hashGrid.cells.get(`${selected.cx},${selected.cy}`) ?? [];
+            contents = `(${selected.cx}, ${selected.cy}) with ${inside.length} ball${inside.length === 1 ? '' : 's'}`;
+            ctx.strokeStyle = '#ea580c';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(selected.cx * cellSizePx, selected.cy * cellSizePx, cellSizePx, cellSizePx);
+            for (const b of inside) {
+                ctx.beginPath();
+                ctx.arc(b.x, b.y, BALL_RADIUS + 3, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+        }
+
         // Readout
         const ro = document.getElementById('readout');
         ro.children[0].textContent = `Balls: ${numBalls}`;
         ro.children[1].textContent = `Cell size: ${cellSizePx}px`;
         ro.children[2].textContent = `Occupied cells: ${hashGrid.cells.size}`;
         ro.children[3].textContent = `Pairs checked (this frame): ${pairsChecked}`;
+        ro.children[4].textContent = `FPS: ${fps}`;
+        ro.children[5].textContent = `Selected cell: ${contents}`;
     }
 
     function loop(now) {
@@ -309,6 +329,14 @@ function simulationStep(dt) {
         requestAnimationFrame(loop);
     }
     requestAnimationFrame((t) => { lastTime = t; loop(t); });
+
+    canvas.addEventListener('click', e => {
+        const rect = canvas.getBoundingClientRect();
+        const cx = Math.floor((e.clientX - rect.left) * (canvas.width / rect.width) / cellSizePx);
+        const cy = Math.floor((e.clientY - rect.top) * (canvas.height / rect.height) / cellSizePx);
+        selected = selected?.cx === cx && selected?.cy === cy ? null : { cx, cy };
+    });
+    canvas.style.cursor = 'pointer';
 
     // UI
     const panel = document.getElementById('controls');

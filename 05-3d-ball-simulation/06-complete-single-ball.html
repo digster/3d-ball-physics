@@ -231,8 +231,8 @@ function physicsStep(dt) {
     scene.add(ballLight);
 
     // ── Physics ────────────────────────────────────────────────────────
-    let ballPos = new THREE.Vector3(0, 3, 0);
-    let ballVel = new THREE.Vector3(2, 0, 1.5);
+    const ballPos = new THREE.Vector3(0, 3, 0);
+    const ballVel = new THREE.Vector3(2, 0, 1.5);
 
     // Parameters (will be driven by UI sliders)
     let gravity = 9.81;
@@ -295,11 +295,15 @@ function physicsStep(dt) {
 
     // ── Click to throw ─────────────────────────────────────────────────
     const raycaster = new THREE.Raycaster();
-    const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), BOX_HALF);
     const mouse = new THREE.Vector2();
-    const throwTarget = new THREE.Vector3();
+
+    // Turning the camera ends with a click event too. Only a click that stayed in
+    // place is meant for the ball.
+    let pressedAt = { x: 0, y: 0 };
+    renderer.domElement.addEventListener('pointerdown', (e) => { pressedAt = { x: e.clientX, y: e.clientY }; });
 
     renderer.domElement.addEventListener('click', (e) => {
+        if (Math.hypot(e.clientX - pressedAt.x, e.clientY - pressedAt.y) > 5) return;
         const rect = renderer.domElement.getBoundingClientRect();
         mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
         mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
@@ -402,6 +406,9 @@ function physicsStep(dt) {
         const w = container.clientWidth, h = container.clientHeight;
         camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h);
     });
+
+    // Open the DevTools console and look inside `demo`
+    window.demo = { position: ballPos, velocity: ballVel };
 </script>
 </body>
 </html>

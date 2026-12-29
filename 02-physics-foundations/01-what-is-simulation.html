@@ -221,7 +221,7 @@ function updateSimulation(dt) {
     // --- Drawing helpers ---
 
     /** Draws a ball with a subtle shadow and highlight */
-    function drawBall(x, y, color, label) {
+    function drawBall(x, y, color) {
         // Shadow
         ctx.beginPath();
         ctx.arc(x + 2, y + 3, ballRadius, 0, Math.PI * 2);
@@ -320,8 +320,8 @@ function updateSimulation(dt) {
         drawLabel(halfWidth + halfWidth / 2, 'SIMULATION', 'velocity += gravity * dt');
 
         // --- Draw balls ---
-        drawBall(anim.x, anim.y, '#f59e0b', 'A');
-        drawBall(sim.x, sim.y, '#3b82f6', 'S');
+        drawBall(anim.x, anim.y, '#f59e0b');
+        drawBall(sim.x, sim.y, '#3b82f6');
 
         // --- Draw formulas near each ball ---
         ctx.font = '11px "SF Mono", "Cascadia Code", monospace';

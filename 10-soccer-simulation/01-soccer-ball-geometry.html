@@ -252,15 +252,6 @@ function makeSoccerTexture(showPanels, showSeams, texSize = 1024) {
     pentagonCentres.push({ phi: phi2, theta: (i * 2 * Math.PI / 5) + Math.PI / 5 });
   }
 
-  // Convert spherical coords to UV (equirectangular)
-  // UV: u = θ/(2π), v = φ/π   →   pixel: px = u*W, py = v*H
-  function sphereToUV(phi, theta) {
-    let u = ((theta % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI); // 0..2π
-    u = u / (2 * Math.PI); // 0..1
-    const v = phi / Math.PI; // 0..1
-    return { u, v };
-  }
-
   // 3D unit vector from spherical coords
   function sphereToVec(phi, theta) {
     return {

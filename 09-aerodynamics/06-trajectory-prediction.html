@@ -366,7 +366,7 @@ function drawTrajectory(pts, color, xScale, xOff, yScale, yOff) {
 // ─────────────────────────────────────────────────────────────────────────────
 // MAIN RENDER — compute all 4 trajectories and redraw
 // ─────────────────────────────────────────────────────────────────────────────
-let trajs = {};
+const trajs = {};
 
 function compute() {
   const speed = parseFloat(document.getElementById('sl-speed').value);
