@@ -2,42 +2,59 @@
 
 ## Big Picture
 
-The project is a **static educational website** — pure HTML, CSS, and JavaScript with no build system. Every file is self-contained and browser-loadable by double-click. Three.js is loaded via ES module importmaps from a CDN.
+The project is a **static educational website** — pure HTML, CSS, and JavaScript with no build system. Every lesson opens with a double-click, over `file://`. That one promise explains most of the decisions below. Three.js is loaded via ES module importmaps from a CDN.
 
 ```
 3d-ball-physics/
-├── index.html                     ← Landing page + hero demo + full ToC
-├── style.css                      ← Shared stylesheet (used by all lesson pages)
-├── lib/                           ← Shared JS modules (used from Ch5 onward)
-│   ├── vec3.js
-│   ├── physics.js
-│   ├── aerodynamics.js
-│   └── demo-utils.js
-├── 01-math-foundations/           ← 9 lessons (01 through 09)
-├── 02-physics-foundations/        ← 7 lessons
-├── 03-your-first-simulation/      ← 8 lessons
-├── 04-entering-3d/                ← 6 lessons
-├── 05-3d-ball-simulation/         ← 6 lessons
-├── 06-collision-detection/        ← 5 lessons
-├── 07-collision-response/         ← 5 lessons
-├── 08-advanced-topics/            ← 5 lessons
-├── 09-aerodynamics/               ← 6 lessons
-└── 10-soccer-simulation/          ← 10 lessons
+├── index.html                     ← Landing page + hero demo + full table of contents
+├── style.css                      ← Design tokens, layout and components of all lessons
+├── dark.css                       ← Dark theme on top of it (9.6, Chapters 10 and 11)
+├── lib/                           ← Shared scripts (classic scripts, not modules: see below)
+│   ├── page.js                    ← Every page: failure messages, reduced motion
+│   ├── demo-utils.js              ← DemoUI: sliders, fixed timestep
+│   ├── vec3.js                    ← BallPhysics.Vec3
+│   ├── physics.js                 ← BallPhysics: Ball, integrators, collisions, sleeping
+│   ├── aerodynamics.js            ← BallPhysics: drag, Magnus, spin, kicks
+│   └── soccer-goal.js             ← BallPhysics.SoccerGoal
+├── 01-math-foundations/ … 11-jointed-player-v1/   ← 73 lessons in 11 chapters
+├── test/                          ← Tests (Node test runner + Playwright)
+├── eslint.config.js, package.json ← Development only. Nothing here reaches a reader.
+└── .github/workflows/test.yml     ← Lint and tests on pull requests
 ```
+
+In Chapter 11, lesson 11.1 is the game itself (`index.html`). Lessons 11.2 to 11.6 explain it and have no demo of their own.
 
 ## Lesson File Convention
 
-Every lesson is a **single self-contained `.html` file**. All styles, scripts, Three.js setup, physics, and demo controls live inside one file. No external CSS or JS imports except:
+Every lesson is a **single `.html` file** with its text, styles, scene and controls. It loads:
 
-1. `../style.css` — shared typography and layout (optional, only for lesson pages)
-2. Three.js via importmap (only for Three.js lessons)
-3. `../lib/*.js` — shared physics/utility modules (only from Chapter 5 onward)
+1. `../style.css`, and `../dark.css` for the dark lessons
+2. `../lib/page.js` in the `<head>`, before anything that can fail
+3. Three.js via importmap (only 3D lessons)
+4. Other `../lib/*.js` files, from Chapter 5 onward
 
-Early chapters (1–4) are completely self-contained — no shared lib imports — so beginners can read the entire physics and rendering code in one place.
+Chapters 1–4 contain all their code, so beginners can read the entire physics and rendering in one place. Lessons 5.1 and 5.2 also run exactly the simple loop that is printed on the page, with a variable timestep.
+
+### Why `lib/` has no ES modules
+
+Browsers refuse to `import` a local module on a page opened from `file://`. (Three.js works because it comes from `https://`.) So `lib/` files are classic scripts that publish one global each, `BallPhysics` or `DemoUI`:
+
+```html
+<script src="../lib/vec3.js"></script>          <!-- first: the others need Vec3 -->
+<script src="../lib/physics.js"></script>
+<script type="importmap">…</script>
+<script type="module">
+import * as THREE from 'three';
+const { Ball, Vec3 } = BallPhysics;
+```
+
+Module scripts run after classic ones, so the globals are always ready. A test fails if a page tries to import from `lib/`.
+
+### The `demo` object
+
+Most simulations end with `window.demo = { … }`, which exposes their state. Readers can explore it from the browser console, and tests use it to look inside.
 
 ## Three.js Import Pattern
-
-All Three.js lessons use ES module importmaps:
 
 ```html
 <script type="importmap">
@@ -48,170 +65,141 @@ All Three.js lessons use ES module importmaps:
   }
 }
 </script>
-<script type="module">
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-// ...
-</script>
 ```
 
-The importmap pin is `three@0.174.0`. If upgrading Three.js, update this version string in every lesson that uses it.
+The version is repeated in every 3D page and in `package.json`. A test checks that they agree.
 
 ## Physics Architecture
 
 ### Integration Model
 
-All simulations use **semi-implicit Euler** with a **fixed physics timestep accumulator**:
+Simulations use **semi-implicit Euler** with a **fixed timestep accumulator**. Lesson 3.6 teaches the pattern; later lessons get it from `DemoUI.createFixedStepper`:
 
 ```javascript
-let accumulator = 0;
+const advance = DemoUI.createFixedStepper(stepPhysics, 1 / 120);
 
-function animate(wallTime) {
-  const dt = Math.min(deltaTime, 0.05); // cap at 50ms to avoid spiral of death
-  accumulator += dt;
-  while (accumulator >= DT_PHYS) {
-    stepPhysics(DT_PHYS);
-    accumulator -= DT_PHYS;
-  }
-  renderer.render(scene, camera);
+function animate(now) {
+  advance((now - last) / 1000);   // calls stepPhysics(1/120) zero or more times
+  last = now;
+  draw();                         // once per frame: meshes, arrows, text
 }
 ```
 
-Physics rates vary by lesson complexity:
-- Simple demos: `DT_PHYS = 1/60` (60 Hz)
-- Multi-ball simulations: `DT_PHYS = 1/120` or `1/200`
-- High-precision aerodynamics: `DT_PHYS = 1/300`
+- Text, arrows and trails belong in the per-frame part. Physics runs several steps per frame, and nobody can see the ones in between.
+- Piles of balls need steps of 1/90 s or shorter to settle. Lessons use 1/120, flight simulations 1/240.
 
 ### Physics State
 
-Ball physics state is always kept as **plain JavaScript objects**, decoupled from Three.js meshes:
+Physics state is kept apart from Three.js meshes, which are updated from it once per frame. Simple lessons use plain numbers. Lessons that use `lib/physics.js` have `Ball` objects with `position`, `velocity` and `angularVelocity` as `Vec3`.
+
+### Spin Convention
+
+**Never write an angular velocity vector by hand for a kick.** Which axis is topspin depends on the direction of flight. Hand-written components were the most common bug in this project. Use:
 
 ```javascript
-const sim = {
-  px, py, pz,       // position (metres)
-  vx, vy, vz,       // velocity (m/s)
-  spinS, spinT,     // angular velocity (rad/s)
-  mass, radius,
-  restitution,
-};
+const spin = spinVector(velocity, { topspin: 40, sidespin: 20 });
 ```
 
-The Three.js mesh position is updated from this state each rendered frame — never used as the physics source of truth.
+- `topspin > 0` dips the ball, `topspin < 0` is backspin
+- `sidespin > 0` curls it to the kicker's left, `sidespin < 0` to the right
 
-### Aerodynamics Pipeline (Chapter 9–10)
+Slider labels say it the same way, for example "Topspin (+) / backspin (−)". Most scenes fly towards +X with +Y up, so the kicker's right is +Z. Lesson 10.4 flies towards +Z, where the kicker's left is +X.
 
-Forces are computed and summed each physics step:
+### Aerodynamics Pipeline (9.4 onward)
+
+`flightAcceleration({ velocity, spin, radius, mass, wind, airDensity, cd, liftSlope })` returns `{ gravity, drag, magnus, acceleration }`:
 
 ```
-1. Spin decay:        ω(t) = ω₀ × e^(−k × dt)
-2. Relative velocity: v_rel = v_ball − v_wind
-3. Drag:              F_D = ½ρCd A |v_rel|² × (−v̂_rel)
-4. Magnus:            F_M = S × (ω × v_rel)  [cross product]
-5. Gravity:           F_G = (0, −mg, 0)
-6. Sum → acceleration: a = (F_D + F_M + F_G) / m
-7. Integrate:         v += a·dt,  p += v·dt
+1. Relative velocity: v_rel = v_ball − v_wind
+2. Drag:              F_D = ½ρCd A |v_rel|² × (−v̂_rel)
+                      Cd from the drag crisis curve, unless cd is given
+3. Magnus:            F_M = S × (ω × v_rel),  S = ½ρ A r × liftSlope
+4. Gravity:           F_G = (0, −mg, 0)
+5. Acceleration:      a = (F_D + F_M + F_G) / m
 ```
 
-The `S` coefficient (Magnus coefficient) is empirically tuned for a soccer ball: `S ≈ 4.1 × 10⁻⁴ kg/m` (from wind tunnel studies).
+The lesson then integrates, and calls `applySpinDecay(spin, dt)`. `createKnuckleForce()` adds the wobble of a ball without spin. It is random but smooth: fresh random numbers for every step would cancel out.
 
-## Shared Library Design
+With `liftSlope = 1` the lift coefficient equals the spin parameter rω/v. That matches published values: about 0.25 on average (NASA), and about 3.5 N for a typical free kick (Physics World). Unit tests hold the model to these numbers.
 
-### `lib/vec3.js`
-A **pedagogical** Vec3 class — intentionally not using `THREE.Vector3` so the reader understands that vectors aren't magic. Operations are verbose and commented. Used in early 3D lessons before Three.js abstractions take over.
+### Contacts
 
-### `lib/physics.js`
-Contains:
-- `Ball` class — position, velocity, angular velocity, mass, radius, restitution, friction
-- `integrateEuler(ball, forces, dt)` — basic Euler step
-- `integrateVerlet(ball, prevPos, forces, dt)` — Verlet integration
-- `sphereSphereCollision(a, b)` — returns `{colliding, normal, depth}`
-- `resolveCollision(a, b, e, mu)` — applies impulse to both balls
-- `SpatialHashGrid(cellSize)` — O(1) insert/query for broad-phase
+`resolvePlaneCollision` and `resolveSphereSphereCollision` separate the objects, bounce them, and apply friction at the contact point, which changes speed *and* spin. Two rules keep piles stable:
 
-### `lib/aerodynamics.js`
-Contains:
-- `computeDragForce(v, Cd, rho, A)` — returns force vector
-- `computeMagnusForce(v, omega, S)` — `S × (ω × v)` cross product
-- `dragCoefficient(Re, ball)` — sigmoid lookup with drag crisis
-- `reynoldsNumber(speed, diameter, nu)` — `Re = vd/ν`
-- `applyWind(v, windVec)` — returns `v − wind`
-- `spinDecay(omega, k, dt)` — returns decayed omega
-- `computeSpinFromKick(contactPt, ballCenter, force, I)` — returns angular impulse
+- Contacts slower than `RESTING_CONTACT_SPEED` do not bounce. Otherwise the speed that gravity adds each step makes resting balls jitter forever.
+- A sleeping ball counts as infinitely heavy and is only woken by a real hit. The lesson has to wake balls that lose their support (see step 5 in 8.5).
 
-### `lib/demo-utils.js`
-UI factory functions for consistent controls across lessons:
-- `createSlider({label, min, max, value, step, unit, onChange})`
-- `createToggle({label, initial, onChange})`
-- `createFPSCounter()` — smoothed exponential moving average
-- `createControlPanel(parent, controls)` — builds and appends a control panel
+### Goal and Net
+
+`SoccerGoal` treats posts as capsules and the net as four rectangles. `collide(ball, from)` needs the position before the step, to know which side of the net the ball is on. The net closes every way in except the mouth, so `contains(ball)` is enough to detect a goal.
+
+## Styling
+
+`style.css` defines the design tokens (`--color-…`). `dark.css` overrides them and adds the components of the soccer lessons. Lesson 9.6 changes only the `--theme` colors to get blue instead of green. Inline `<style>` blocks hold what is unique to one page, and nothing else.
+
+3D scenes sit in a `.demo-area` with `role="group"`, which removes the padding. With padding, the canvas would be larger than its space and the browser would squash the picture.
+
+## Page Helpers (`lib/page.js`)
+
+- If a script of a page fails to load or WebGL is missing, it explains that above the demo.
+- With `prefers-reduced-motion`, it holds back `requestAnimationFrame` callbacks after the first frames and offers a Play button. Changing a control lets one frame through. A page where nothing moves on its own can opt out with `<html data-motion="user">`.
 
 ## Rendering Patterns
 
-### InstancedMesh (Chapter 8+)
-Used for large multi-ball simulations. Physics objects are plain JS arrays; matrices are uploaded to GPU each frame:
-
-```javascript
-for (let i = 0; i < N; i++) {
-  dummy.position.set(balls[i].px, balls[i].py, balls[i].pz);
-  dummy.updateMatrix();
-  instancedMesh.setMatrixAt(i, dummy.matrix);
-}
-instancedMesh.instanceMatrix.needsUpdate = true;
-```
-
-### Force Arrows (Chapter 10)
-`THREE.ArrowHelper` is used for live force visualization. Arrows are created once and updated each frame using `setDirection()`, `setLength()`, and `position.copy()`.
-
-### Trail Lines
-Ball trails use a rolling buffer of world positions:
-```javascript
-trailBuffer.push([px, py, pz]);
-if (trailBuffer.length > MAX_TRAIL) trailBuffer.shift();
-// Rebuild BufferGeometry each frame (acceptable for short trails < 1000 pts)
-```
-
-For very long trails (> 1000 points), consider using `BufferGeometry.setDrawRange()` with a pre-allocated buffer instead.
+- **InstancedMesh** (8.5): one draw call for all balls. Matrices are written from the physics state each frame.
+- **Trails**: one preallocated `BufferGeometry`, extended with `setDrawRange()`. See `extendTrail` in 10.10.
+- **Force arrows**: `THREE.ArrowHelper` objects are created once, then updated.
+- **Rolling and spinning**: `mesh.quaternion.premultiply(rotation by |ω|·dt about ω)`. Euler angles cannot be integrated like this (lesson 8.1).
+- **Static charts** (9.2, 9.5) draw when a setting changes, not in a loop.
 
 ## Key Design Decisions
 
-### 1. 2D before 3D
-Chapters 1–3 use 2D canvas (`requestAnimationFrame` + `ctx.clearRect`) to teach physics without the complexity of cameras, lighting, and materials. Chapter 4 introduces Three.js, Chapter 5 ports the same simulation. The reader sees identical physics in both contexts — reinforcing that the math, not the renderer, is the core.
+1. **2D before 3D.** Chapters 1–3 teach physics on a 2D canvas, without cameras, lights and materials. Chapter 5 ports the same simulation, which shows that the math is the core, not the renderer.
+2. **Educational `Vec3` separate from `THREE.Vector3`.** Readers see that vectors are not Three.js magic. Both have `x`, `y`, `z`, so `threeVector.copy(vec3)` works.
+3. **One file = one lesson.** Any lesson can be opened, read and changed on its own. The spatial hash is written out in 6.3, 6.5, 7.4 and 8.4 for this reason: there it is the subject of the lesson.
+4. **Real-world units.** From Chapter 5 on, physics uses metres, kilograms and seconds. 2D lessons may use pixels.
+5. **Physics that must agree lives in `lib/`.** When every lesson had its own copy, four of them gave four different Magnus forces for the same kick.
 
-### 2. Educational Vec3 separate from THREE.Vector3
-`lib/vec3.js` defines its own vector class. This is intentional: if lessons used `THREE.Vector3`, readers would think vector math is Three.js-specific. The lib class mirrors Three.js's API so the transition is smooth.
+## Developer Workflows
 
-### 3. One file = one lesson
-Self-contained files allow any lesson to be opened independently without a server. Navigation between lessons uses relative `href` links. This also makes it easy to inspect the source of any demo directly.
+```bash
+npm install && npx playwright install chromium   # once
+npm test                                         # all tests, about 30 s
+npm run lint
+```
 
-### 4. Real-world units
-All physics uses **metres, kilograms, seconds**. The soccer field is 105×68 metres, the ball radius is 0.11 m. This means drag equations, Magnus coefficients, and gravity work without unit conversion constants.
+### Tests
 
-### 5. Progressive shared library
-Chapters 1–4 inline all code. Starting in Chapter 5, the shared `lib/` modules are imported. This prevents the jarring experience of suddenly needing to understand a large codebase — the reader builds up to it.
+| Folder | Checks |
+|--------|--------|
+| `test/unit/` | `lib/` against known physics: conservation laws, exact solutions, published values |
+| `test/lessons/` | That demos show what their lesson says, for example that every preset in 10.7 does what its button says |
+| `test/site/` | Rules for all pages: no errors while using every control, labels, contrast, phone layout, links, lesson order |
 
-## Critical Developer Workflows
+`test/helpers/browser.js` opens pages over `file://` and serves Three.js from `node_modules`, so tests need no network. With `clock: true`, tests drive the frames: `window.__run(seconds, hz)` simulates half a minute in milliseconds, at any refresh rate, with seeded random numbers and without drawing.
 
-### Testing a lesson
-Open the `.html` file directly in Chrome or Safari. Use browser DevTools console to check for JavaScript errors. All errors should be visible immediately since there's no build step.
-
-### Updating Three.js version
-Search for `three@0.174.0` across all `.html` files and replace with the new version string. Test that importmaps still resolve correctly (different Three.js versions may have moved addon paths).
+When a demo is wrong, write the test first: state what the lesson claims, and watch it fail.
 
 ### Adding a new lesson
-1. Create `XX-chapter-name/NN-lesson-name.html`
-2. Add nav links at the bottom (`← previous` and `next →`)
-3. Add entry to `index.html` ToC
-4. Optionally update `README.md`
 
-### Adding a new shared library function
-1. Add the function to the appropriate `lib/*.js` file
-2. Export it with `export function name(...)`
-3. Import in lessons with `import { name } from '../lib/file.js'`
+1. Create `XX-chapter-name/NN-lesson-name.html`. Copy the skeleton (head, breadcrumb, navigation) from a neighbor.
+2. Update "previous" and "next" in the lessons before and after it.
+3. Add it to `index.html`, including the lesson count.
+4. Update the count in `README.md`.
+
+`npm run test:site` tells you what you forgot.
+
+### Updating Three.js
+
+Replace `three@0.174.0` in all `.html` files, install the same version with npm, update the CDN address in `test/helpers/browser.js`, and run the tests.
+
+### Adding a shared function
+
+Add it to a `lib/*.js` file and to the `Object.assign(BallPhysics, …)` list at its end, with a unit test.
 
 ## External Dependencies
 
-| Dependency | Version | Purpose | Load method |
-|------------|---------|---------|-------------|
-| Three.js   | 0.174.0 | 3D rendering | CDN importmap |
-
-No other runtime dependencies. No npm. No bundler.
+| Dependency | Version | Purpose | Loaded by |
+|------------|---------|---------|-----------|
+| Three.js | 0.174.0 | 3D rendering | Readers, from a CDN |
+| Playwright, ESLint | see `package.json` | Tests and linting | Developers only |

@@ -14,3 +14,4 @@
 
 ## 2026-12-28
 - do an in-depth analysis for any improvements.
+- Work on everything one after the other.
