@@ -4,15 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>8.3 — Constraints | 3D Ball Physics</title>
+    <meta name="description" content="Constraints are equations that must remain satisfied — like a rigid rod keeping two balls exactly d meters apart." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸
         <a href="./01-angular-velocity.html">Chapter 8: Advanced Topics</a> ▸
         Constraints
-    </div>
+    </nav>
 
     <h1>8.3 — Constraints</h1>
     <p class="subtitle">Constraints are equations that must remain satisfied — like a rigid rod keeping two balls exactly d meters apart.</p>
@@ -118,7 +120,7 @@ function simulate(particles, constraints, dt) {
     </p>
 
     <div class="demo-area">
-        <canvas id="canvas" width="720" height="420"></canvas>
+        <canvas id="canvas" width="720" height="420" role="img" aria-label="Interactive demo: Constraints"></canvas>
     </div>
     <div class="controls" id="controls"></div>
     <div class="readout" id="readout">
@@ -190,11 +192,11 @@ class DistanceConstraint {
         the "spring" is just a very stiff constraint with a target length that changes.
     </div>
 
-    <div class="nav-footer">
-        <a href="./02-torque-and-rolling.html">← Previous: Torque & Rolling</a>
-        <a href="./04-performance.html">Next: Performance →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./02-torque-and-rolling.html">← 8.2 Torque &amp; Rolling</a>
+        <a href="./04-performance.html">8.4 Performance →</a>
+    </nav>
+</main>
 
 <script src="../lib/demo-utils.js"></script>
 <script>

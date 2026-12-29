@@ -4,15 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>8.1 — Angular Velocity | 3D Ball Physics</title>
+    <meta name="description" content="Rotation is a vector. The direction tells you the spin axis; the magnitude tells you how fast." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸
         <a href="./01-angular-velocity.html">Chapter 8: Advanced Topics</a> ▸
         Angular Velocity
-    </div>
+    </nav>
 
     <h1>8.1 — Angular Velocity</h1>
     <p class="subtitle">Rotation is a vector. The direction tells you the spin axis; the magnitude tells you how fast.</p>
@@ -66,7 +68,7 @@ function applyAngularVelocity(mesh, omega, dt) {
         Adjust the angular velocity components.
     </p>
 
-    <div class="demo-area" id="demo-container" style="height: 440px; position: relative;"></div>
+    <div class="demo-area" id="demo-container" role="group" aria-label="Interactive 3D demo: Angular Velocity" style="height: 440px; position: relative;"></div>
     <div class="controls" id="controls"></div>
     <div class="readout" id="readout">
         <span>ωx: 0.00 rad/s</span>
@@ -83,11 +85,11 @@ function applyAngularVelocity(mesh, omega, dt) {
         <li>What is 5 rad/s in RPM? (Answer: 5 / (2π) × 60 ≈ 47.7 RPM)</li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="../07-collision-response/05-stacking-and-resting.html">← Previous: Stacking & Resting</a>
-        <a href="./02-torque-and-rolling.html">Next: Torque & Rolling →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="../07-collision-response/05-stacking-and-resting.html">← 7.5 Stacking &amp; Resting Contact</a>
+        <a href="./02-torque-and-rolling.html">8.2 Torque &amp; Rolling →</a>
+    </nav>
+</main>
 
 <script src="../lib/demo-utils.js"></script>
 <script type="importmap">
@@ -163,9 +165,9 @@ function applyAngularVelocity(mesh, omega, dt) {
 
     // Controls
     const panel = document.getElementById('controls');
-    DemoUI.createSlider(panel, 'ωx (spin around X)', { min: -6, max: 6, value: 0, step: 0.1, color: '#ef4444' }, v => { omega.x = v; });
-    DemoUI.createSlider(panel, 'ωy (spin around Y)', { min: -6, max: 6, value: 2, step: 0.1, color: '#22c55e' }, v => { omega.y = v; });
-    DemoUI.createSlider(panel, 'ωz (spin around Z)', { min: -6, max: 6, value: 0, step: 0.1, color: '#3b82f6' }, v => { omega.z = v; });
+    DemoUI.createSlider(panel, 'ωx (spin around X)', { min: -6, max: 6, value: 0, step: 0.1, color: '#dc2626' }, v => { omega.x = v; });
+    DemoUI.createSlider(panel, 'ωy (spin around Y)', { min: -6, max: 6, value: 2, step: 0.1, color: '#15803d' }, v => { omega.y = v; });
+    DemoUI.createSlider(panel, 'ωz (spin around Z)', { min: -6, max: 6, value: 0, step: 0.1, color: '#2563eb' }, v => { omega.z = v; });
 
     const stopBtn = document.createElement('button');
     stopBtn.textContent = 'Stop Spinning'; stopBtn.className = 'secondary';

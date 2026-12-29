@@ -4,15 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>7.3 — Friction During Contact | 3D Ball Physics</title>
+    <meta name="description" content="Friction acts along the contact surface — it&#x27;s what makes spin transfer and angled bounces work." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸
         <a href="./01-impulse-resolution.html">Chapter 7: Collision Response</a> ▸
         Friction During Contact
-    </div>
+    </nav>
 
     <h1>7.3 — Friction During Contact</h1>
     <p class="subtitle">Friction acts along the contact surface — it's what makes spin transfer and angled bounces work.</p>
@@ -89,7 +91,7 @@
     </p>
 
     <div class="demo-area">
-        <canvas id="canvas" width="720" height="380"></canvas>
+        <canvas id="canvas" width="720" height="380" role="img" aria-label="Interactive demo: Friction During Contact"></canvas>
     </div>
     <div class="controls" id="controls"></div>
     <div class="readout" id="readout">
@@ -106,11 +108,11 @@
         <li>Try launching the ball at 30° vs 60° to the floor. Does friction affect steep vs shallow bounces differently?</li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="./02-elastic-vs-inelastic.html">← Previous: Elastic vs Inelastic</a>
-        <a href="./04-multiple-balls.html">Next: Multiple Balls →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./02-elastic-vs-inelastic.html">← 7.2 Elastic vs Inelastic Collisions</a>
+        <a href="./04-multiple-balls.html">7.4 Multiple Balls →</a>
+    </nav>
+</main>
 
 <script src="../lib/demo-utils.js"></script>
 <script>

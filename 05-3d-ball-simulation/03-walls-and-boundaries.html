@@ -3,16 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>5.3 — Walls & Boundaries | 3D Ball Physics</title>
+    <title>5.3 — Walls &amp; Boundaries | 3D Ball Physics</title>
+    <meta name="description" content="Build a box and watch the ball ricochet inside it." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸
         <a href="./01-ball-falling-3d.html">Chapter 5: 3D Ball Simulation</a> ▸
         Walls & Boundaries
-    </div>
+    </nav>
 
     <h1>5.3 — Walls & Boundaries</h1>
     <p class="subtitle">Build a box and watch the ball ricochet inside it.</p>
@@ -49,7 +51,7 @@
     <h2>Interactive Demo</h2>
     <p>The ball bounces inside a wireframe box. Drag to rotate the camera. Use the controls to launch it.</p>
 
-    <div class="demo-area" id="demo-container" style="height: 480px; position: relative;"></div>
+    <div class="demo-area" id="demo-container" role="group" aria-label="Interactive 3D demo: Walls &amp; Boundaries" style="height: 480px; position: relative;"></div>
     <div class="controls" id="controls"></div>
     <div class="readout" id="readout">
         <span>Speed: 0.00</span>
@@ -118,11 +120,11 @@ function resolveBoxCollisions(ball) {
         <li>Try gravity = 0. The ball flies in straight lines, bouncing like a billiard ball.</li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="./02-floor-collision-3d.html">← Previous: Floor Collision</a>
-        <a href="./04-drag-and-friction.html">Next: Drag & Friction →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./02-floor-collision-3d.html">← 5.2 Floor Collision</a>
+        <a href="./04-drag-and-friction.html">5.4 Drag &amp; Friction →</a>
+    </nav>
+</main>
 
 <script src="../lib/demo-utils.js"></script>
 <script type="importmap">

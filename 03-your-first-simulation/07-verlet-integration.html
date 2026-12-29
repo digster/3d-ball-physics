@@ -4,13 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>3.7 — Verlet Integration | 3D Ball Physics</title>
+    <meta name="description" content="A method that uses position history instead of velocity — and conserves energy better." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸ <a href="./01-html-canvas-basics.html">Chapter 3: Your First Simulation</a> ▸ Verlet Integration
-    </div>
+    </nav>
 
     <h1>3.7 — Verlet Integration</h1>
     <p class="subtitle">A method that uses position history instead of velocity — and conserves energy better.</p>
@@ -92,17 +94,17 @@ const velocity = (ball.y - ball.yPrev) / dt;</code></pre>
     </p>
 
     <div class="demo-area">
-        <canvas id="verletCanvas" width="760" height="450"></canvas>
+        <canvas id="verletCanvas" width="760" height="450" role="img" aria-label="Interactive demo: Verlet Integration"></canvas>
     </div>
 
     <div class="controls">
         <div class="control-group">
-            <label>Restitution</label>
+            <label for="restitSlider">Restitution</label>
             <input type="range" id="restitSlider" min="70" max="100" value="95">
             <span class="value-display" id="restitVal">0.95</span>
         </div>
         <div class="control-group">
-            <label>Gravity (px/s&sup2;)</label>
+            <label for="gravSlider">Gravity (px/s&sup2;)</label>
             <input type="range" id="gravSlider" min="200" max="1200" value="500" step="50">
             <span class="value-display" id="gravVal">500</span>
         </div>
@@ -159,11 +161,11 @@ function verletStep(ball, dt) {
         <li>Verlet integration is the basis for most cloth simulations. Why would "just moving positions" be useful for cloth constraints? (Hint: think about keeping particles at a fixed distance.)</li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="./06-timestep-matters.html">&larr; Prev: Timestep Matters</a>
-        <a href="./08-rk4-integration.html">Next: RK4 Integration &rarr;</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./06-timestep-matters.html">← 3.6 Timestep Matters</a>
+        <a href="./08-rk4-integration.html">3.8 RK4 Integration →</a>
+    </nav>
+</main>
 
 <script>
     // ── Euler vs. Verlet Comparison Demo ──

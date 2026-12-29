@@ -4,15 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>9.4 — The Magnus Effect | 3D Ball Physics</title>
+    <meta name="description" content="A spinning ball curves because spin creates asymmetric pressure. The Magnus force is proportional to ω × v." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸
         <a href="./01-air-resistance-deep-dive.html">Chapter 9: Aerodynamics</a> ▸
         The Magnus Effect
-    </div>
+    </nav>
 
     <h1>9.4 — The Magnus Effect</h1>
     <p class="subtitle">A spinning ball curves because spin creates asymmetric pressure. The Magnus force is proportional to ω × v.</p>
@@ -130,7 +132,7 @@ function step(ball, dt) {
         the colored arrows show force vectors in real time.
     </p>
 
-    <div class="demo-area" id="demo-container" style="height: 460px; position: relative;"></div>
+    <div class="demo-area" id="demo-container" role="group" aria-label="Interactive 3D demo: The Magnus Effect" style="height: 460px; position: relative;"></div>
     <div class="controls" id="controls"></div>
     <div class="readout" id="readout">
         <span>Speed: 0.00 m/s</span>
@@ -159,11 +161,11 @@ function step(ball, dt) {
         that in the trail of the demo above.
     </div>
 
-    <div class="nav-footer">
-        <a href="./03-bernoulli-and-pressure.html">← Previous: Bernoulli &amp; Pressure</a>
-        <a href="./05-wind-and-environment.html">Next: Wind &amp; Environment →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./03-bernoulli-and-pressure.html">← 9.3 Bernoulli &amp; Pressure</a>
+        <a href="./05-wind-and-environment.html">9.5 Wind &amp; Environment →</a>
+    </nav>
+</main>
 
 <script src="../lib/demo-utils.js"></script>
 <script src="../lib/vec3.js"></script>
@@ -420,10 +422,11 @@ function step(ball, dt) {
     const legendDiv = document.createElement('div');
     legendDiv.style.cssText = 'display:flex;gap:12px;align-items:center;padding:4px 0;font-size:11px;';
     legendDiv.innerHTML = `
-        <span style="color:#fbbf24">■ Gravity</span>
-        <span style="color:#ef4444">■ Drag</span>
-        <span style="color:#22c55e">■ Magnus</span>
-        <span style="color:#60a5fa">— Trail</span>`;
+        <span><i style="background:#fbbf24"></i> Gravity</span>
+        <span><i style="background:#ef4444"></i> Drag</span>
+        <span><i style="background:#22c55e"></i> Magnus</span>
+        <span><i style="background:#60a5fa"></i> Trail</span>`;
+    legendDiv.querySelectorAll('i').forEach(i => { i.style.cssText += 'display:inline-block;width:10px;height:10px;border-radius:2px;'; });
     btnRow.append(launchBtn, resetBtn, legendDiv);
     panel.appendChild(btnRow);
 

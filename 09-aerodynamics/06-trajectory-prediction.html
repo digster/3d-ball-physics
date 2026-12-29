@@ -3,72 +3,39 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lesson 9.6 — Trajectory Prediction</title>
+  <title>9.6 — Trajectory Prediction | 3D Ball Physics</title>
+  <meta name="description" content="Given initial conditions, predict exactly where a ball will land — and see how drag and spin warp that prediction." />
   <link rel="stylesheet" href="../style.css" />
+  <link rel="stylesheet" href="../dark.css" />
   <style>
-    body { background: #0f1117; color: #e2e8f0; font-family: 'Segoe UI', system-ui, sans-serif; margin: 0; padding: 0; }
-    .page-wrap { max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
-    h1 { font-size: 2rem; font-weight: 700; color: #f8fafc; margin-bottom: 0.25rem; }
-    .subtitle { color: #94a3b8; margin-bottom: 2rem; font-size: 1.05rem; }
-    h2 { font-size: 1.3rem; font-weight: 600; color: #cbd5e1; margin: 2rem 0 0.75rem; border-left: 3px solid #3b82f6; padding-left: 0.75rem; }
-    p { line-height: 1.75; color: #cbd5e1; margin: 0.5rem 0 1rem; }
-    .formula-box { background: #1e2433; border: 1px solid #334155; border-radius: 8px; padding: 1rem 1.5rem; margin: 1rem 0; font-family: 'Courier New', monospace; font-size: 0.95rem; color: #93c5fd; }
-    .formula-box .label { color: #94a3b8; font-size: 0.8rem; font-family: inherit; display: block; margin-bottom: 0.25rem; }
-
-    /* ── Demo canvas area ── */
+    /* Chapter 9 is the blue one */
+    :root { --theme: #3b82f6; --theme-text: #93c5fd; --theme-bg: #1e3a5f; }
     #demo-wrap { background: #141824; border: 1px solid #2d3748; border-radius: 12px; padding: 1.25rem; margin: 1.5rem 0; }
     canvas { display: block; width: 100%; border-radius: 8px; background: #0a0f1a; }
-
-    /* ── Legend ── */
-    .legend { display: flex; gap: 1.5rem; flex-wrap: wrap; margin: 0.75rem 0 0.5rem; }
-    .legend-item { display: flex; align-items: center; gap: 0.5rem; font-size: 0.88rem; color: #cbd5e1; }
-    .legend-dot { width: 16px; height: 4px; border-radius: 2px; }
-
-    /* ── Stats grid ── */
     .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; margin: 1rem 0; }
     .stat-card { background: #1a2030; border: 1px solid #2d3748; border-radius: 8px; padding: 0.75rem 1rem; }
-    .stat-card .stat-label { font-size: 0.75rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.4rem; }
+    .stat-card .stat-label { font-size: 0.75rem; color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.4rem; }
     .stat-card .stat-values { display: flex; flex-direction: column; gap: 0.2rem; }
     .stat-card .sv { font-size: 0.85rem; font-family: monospace; }
     .c-green { color: #4ade80; }
-    .c-blue  { color: #60a5fa; }
+    .c-blue { color: #60a5fa; }
     .c-orange { color: #fb923c; }
     .c-purple { color: #c084fc; }
-
-    /* ── Controls ── */
-    .controls { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; margin-top: 1rem; }
     .ctrl-group { background: #1a2030; border: 1px solid #2d3748; border-radius: 8px; padding: 0.9rem 1rem; }
-    .ctrl-group label { display: flex; justify-content: space-between; font-size: 0.85rem; color: #94a3b8; margin-bottom: 0.4rem; }
-    .ctrl-group label span { color: #e2e8f0; font-family: monospace; }
-    input[type=range] { width: 100%; accent-color: #3b82f6; cursor: pointer; }
-
-    /* ── View toggle ── */
     .view-btns { display: flex; gap: 0.5rem; margin: 0.75rem 0; }
-    .vbtn { background: #1a2030; border: 1px solid #334155; border-radius: 6px; padding: 0.4rem 1rem; font-size: 0.85rem; color: #94a3b8; cursor: pointer; transition: all 0.2s; }
-    .vbtn.active { background: #1e3a5f; border-color: #3b82f6; color: #93c5fd; }
-
-    /* ── Preset buttons ── */
-    .preset-btns { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0 0.5rem; }
-    .preset-btn { background: #1e2433; border: 1px solid #334155; border-radius: 6px; padding: 0.4rem 0.9rem; font-size: 0.82rem; color: #94a3b8; cursor: pointer; transition: all 0.18s; }
-    .preset-btn:hover { background: #243050; border-color: #3b82f6; color: #93c5fd; }
-
-    /* ── Section navigation ── */
-    .nav-row { display: flex; justify-content: space-between; margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid #1e2a3a; }
-    .nav-btn { background: #1e2433; border: 1px solid #334155; border-radius: 8px; padding: 0.6rem 1.2rem; color: #93c5fd; text-decoration: none; font-size: 0.9rem; transition: background 0.2s; }
-    .nav-btn:hover { background: #243050; }
-
-    /* ── Insight box ── */
-    .insight { background: #1a2533; border-left: 4px solid #3b82f6; border-radius: 0 8px 8px 0; padding: 1rem 1.25rem; margin: 1.25rem 0; }
-    .insight strong { color: #93c5fd; }
-
-    .chapter-badge { display: inline-block; background: #1e3a5f; color: #60a5fa; border-radius: 6px; padding: 0.2rem 0.7rem; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.04em; margin-bottom: 1rem; }
   </style>
+  <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="page-wrap">
+<main class="page-wrap">
 
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="../index.html">Home</a> ▸
+    <a href="./01-air-resistance-deep-dive.html">Chapter 9: Aerodynamics</a> ▸
+    Trajectory Prediction
+  </nav>
   <div class="chapter-badge">Chapter 9 · Aerodynamics &amp; Fluid Dynamics</div>
-  <h1>Lesson 9.6 — Trajectory Prediction</h1>
+  <h1>9.6 — Trajectory Prediction</h1>
   <p class="subtitle">Given initial conditions, predict exactly where a ball will land — and see how drag and spin warp that prediction.</p>
 
   <!-- ═══════════════════════════════════════════════════ -->
@@ -122,7 +89,7 @@
       <button class="vbtn" id="btn-top">Top View (x–z)</button>
     </div>
 
-    <canvas id="canvas" width="900" height="420"></canvas>
+    <canvas id="canvas" width="900" height="420" role="img" aria-label="Interactive demo: Trajectory Prediction"></canvas>
 
     <!-- Legend -->
     <div class="legend">
@@ -165,7 +132,7 @@
 
     <!-- Presets -->
     <div class="preset-btns">
-      <strong style="color:#64748b;font-size:0.8rem;align-self:center">Presets:</strong>
+      <strong style="color:var(--color-text-secondary);font-size:0.8rem;align-self:center">Presets:</strong>
       <button class="preset-btn" id="pre-freekick">Free Kick</button>
       <button class="preset-btn" id="pre-knuckleball">Knuckleball</button>
       <button class="preset-btn" id="pre-lob">High Lob</button>
@@ -176,27 +143,27 @@
     <!-- Controls -->
     <div class="controls">
       <div class="ctrl-group">
-        <label>Launch speed <span id="lbl-speed">30</span> m/s</label>
+        <label for="sl-speed">Launch speed <span id="lbl-speed">30</span> m/s</label>
         <input type="range" id="sl-speed" min="5" max="50" step="0.5" value="30" />
       </div>
       <div class="ctrl-group">
-        <label>Launch angle <span id="lbl-angle">35</span>°</label>
+        <label for="sl-angle">Launch angle <span id="lbl-angle">35</span>°</label>
         <input type="range" id="sl-angle" min="5" max="80" step="1" value="35" />
       </div>
       <div class="ctrl-group">
-        <label>Topspin (+) / Backspin (−) <span id="lbl-spin">0</span> rad/s</label>
+        <label for="sl-spin">Topspin (+) / Backspin (−) <span id="lbl-spin">0</span> rad/s</label>
         <input type="range" id="sl-spin" min="-60" max="60" step="5" value="0" />
       </div>
       <div class="ctrl-group">
-        <label>Sidespin: left (+) / right (−) <span id="lbl-side">0</span> rad/s</label>
+        <label for="sl-side">Sidespin: left (+) / right (−) <span id="lbl-side">0</span> rad/s</label>
         <input type="range" id="sl-side" min="-60" max="60" step="5" value="0" />
       </div>
       <div class="ctrl-group">
-        <label>Wind (head−/tail+) <span id="lbl-wind">0</span> m/s</label>
+        <label for="sl-wind">Wind (head−/tail+) <span id="lbl-wind">0</span> m/s</label>
         <input type="range" id="sl-wind" min="-15" max="15" step="0.5" value="0" />
       </div>
       <div class="ctrl-group">
-        <label>Altitude <span id="lbl-alt">0</span> m</label>
+        <label for="sl-alt">Altitude <span id="lbl-alt">0</span> m</label>
         <input type="range" id="sl-alt" min="0" max="4000" step="50" value="0" />
       </div>
     </div>
@@ -259,12 +226,12 @@
   </p>
 
   <!-- Navigation -->
-  <div class="nav-row">
-    <a href="05-wind-and-environment.html" class="nav-btn">← 9.5 Wind &amp; Environment</a>
-    <a href="../10-soccer-simulation/01-soccer-ball-geometry.html" class="nav-btn">Chapter 10: Soccer Simulation →</a>
-  </div>
+  <nav class="nav-row" aria-label="Previous and next lesson">
+    <a href="./05-wind-and-environment.html" class="nav-btn">← 9.5 Wind &amp; Environment</a>
+    <a href="../10-soccer-simulation/01-soccer-ball-geometry.html" class="nav-btn">10.1 Soccer Ball Geometry →</a>
+  </nav>
 
-</div><!-- /page-wrap -->
+</main>
 
 <script src="../lib/vec3.js"></script>
 <script src="../lib/aerodynamics.js"></script>

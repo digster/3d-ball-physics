@@ -3,56 +3,33 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lesson 10.4 — Free Kick Trajectories</title>
+  <title>10.4 — Free Kick Trajectories | 3D Ball Physics</title>
+  <meta name="description" content="The banana kick, the knuckleball, and the dipping shot — the three archetypes of free kick physics in 3D." />
   <link rel="stylesheet" href="../style.css" />
+  <link rel="stylesheet" href="../dark.css" />
   <style>
-    body { background: #0f1117; color: #e2e8f0; font-family: 'Segoe UI', system-ui, sans-serif; margin: 0; padding: 0; }
-    .page-wrap { max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
-    h1 { font-size: 2rem; font-weight: 700; color: #f8fafc; margin-bottom: 0.25rem; }
-    .subtitle { color: #94a3b8; margin-bottom: 2rem; font-size: 1.05rem; }
-    h2 { font-size: 1.3rem; font-weight: 600; color: #cbd5e1; margin: 2rem 0 0.75rem; border-left: 3px solid #22c55e; padding-left: 0.75rem; }
-    p { line-height: 1.75; color: #cbd5e1; margin: 0.5rem 0 1rem; }
-    code { background: #1e2a3a; padding: 0.15em 0.4em; border-radius: 4px; font-size: 0.88em; color: #93c5fd; }
-
-    /* ── Demo ── */
-    #demo-wrap { background: #0d1420; border: 1px solid #1e2a3a; border-radius: 12px; padding: 0; overflow: hidden; margin: 1.5rem 0; }
-    #three-canvas { display: block; width: 100%; height: 460px; }
-
-    /* ── Shot presets ── */
     .shot-tabs { display: flex; border-bottom: 1px solid #1e2a3a; }
     .stab { flex: 1; justify-content: center; padding: 0.8rem; font-size: 0.88rem; color: #94a3b8; background: none; border: none; border-bottom: 3px solid transparent; border-radius: 0; cursor: pointer; transition: all 0.18s; }
     .stab.active { color: #4ade80; border-color: #22c55e; background: #0d1a10; }
     .stab:hover:not(.active) { background: #141e2e; color: #94a3b8; }
-
-    /* ── Control panel ── */
-    .ctrl-panel { padding: 1rem 1.25rem; background: #0d1420; border-top: 1px solid #1e2a3a; }
-    .ctrl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.8rem; }
-    .ctrl-group label { display: flex; justify-content: space-between; font-size: 0.84rem; color: #94a3b8; margin-bottom: 0.3rem; }
-    .ctrl-group label span { color: #e2e8f0; font-family: monospace; }
-    input[type=range] { width: 100%; accent-color: #22c55e; cursor: pointer; }
-
     .info-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; margin: 1.25rem 0; }
     .info-card { background: #141e2e; border: 1px solid #1e2a3a; border-radius: 8px; padding: 0.75rem 1rem; }
     .info-card h3 { font-size: 0.9rem; color: #4ade80; margin: 0 0 0.4rem; }
     .info-card p { font-size: 0.82rem; color: #94a3b8; margin: 0; line-height: 1.6; }
-
-    .stat-bar { display: flex; gap: 1rem; flex-wrap: wrap; padding: 0.75rem 1.25rem; background: #080d18; border-top: 1px solid #1e2a3a; }
-    .stat-pill { font-size: 0.83rem; color: #64748b; }
-    .stat-pill span { color: #e2e8f0; font-family: monospace; }
-
-    .insight { background: #1a2533; border-left: 4px solid #22c55e; border-radius: 0 8px 8px 0; padding: 1rem 1.25rem; margin: 1.25rem 0; }
-    .insight strong { color: #4ade80; }
-    .nav-row { display: flex; justify-content: space-between; margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid #1e2a3a; }
-    .nav-btn { background: #1e2433; border: 1px solid #334155; border-radius: 8px; padding: 0.6rem 1.2rem; color: #93c5fd; text-decoration: none; font-size: 0.9rem; transition: background 0.2s; }
-    .nav-btn:hover { background: #243050; }
-    .chapter-badge { display: inline-block; background: #14532d; color: #4ade80; border-radius: 6px; padding: 0.2rem 0.7rem; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.04em; margin-bottom: 1rem; }
+    .stat-pill { font-size: 0.83rem; color: var(--color-text-secondary); }
   </style>
+  <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="page-wrap">
+<main class="page-wrap">
 
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="../index.html">Home</a> ▸
+    <a href="./01-soccer-ball-geometry.html">Chapter 10: Soccer Simulation</a> ▸
+    Free Kick Trajectories
+  </nav>
   <div class="chapter-badge">Chapter 10 · Soccer Simulation</div>
-  <h1>Lesson 10.4 — Free Kick Trajectories</h1>
+  <h1>10.4 — Free Kick Trajectories</h1>
   <p class="subtitle">The banana kick, the knuckleball, and the dipping shot — the three archetypes of free kick physics in 3D.</p>
 
   <!-- ═══════════════════════════════════════════════════ -->
@@ -86,7 +63,7 @@
       <button class="stab" id="tab-knuckle" aria-pressed="false">Knuckleball</button>
       <button class="stab" id="tab-dip" aria-pressed="false">Dipping Shot</button>
     </div>
-    <canvas id="three-canvas"></canvas>
+    <canvas id="three-canvas" role="img" aria-label="Interactive demo: Free Kick Trajectories"></canvas>
     <div class="stat-bar">
       <div class="stat-pill">Speed: <span id="s-spd">—</span></div>
       <div class="stat-pill">Sidespin: <span id="s-side">—</span></div>
@@ -97,27 +74,27 @@
     <div class="ctrl-panel">
       <div class="ctrl-grid">
         <div class="ctrl-group">
-          <label>Speed <span id="lbl-spd">26</span> m/s</label>
+          <label for="sl-spd">Speed <span id="lbl-spd">26</span> m/s</label>
           <input type="range" id="sl-spd" min="15" max="45" step="0.5" value="26" />
         </div>
         <div class="ctrl-group">
-          <label>Sidespin: left (+) / right (−) <span id="lbl-side">50</span> rad/s</label>
+          <label for="sl-side">Sidespin: left (+) / right (−) <span id="lbl-side">50</span> rad/s</label>
           <input type="range" id="sl-side" min="-80" max="80" step="5" value="50" />
         </div>
         <div class="ctrl-group">
-          <label>Topspin (+) / backspin (−) <span id="lbl-top">0</span> rad/s</label>
+          <label for="sl-top">Topspin (+) / backspin (−) <span id="lbl-top">0</span> rad/s</label>
           <input type="range" id="sl-top" min="-80" max="80" step="5" value="0" />
         </div>
         <div class="ctrl-group">
-          <label>Launch angle <span id="lbl-ang">17</span>°</label>
+          <label for="sl-ang">Launch angle <span id="lbl-ang">17</span>°</label>
           <input type="range" id="sl-ang" min="5" max="45" step="1" value="17" />
         </div>
         <div class="ctrl-group">
-          <label>Aim: right (+) / left (−) <span id="lbl-aim">10</span>°</label>
+          <label for="sl-aim">Aim: right (+) / left (−) <span id="lbl-aim">10</span>°</label>
           <input type="range" id="sl-aim" min="-15" max="15" step="1" value="10" />
         </div>
         <div class="ctrl-group">
-          <label>Wall distance <span id="lbl-wall">9.15</span> m</label>
+          <label for="sl-wall">Wall distance <span id="lbl-wall">9.15</span> m</label>
           <input type="range" id="sl-wall" min="5.15" max="20.15" step="0.5" value="9.15" />
         </div>
       </div>
@@ -158,12 +135,12 @@
   </div>
 
   <!-- Navigation -->
-  <div class="nav-row">
-    <a href="03-kick-physics.html" class="nav-btn">← 10.3 Kick Physics</a>
-    <a href="05-spin-decay.html" class="nav-btn">10.5 Spin Decay →</a>
-  </div>
+  <nav class="nav-row" aria-label="Previous and next lesson">
+    <a href="./03-kick-physics.html" class="nav-btn">← 10.3 Kick Physics</a>
+    <a href="./05-spin-decay.html" class="nav-btn">10.5 Spin Decay &amp; Ground Interaction →</a>
+  </nav>
 
-</div><!-- /page-wrap -->
+</main>
 
 <script src="../lib/vec3.js"></script>
 <script src="../lib/aerodynamics.js"></script>

@@ -4,15 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>9.5 — Wind &amp; Environment | 3D Ball Physics</title>
+    <meta name="description" content="Wind, altitude, and temperature change air density — and that changes everything about how far and how fast a ball flies." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸
         <a href="./01-air-resistance-deep-dive.html">Chapter 9: Aerodynamics</a> ▸
         Wind &amp; Environment
-    </div>
+    </nav>
 
     <h1>9.5 — Wind &amp; Environment</h1>
     <p class="subtitle">Wind, altitude, and temperature change air density — and that changes everything about how far and how fast a ball flies.</p>
@@ -110,7 +112,7 @@ function airDensity(altitudeM, tempC = 15) {
     </p>
 
     <div class="demo-area">
-        <canvas id="canvas" width="720" height="400"></canvas>
+        <canvas id="canvas" width="720" height="400" role="img" aria-label="Interactive demo: Wind &amp; Environment"></canvas>
     </div>
     <div class="controls" id="controls"></div>
     <div class="readout" id="readout">
@@ -138,11 +140,11 @@ function airDensity(altitudeM, tempC = 15) {
         track and field — it matters in any sport involving projectiles.
     </div>
 
-    <div class="nav-footer">
-        <a href="./04-magnus-effect.html">← Previous: Magnus Effect</a>
-        <a href="./06-trajectory-prediction.html">Next: Trajectory Prediction →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./04-magnus-effect.html">← 9.4 The Magnus Effect</a>
+        <a href="./06-trajectory-prediction.html">9.6 Trajectory Prediction →</a>
+    </nav>
+</main>
 
 <script src="../lib/demo-utils.js"></script>
 <script src="../lib/vec3.js"></script>

@@ -4,15 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>8.5 — Multi-Ball Capstone | 3D Ball Physics</title>
+    <meta name="description" content="Everything from Chapters 5–8 in one scene: 3D physics, spatial hashing, sleep states, friction, and rotation." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸
         <a href="./01-angular-velocity.html">Chapter 8: Advanced Topics</a> ▸
         Multi-Ball Capstone
-    </div>
+    </nav>
 
     <h1>8.5 — Multi-Ball Capstone</h1>
     <p class="subtitle">Everything from Chapters 5–8 in one scene: 3D physics, spatial hashing, sleep states, friction, and rotation.</p>
@@ -31,7 +33,7 @@
         <li><strong>Slow motion</strong> — time scale slider lets you observe individual collisions</li>
     </ul>
 
-    <div class="demo-area" id="demo-container" style="height: 500px; position: relative;"></div>
+    <div class="demo-area" id="demo-container" role="group" aria-label="Interactive 3D demo: Multi-Ball Capstone" style="height: 500px; position: relative;"></div>
     <div class="controls" id="controls"></div>
     <div class="readout" id="readout">
         <span>Balls: 0</span>
@@ -87,11 +89,11 @@ instancedMesh.instanceColor.needsUpdate = true;</code></pre>
         aerodynamics and the Magnus effect — the science behind curved ball flight.
     </div>
 
-    <div class="nav-footer">
-        <a href="./04-performance.html">← Previous: Performance</a>
-        <a href="../09-aerodynamics/01-air-resistance-deep-dive.html">Next: Air Resistance →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./04-performance.html">← 8.4 Performance</a>
+        <a href="../09-aerodynamics/01-air-resistance-deep-dive.html">9.1 Air Resistance Deep Dive →</a>
+    </nav>
+</main>
 
 <script src="../lib/demo-utils.js"></script>
 <script src="../lib/vec3.js"></script>

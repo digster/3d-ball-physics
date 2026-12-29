@@ -4,15 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>6.1 — Sphere vs Plane | 3D Ball Physics</title>
+    <meta name="description" content="The most fundamental collision: a sphere hitting a flat surface." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸
         <a href="./01-sphere-plane.html">Chapter 6: Collision Detection</a> ▸
         Sphere vs Plane
-    </div>
+    </nav>
 
     <h1>6.1 — Sphere vs Plane</h1>
     <p class="subtitle">The most fundamental collision: a sphere hitting a flat surface.</p>
@@ -57,7 +59,7 @@
         plane's tilt angle and the sphere's position.
     </p>
 
-    <div class="demo-area" id="demo-container" style="height: 460px; position: relative;"></div>
+    <div class="demo-area" id="demo-container" role="group" aria-label="Interactive 3D demo: Sphere vs Plane" style="height: 460px; position: relative;"></div>
     <div class="controls" id="controls"></div>
     <div class="readout" id="readout">
         <span>Distance to plane: 0.00</span>
@@ -117,11 +119,11 @@ function resolveSpherePlane(ball, contact) {
         <li>Tilt the plane to 45°. Notice the normal vector changes, but the same formula still works.</li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="../05-3d-ball-simulation/06-complete-single-ball.html">← Previous: Complete Single Ball</a>
-        <a href="./02-sphere-sphere.html">Next: Sphere vs Sphere →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="../05-3d-ball-simulation/06-complete-single-ball.html">← 5.6 Complete Single Ball Demo</a>
+        <a href="./02-sphere-sphere.html">6.2 Sphere vs Sphere →</a>
+    </nav>
+</main>
 
 <script src="../lib/demo-utils.js"></script>
 <script type="importmap">

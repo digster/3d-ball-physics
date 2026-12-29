@@ -4,13 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>2.4 — Newton's Three Laws | 3D Ball Physics</title>
+    <meta name="description" content="Three rules that govern how everything moves — including our ball." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸ <a href="./01-what-is-simulation.html">Chapter 2: Physics Foundations</a> ▸ Newton's Three Laws
-    </div>
+    </nav>
 
     <h1>2.4 — Newton's Three Laws</h1>
     <p class="subtitle">Three rules that govern how everything moves — including our ball.</p>
@@ -46,7 +48,7 @@
     </p>
 
     <div class="demo-area">
-        <canvas id="law1Canvas" width="700" height="250"></canvas>
+        <canvas id="law1Canvas" width="700" height="250" role="img" aria-label="Demo of Newton&#x27;s first law: a ball keeps moving until friction acts"></canvas>
     </div>
     <div class="controls">
         <button id="law1Push">Push →</button>
@@ -93,21 +95,21 @@
     </p>
 
     <div class="demo-area">
-        <canvas id="law2Canvas" width="700" height="250"></canvas>
+        <canvas id="law2Canvas" width="700" height="250" role="img" aria-label="Demo of Newton&#x27;s second law: the same force on a light and a heavy ball"></canvas>
     </div>
     <div class="controls">
         <div class="control-group">
-            <label>Force Applied</label>
+            <label for="forceSlider">Force Applied</label>
             <input type="range" id="forceSlider" min="50" max="1000" value="400" step="25">
             <span class="value-display" id="forceValue">400 N</span>
         </div>
         <div class="control-group">
-            <label>Light Ball Mass</label>
+            <label for="mass1Slider">Light Ball Mass</label>
             <input type="range" id="mass1Slider" min="1" max="20" value="2" step="0.5">
             <span class="value-display" id="mass1Value">2 kg</span>
         </div>
         <div class="control-group">
-            <label>Heavy Ball Mass</label>
+            <label for="mass2Slider">Heavy Ball Mass</label>
             <input type="range" id="mass2Slider" min="1" max="20" value="10" step="0.5">
             <span class="value-display" id="mass2Value">10 kg</span>
         </div>
@@ -143,7 +145,7 @@
     </p>
 
     <div class="demo-area">
-        <canvas id="law3Canvas" width="700" height="250"></canvas>
+        <canvas id="law3Canvas" width="700" height="250" role="img" aria-label="Demo of Newton&#x27;s third law: a ball and a wall push each other"></canvas>
     </div>
     <div class="controls">
         <button id="law3Launch">Launch →</button>
@@ -193,11 +195,11 @@ function handleWallBounce(ball, wallX) {
         <li>Can you think of a real-world example of Newton's Third Law besides bouncing?</li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="./03-acceleration-gravity.html">← Previous: Acceleration & Gravity</a>
-        <a href="./05-forces.html">Next: Forces →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./03-acceleration-gravity.html">← 2.3 Acceleration &amp; Gravity</a>
+        <a href="./05-forces.html">2.5 Forces →</a>
+    </nav>
+</main>
 
 <script>
     // ═══════════════════════════════════════════════════

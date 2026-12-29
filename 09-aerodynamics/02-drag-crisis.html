@@ -4,15 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>9.2 — The Drag Crisis | 3D Ball Physics</title>
+    <meta name="description" content="At high speeds, drag suddenly drops by more than half. This is why fast balls behave so strangely." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸
         <a href="./01-air-resistance-deep-dive.html">Chapter 9: Aerodynamics</a> ▸
         The Drag Crisis
-    </div>
+    </nav>
 
     <h1>9.2 — The Drag Crisis</h1>
     <p class="subtitle">At high speeds, drag suddenly drops by more than half. This is why fast balls behave so strangely.</p>
@@ -97,7 +99,7 @@ function step(ball, dt, rho = 1.225) {
     </p>
 
     <div class="demo-area">
-        <canvas id="canvas" width="720" height="420"></canvas>
+        <canvas id="canvas" width="720" height="420" role="img" aria-label="Interactive demo: The Drag Crisis"></canvas>
     </div>
     <div class="controls" id="controls"></div>
     <div class="readout" id="readout">
@@ -127,11 +129,11 @@ function step(ball, dt, rho = 1.225) {
         transition to lower Re numbers, making it more predictably turbulent at game speeds.
     </div>
 
-    <div class="nav-footer">
-        <a href="./01-air-resistance-deep-dive.html">← Previous: Air Resistance</a>
-        <a href="./03-bernoulli-and-pressure.html">Next: Bernoulli & Pressure →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./01-air-resistance-deep-dive.html">← 9.1 Air Resistance Deep Dive</a>
+        <a href="./03-bernoulli-and-pressure.html">9.3 Bernoulli &amp; Pressure →</a>
+    </nav>
+</main>
 
 <script src="../lib/demo-utils.js"></script>
 <script>

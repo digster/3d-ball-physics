@@ -4,15 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>9.1 — Air Resistance Deep Dive | 3D Ball Physics</title>
+    <meta name="description" content="Drag is not constant — it grows with the square of speed. This single fact changes everything about projectile motion." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸
         <a href="./01-air-resistance-deep-dive.html">Chapter 9: Aerodynamics</a> ▸
         Air Resistance Deep Dive
-    </div>
+    </nav>
 
     <h1>9.1 — Air Resistance Deep Dive</h1>
     <p class="subtitle">Drag is not constant — it grows with the square of speed. This single fact changes everything about projectile motion.</p>
@@ -103,7 +105,7 @@ function step(ball, dt) {
     </p>
 
     <div class="demo-area">
-        <canvas id="canvas" width="720" height="380"></canvas>
+        <canvas id="canvas" width="720" height="380" role="img" aria-label="Interactive demo: Air Resistance Deep Dive"></canvas>
     </div>
     <div class="controls" id="controls"></div>
     <div class="readout" id="readout">
@@ -129,11 +131,11 @@ function step(ball, dt) {
         Drag is not a small correction — it's a dominant force for fast sports projectiles.
     </div>
 
-    <div class="nav-footer">
-        <a href="../08-advanced-topics/05-multi-ball-capstone.html">← Previous: Multi-Ball Capstone</a>
-        <a href="./02-drag-crisis.html">Next: The Drag Crisis →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="../08-advanced-topics/05-multi-ball-capstone.html">← 8.5 Multi-Ball Capstone</a>
+        <a href="./02-drag-crisis.html">9.2 The Drag Crisis →</a>
+    </nav>
+</main>
 
 <script src="../lib/demo-utils.js"></script>
 <script>

@@ -3,16 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>5.4 — Drag & Friction | 3D Ball Physics</title>
+    <title>5.4 — Drag &amp; Friction | 3D Ball Physics</title>
+    <meta name="description" content="Air resistance slows the ball in flight. Ground friction slows it when it&#x27;s rolling." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸
         <a href="./01-ball-falling-3d.html">Chapter 5: 3D Ball Simulation</a> ▸
         Drag & Friction
-    </div>
+    </nav>
 
     <h1>5.4 — Drag & Friction</h1>
     <p class="subtitle">Air resistance slows the ball in flight. Ground friction slows it when it's rolling.</p>
@@ -58,7 +60,7 @@
     <h2>Interactive Demo</h2>
     <p>Toggle drag and friction on/off to see their effect.</p>
 
-    <div class="demo-area" id="demo-container" style="height: 450px; position: relative;"></div>
+    <div class="demo-area" id="demo-container" role="group" aria-label="Interactive 3D demo: Drag &amp; Friction" style="height: 450px; position: relative;"></div>
     <div class="controls" id="controls"></div>
     <div class="readout" id="readout">
         <span>Speed: 0.00</span>
@@ -111,11 +113,11 @@ function applyGroundFriction(velocity, mu, isOnGround) {
         <li>Set Cd to 0.9 (very high drag). Notice how the ball barely travels horizontally.</li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="./03-walls-and-boundaries.html">← Previous: Walls & Boundaries</a>
-        <a href="./05-restitution.html">Next: Restitution →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./03-walls-and-boundaries.html">← 5.3 Walls &amp; Boundaries</a>
+        <a href="./05-restitution.html">5.5 Coefficient of Restitution →</a>
+    </nav>
+</main>
 
 <script src="../lib/demo-utils.js"></script>
 <script type="importmap">

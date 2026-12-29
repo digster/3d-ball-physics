@@ -4,13 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>2.7 — Momentum | 3D Ball Physics</title>
+    <meta name="description" content="Momentum is mass times velocity — and it&#x27;s always conserved in collisions." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸ <a href="./01-what-is-simulation.html">Chapter 2: Physics Foundations</a> ▸ Momentum
-    </div>
+    </nav>
 
     <h1>2.7 — Momentum</h1>
     <p class="subtitle">Momentum is mass times velocity — and it's always conserved in collisions.</p>
@@ -95,22 +97,22 @@
     </p>
 
     <div class="demo-area">
-        <canvas id="demoCanvas" width="740" height="400"></canvas>
+        <canvas id="demoCanvas" width="740" height="400" role="img" aria-label="Interactive demo: Momentum"></canvas>
     </div>
 
     <div class="controls">
         <div class="control-group">
-            <label>Mass A</label>
+            <label for="massASlider">Mass A</label>
             <input type="range" id="massASlider" min="0.5" max="5" value="2" step="0.25">
             <span class="value-display" id="massAValue">2.00 kg</span>
         </div>
         <div class="control-group">
-            <label>Mass B</label>
+            <label for="massBSlider">Mass B</label>
             <input type="range" id="massBSlider" min="0.5" max="5" value="2" step="0.25">
             <span class="value-display" id="massBValue">2.00 kg</span>
         </div>
         <div class="control-group">
-            <label>Velocity A</label>
+            <label for="velASlider">Velocity A</label>
             <input type="range" id="velASlider" min="50" max="400" value="200" step="10">
             <span class="value-display" id="velAValue">200 px/s</span>
         </div>
@@ -158,11 +160,11 @@ function elasticCollisionGeneral(m1, m2, v1, v2) {
         <li>Verify momentum conservation: multiply each mass by its velocity before and after. Do the totals match?</li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="./06-energy-conservation.html">← Previous: Energy Conservation</a>
-        <a href="../03-your-first-simulation/01-html-canvas-basics.html">Next: Chapter 3 — HTML Canvas Basics →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./06-energy-conservation.html">← 2.6 Energy Conservation</a>
+        <a href="../03-your-first-simulation/01-html-canvas-basics.html">3.1 HTML Canvas Basics →</a>
+    </nav>
+</main>
 
 <script>
     // ── 1D Elastic Collision Demo ──

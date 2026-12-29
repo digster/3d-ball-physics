@@ -4,13 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>1.3 — 3D Coordinates | 3D Ball Physics</title>
+    <meta name="description" content="Add one more axis, and you can describe any point in space." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸ <a href="./01-number-line.html">Chapter 1: Math Foundations</a> ▸ 3D Coordinates
-    </div>
+    </nav>
 
     <h1>1.3 — 3D Coordinates</h1>
     <p class="subtitle">Add one more axis, and you can describe any point in space.</p>
@@ -51,7 +53,7 @@
     <h2>Try It — Move the Point in 3D</h2>
     <p>Use the sliders to move a point through 3D space. Drag the scene to rotate the camera.</p>
 
-    <div class="demo-area" id="demo-container" style="height: 450px; position: relative;">
+    <div class="demo-area" id="demo-container" role="group" aria-label="Interactive 3D demo: 3D Coordinates" style="height: 450px; position: relative;">
     </div>
     <div class="controls" id="controls"></div>
     <div class="readout" id="readout">
@@ -66,9 +68,9 @@
     </p>
     <table>
         <tr><th>Axis</th><th>Color</th><th>Direction</th></tr>
-        <tr><td>X</td><td style="color: #ef4444; font-weight: bold;">Red</td><td>Left / Right</td></tr>
-        <tr><td>Y</td><td style="color: #22c55e; font-weight: bold;">Green</td><td>Down / Up</td></tr>
-        <tr><td>Z</td><td style="color: #3b82f6; font-weight: bold;">Blue</td><td>Away / Toward you</td></tr>
+        <tr><td>X</td><td style="color: #dc2626; font-weight: bold;">Red</td><td>Left / Right</td></tr>
+        <tr><td>Y</td><td style="color: #15803d; font-weight: bold;">Green</td><td>Down / Up</td></tr>
+        <tr><td>Z</td><td style="color: #2563eb; font-weight: bold;">Blue</td><td>Away / Toward you</td></tr>
     </table>
     <p>
         Remember: <strong>RGB = XYZ</strong>. Red is X, Green is Y, Blue is Z. You'll see this in every 3D
@@ -141,11 +143,11 @@ function updatePosition(x, y, z) {
         <li>Set X=2, Y=0, Z=2. The point is on the floor, diagonally away from origin.</li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="./02-2d-coordinates.html">← Previous: 2D Coordinates</a>
-        <a href="./04-what-is-a-vector.html">Next: What is a Vector? →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./02-2d-coordinates.html">← 1.2 2D Coordinates</a>
+        <a href="./04-what-is-a-vector.html">1.4 What is a Vector? →</a>
+    </nav>
+</main>
 
 <!-- Three.js via CDN importmap -->
 <script type="importmap">
@@ -272,13 +274,14 @@ function updatePosition(x, y, z) {
             onChange(v);
             updatePoint();
         });
+        lbl.htmlFor = slider.id = label.replace(/\W+/g, '-'); // names the control for screen readers
         group.append(lbl, display, slider);
         controlsPanel.appendChild(group);
     }
 
-    makeSlider('X Axis', '#ef4444', v => { px = v; });
-    makeSlider('Y Axis', '#22c55e', v => { py = v; });
-    makeSlider('Z Axis', '#3b82f6', v => { pz = v; });
+    makeSlider('X Axis', '#dc2626', v => { px = v; });
+    makeSlider('Y Axis', '#15803d', v => { py = v; });
+    makeSlider('Z Axis', '#2563eb', v => { pz = v; });
 
     function updatePoint() {
         sphere.position.set(px, py, pz);

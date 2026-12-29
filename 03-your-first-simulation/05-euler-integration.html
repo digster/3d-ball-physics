@@ -4,13 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>3.5 — Euler Integration | 3D Ball Physics</title>
+    <meta name="description" content="What we&#x27;ve been doing has a name — and it has limitations." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸ <a href="./01-html-canvas-basics.html">Chapter 3: Your First Simulation</a> ▸ Euler Integration
-    </div>
+    </nav>
 
     <h1>3.5 — Euler Integration</h1>
     <p class="subtitle">What we've been doing has a name — and it has limitations.</p>
@@ -78,17 +80,17 @@ position.y += velocity.y * dt;</code></pre>
     </p>
 
     <div class="demo-area">
-        <canvas id="eulerCanvas" width="760" height="450"></canvas>
+        <canvas id="eulerCanvas" width="760" height="450" role="img" aria-label="Interactive demo: Euler Integration"></canvas>
     </div>
 
     <div class="controls">
         <div class="control-group">
-            <label>Left dt (small, stable)</label>
+            <label for="smallDtSlider">Left dt (small, stable)</label>
             <input type="range" id="smallDtSlider" min="1" max="20" value="4">
             <span class="value-display" id="smallDtVal">4 ms</span>
         </div>
         <div class="control-group">
-            <label>Right dt (large, unstable)</label>
+            <label for="largeDtSlider">Right dt (large, unstable)</label>
             <input type="range" id="largeDtSlider" min="20" max="120" value="50">
             <span class="value-display" id="largeDtVal">50 ms</span>
         </div>
@@ -147,11 +149,11 @@ function totalEnergy(ball, gravity) {
         <li>Why does semi-implicit Euler conserve energy better than explicit Euler for oscillatory systems? (Hint: it's related to the symplectic property — preserving phase-space volume.)</li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="./04-ball-bouncing-2d.html">&larr; Prev: Ball Bouncing</a>
-        <a href="./06-timestep-matters.html">Next: Timestep Matters &rarr;</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./04-ball-bouncing-2d.html">← 3.4 Ball Bouncing</a>
+        <a href="./06-timestep-matters.html">3.6 Timestep Matters →</a>
+    </nav>
+</main>
 
 <script>
     // ── Euler Integration Comparison Demo ──

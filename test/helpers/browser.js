@@ -75,10 +75,12 @@ function installTestClock({ seed }) {
  * @param {number} [options.seed=1] - Seed for Math.random when clock is on
  * @param {boolean} [options.cdn=true] - Set false to simulate an unreachable CDN.
  *     Errors while loading are expected then; otherwise they reject the promise.
+ * @param {boolean} [options.allowErrors] - Don't fail on errors while loading
+ * @param {function} [options.init] - Runs in the page before any lesson code
  * @param {object} [options.context] - Extra Playwright context options
  * @returns {Promise<{page: import('playwright').Page, errors: string[], close: () => Promise<void>}>}
  */
-async function openPage(rel, { clock = false, seed = 1, cdn = true, context = {} } = {}) {
+async function openPage(rel, { clock = false, seed = 1, cdn = true, allowErrors = !cdn, init, context = {} } = {}) {
   const browser = await launch();
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, ...context });
   ctx.setDefaultTimeout(3000); // pages are local: a control that is not there yet never will be
@@ -88,7 +90,8 @@ async function openPage(rel, { clock = false, seed = 1, cdn = true, context = {}
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
 
-  await page.route('https://**', route => {
+  // A regular expression on purpose: the glob 'https://**' matches nothing at all
+  await page.route(/^https?:/, route => {
     const url = route.request().url();
     if (!cdn || !url.startsWith(CDN)) return route.abort();
     return route.fulfill({
@@ -98,9 +101,10 @@ async function openPage(rel, { clock = false, seed = 1, cdn = true, context = {}
     });
   });
   if (clock) await page.addInitScript(installTestClock, { seed });
+  if (init) await page.addInitScript(init);
   // 'load' waits for module scripts, so lesson code has run when this resolves.
   await page.goto(pathToFileURL(path.join(ROOT, rel)).href, { waitUntil: 'load' });
-  if (cdn && errors.length) throw new Error(`${rel} failed to start: ${errors.join(' | ')}`);
+  if (!allowErrors && errors.length) throw new Error(`${rel} failed to start: ${errors.join(' | ')}`);
   return { page, errors, close: () => ctx.close() };
 }
 

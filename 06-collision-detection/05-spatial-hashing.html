@@ -4,15 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>6.5 — Spatial Hashing | 3D Ball Physics</title>
+    <meta name="description" content="A memory-efficient way to do fast broad-phase collision detection — no fixed grid array needed." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸
         <a href="./01-sphere-plane.html">Chapter 6: Collision Detection</a> ▸
         Spatial Hashing
-    </div>
+    </nav>
 
     <h1>6.5 — Spatial Hashing</h1>
     <p class="subtitle">A memory-efficient way to do fast broad-phase collision detection — no fixed grid array needed.</p>
@@ -49,7 +51,7 @@
     </p>
 
     <div class="demo-area">
-        <canvas id="canvas" width="720" height="400"></canvas>
+        <canvas id="canvas" width="720" height="400" role="img" aria-label="Interactive demo: Spatial Hashing"></canvas>
     </div>
     <div class="controls" id="controls"></div>
     <div class="readout" id="readout">
@@ -148,11 +150,11 @@ function simulationStep(dt) {
         <li>Set cell size very large (200px). Many balls share one cell — broad phase becomes less helpful.</li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="./04-narrow-phase.html">← Previous: Narrow Phase</a>
-        <a href="../07-collision-response/01-impulse-resolution.html">Next: Impulse Resolution →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./04-narrow-phase.html">← 6.4 Narrow Phase</a>
+        <a href="../07-collision-response/01-impulse-resolution.html">7.1 Impulse-Based Collision Resolution →</a>
+    </nav>
+</main>
 
 <script src="../lib/demo-utils.js"></script>
 <script>

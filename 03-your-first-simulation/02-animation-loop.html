@@ -4,13 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>3.2 — The Animation Loop | 3D Ball Physics</title>
+    <meta name="description" content="Smooth motion needs a loop: clear, update, draw — 60 times per second." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸ <a href="./01-html-canvas-basics.html">Chapter 3: Your First Simulation</a> ▸ The Animation Loop
-    </div>
+    </nav>
 
     <h1>3.2 — The Animation Loop</h1>
     <p class="subtitle">Smooth motion needs a loop: clear, update, draw — 60 times per second.</p>
@@ -104,12 +106,12 @@ requestAnimationFrame(animate);</code></pre>
     </p>
 
     <div class="demo-area">
-        <canvas id="animCanvas" width="760" height="350"></canvas>
+        <canvas id="animCanvas" width="760" height="350" role="img" aria-label="Interactive demo: The Animation Loop"></canvas>
     </div>
 
     <div class="controls">
         <div class="control-group">
-            <label>Speed (px/s)</label>
+            <label for="speedSlider">Speed (px/s)</label>
             <input type="range" id="speedSlider" min="50" max="500" value="200">
             <span class="value-display" id="speedVal">200 px/s</span>
         </div>
@@ -191,11 +193,11 @@ requestAnimationFrame(animate);</code></pre>
         <li>Try opening this page on two devices (e.g., phone and laptop). With dt, the ball should cross the canvas in the same amount of real time on both.</li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="./01-html-canvas-basics.html">&larr; Prev: HTML Canvas Basics</a>
-        <a href="./03-ball-falling-2d.html">Next: A Ball Falling &rarr;</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./01-html-canvas-basics.html">← 3.1 HTML Canvas Basics</a>
+        <a href="./03-ball-falling-2d.html">3.3 A Ball Falling →</a>
+    </nav>
+</main>
 
 <script>
     // ── Animation Loop Demo ──

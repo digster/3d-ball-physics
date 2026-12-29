@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-motion="user">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>11 · Jointed Player Controller — v1</title>
+  <title>11.1 — Jointed Player Controller | 3D Ball Physics</title>
+  <meta name="description" content="Walk, run, jump and kick with a stick-figure soccer player built from simple joints, in your browser." />
   <style>
     * { box-sizing: border-box; }
     html, body { margin: 0; height: 100%; background: #050a0f; color: #e2e8f0;
@@ -18,7 +19,7 @@
              pointer-events: auto; }
     h1 { font-size: 1rem; font-weight: 700; color: #f8fafc; margin: 0 0 4px 0;
          letter-spacing: 0.01em; }
-    .sub { font-size: 0.73rem; color: #64748b; margin-bottom: 6px; }
+    .sub { font-size: 0.73rem; color: #94a3b8; margin-bottom: 6px; }
     .keys { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px;
             font-size: 0.76rem; color: #94a3b8; align-items: center; }
     kbd { background: #0d1a2e; border: 1px solid #1e3a5f; border-bottom-width: 2px;
@@ -28,14 +29,14 @@
     .state-panel { margin-left: auto; min-width: 140px; text-align: right; }
     .state-val { color: #4ade80; font-family: monospace; font-size: 1.05rem;
                  font-weight: 700; letter-spacing: 0.04em; }
-    .mini { font-size: 0.7rem; color: #64748b; font-family: monospace; margin-top: 2px; }
-    .legend { display: flex; gap: 10px; font-size: 0.7rem; color: #64748b;
+    .mini { font-size: 0.7rem; color: #94a3b8; font-family: monospace; margin-top: 2px; }
+    .legend { display: flex; gap: 10px; font-size: 0.7rem; color: #94a3b8;
               margin-top: 8px; flex-wrap: wrap; }
     .legend span { display: inline-flex; align-items: center; gap: 4px; }
     .legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
-    .back { display: inline-block; margin-bottom: 6px; font-size: 0.72rem;
-            color: #93c5fd; text-decoration: none; letter-spacing: 0.02em; }
-    .back:hover { color: #bfdbfe; text-decoration: underline; }
+    .back { margin-bottom: 6px; font-size: 0.8rem; color: #94a3b8; }
+    .back a { color: #93c5fd; text-decoration: none; }
+    .back a:hover { color: #bfdbfe; text-decoration: underline; }
 
     /* ── Touch controls (only on devices without a mouse) ── */
     #touch { display: none; position: fixed; inset: auto 0 0 0; padding: 16px;
@@ -51,11 +52,13 @@
       .keys, .legend { display: none; }
     }
   </style>
+  <script src="../lib/page.js"></script>
 </head>
 <body>
+  <main>
   <div id="ui">
     <div class="panel">
-      <a class="back" href="../index.html">← Back to course index</a>
+      <nav class="back" aria-label="Previous and next lesson"><a href="../index.html">All lessons</a> · <a href="../10-soccer-simulation/10-final-simulation.html">← 10.10</a> · <a href="./02-skeleton-and-joints.html">11.2 →</a></nav>
       <h1>⚽ Jointed Player Controller · v1</h1>
       <div class="sub">Stick figure with hip / knee / ankle / shoulder / elbow / neck joints.</div>
       <div class="keys">
@@ -98,7 +101,8 @@
     </div>
   </div>
 
-  <canvas id="c"></canvas>
+  <canvas id="c" role="img" aria-label="Game view"></canvas>
+  </main>
 
 <script src="../lib/demo-utils.js"></script>
 <script src="../lib/vec3.js"></script>

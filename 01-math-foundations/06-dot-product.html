@@ -4,13 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>1.6 — The Dot Product | 3D Ball Physics</title>
+    <meta name="description" content="A single number that tells you how much two vectors agree with each other." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸ <a href="./01-number-line.html">Chapter 1: Math Foundations</a> ▸ The Dot Product
-    </div>
+    </nav>
 
     <h1>1.6 — The Dot Product</h1>
     <p class="subtitle">A single number that tells you how much two vectors agree with each other.</p>
@@ -56,17 +58,17 @@
     <table>
         <tr><th>Dot Product</th><th>Angle</th><th>Meaning</th></tr>
         <tr>
-            <td style="color: #22c55e; font-weight: bold;">Positive (&gt; 0)</td>
+            <td style="color: #15803d; font-weight: bold;">Positive (&gt; 0)</td>
             <td>Less than 90&deg;</td>
             <td>Vectors point in <strong>similar</strong> directions</td>
         </tr>
         <tr>
-            <td style="color: #f59e0b; font-weight: bold;">Zero (= 0)</td>
+            <td style="color: #b45309; font-weight: bold;">Zero (= 0)</td>
             <td>Exactly 90&deg;</td>
             <td>Vectors are <strong>perpendicular</strong></td>
         </tr>
         <tr>
-            <td style="color: #ef4444; font-weight: bold;">Negative (&lt; 0)</td>
+            <td style="color: #dc2626; font-weight: bold;">Negative (&lt; 0)</td>
             <td>Greater than 90&deg;</td>
             <td>Vectors point in <strong>opposite</strong> directions</td>
         </tr>
@@ -139,16 +141,16 @@
          ─────────────────────────────────────────────── -->
     <h2>Try It — Drag Both Vectors</h2>
     <p>
-        Drag the tips of vectors <strong style="color:#3b82f6;">A</strong> (blue) and
-        <strong style="color:#ef4444;">B</strong> (red). The readout shows the dot
+        Drag the tips of vectors <strong style="color:#2563eb;">A</strong> (blue) and
+        <strong style="color:#dc2626;">B</strong> (red). The readout shows the dot
         product, angle, and projection. The dot product value is colored:
-        <span style="color:#22c55e; font-weight:bold;">green</span> when positive,
-        <span style="color:#f59e0b; font-weight:bold;">yellow</span> when near zero,
-        and <span style="color:#ef4444; font-weight:bold;">red</span> when negative.
+        <span style="color:#15803d; font-weight:bold;">green</span> when positive,
+        <span style="color:#b45309; font-weight:bold;">yellow</span> when near zero,
+        and <span style="color:#dc2626; font-weight:bold;">red</span> when negative.
     </p>
 
     <div class="demo-area">
-        <canvas id="dotCanvas" width="700" height="400"></canvas>
+        <canvas id="dotCanvas" width="700" height="400" role="img" aria-label="Interactive demo: The Dot Product"></canvas>
     </div>
     <div class="readout" id="readout">
         <span>A &middot; B = 0.00</span>
@@ -243,11 +245,11 @@ console.log(toDegrees(angleBetween(a, b)));  // => 90 (perpendicular)</code></pr
         </li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="./05-vector-operations.html">&larr; Previous: Vector Operations</a>
-        <a href="./07-cross-product.html">Next: The Cross Product &rarr;</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./05-vector-operations.html">← 1.5 Vector Operations</a>
+        <a href="./07-cross-product.html">1.7 The Cross Product →</a>
+    </nav>
+</main>
 
 <script>
     // ── Interactive Dot Product Demo ──

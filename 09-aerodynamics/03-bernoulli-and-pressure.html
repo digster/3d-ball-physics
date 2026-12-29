@@ -3,16 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>9.3 — Bernoulli & Pressure | 3D Ball Physics</title>
+    <title>9.3 — Bernoulli &amp; Pressure | 3D Ball Physics</title>
+    <meta name="description" content="Faster-moving air pushes less. This pressure difference is why spinning balls curve — the foundation of the Magnus effect." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸
         <a href="./01-air-resistance-deep-dive.html">Chapter 9: Aerodynamics</a> ▸
         Bernoulli &amp; Pressure
-    </div>
+    </nav>
 
     <h1>9.3 — Bernoulli &amp; Pressure</h1>
     <p class="subtitle">Faster-moving air pushes less. This pressure difference is why spinning balls curve — the foundation of the Magnus effect.</p>
@@ -73,14 +75,14 @@
     <p>
         A 2D cross-section showing simulated airflow streamlines and pressure field around a spinning ball.
         We ride along with the ball: it flies to the left, so to us the air streams past to the right.
-        Color encodes relative pressure: <span style="color:#3b82f6">blue = low pressure</span> (fast flow),
-        <span style="color:#ef4444">red = high pressure</span> (slow flow).
+        Color encodes relative pressure: <span style="color:#2563eb">blue = low pressure</span> (fast flow),
+        <span style="color:#dc2626">red = high pressure</span> (slow flow).
         The net force arrow shows the resulting Magnus force direction. The spin's effect on the air is
         exaggerated to make it easy to see.
     </p>
 
     <div class="demo-area">
-        <canvas id="canvas" width="720" height="400"></canvas>
+        <canvas id="canvas" width="720" height="400" role="img" aria-label="Interactive demo: Bernoulli &amp; Pressure"></canvas>
     </div>
     <div class="controls" id="controls"></div>
     <div class="readout" id="readout">
@@ -99,11 +101,11 @@
         <li>The Magnus force direction is perpendicular to both the spin axis and the velocity: <code>F = ω × v</code> (cross product).</li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="./02-drag-crisis.html">← Previous: The Drag Crisis</a>
-        <a href="./04-magnus-effect.html">Next: The Magnus Effect →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./02-drag-crisis.html">← 9.2 The Drag Crisis</a>
+        <a href="./04-magnus-effect.html">9.4 The Magnus Effect →</a>
+    </nav>
+</main>
 
 <script src="../lib/demo-utils.js"></script>
 <script>

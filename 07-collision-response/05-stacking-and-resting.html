@@ -3,16 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>7.5 — Stacking & Resting | 3D Ball Physics</title>
+    <title>7.5 — Stacking &amp; Resting Contact | 3D Ball Physics</title>
+    <meta name="description" content="When balls stop moving, we need &quot;sleep states&quot; to prevent simulation drift and save CPU." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸
         <a href="./01-impulse-resolution.html">Chapter 7: Collision Response</a> ▸
         Stacking & Resting
-    </div>
+    </nav>
 
     <h1>7.5 — Stacking & Resting Contact</h1>
     <p class="subtitle">When balls stop moving, we need "sleep states" to prevent simulation drift and save CPU.</p>
@@ -93,7 +95,7 @@ const j = (1 + e) * approachSpeed / (invMassA + invMassB);</code></pre>
     </p>
 
     <div class="demo-area">
-        <canvas id="canvas" width="720" height="400"></canvas>
+        <canvas id="canvas" width="720" height="400" role="img" aria-label="Interactive demo: Stacking &amp; Resting Contact"></canvas>
     </div>
     <div class="controls" id="controls"></div>
     <div class="readout" id="readout">
@@ -114,11 +116,11 @@ const j = (1 + e) * approachSpeed / (invMassA + invMassB);</code></pre>
         <li><strong>Position correction</strong> (7.5): Prevent slow sinking from floating point drift.</li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="./04-multiple-balls.html">← Previous: Multiple Balls</a>
-        <a href="../08-advanced-topics/01-angular-velocity.html">Next: Angular Velocity →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./04-multiple-balls.html">← 7.4 Multiple Balls</a>
+        <a href="../08-advanced-topics/01-angular-velocity.html">8.1 Angular Velocity →</a>
+    </nav>
+</main>
 
 <script src="../lib/demo-utils.js"></script>
 <script>

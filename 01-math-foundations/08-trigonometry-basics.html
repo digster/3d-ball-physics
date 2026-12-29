@@ -4,13 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>1.8 — Trigonometry Basics | 3D Ball Physics</title>
+    <meta name="description" content="Sine, cosine, and the unit circle — the math behind anything that rotates." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸ <a href="./01-number-line.html">Chapter 1: Math Foundations</a> ▸ Trigonometry Basics
-    </div>
+    </nav>
 
     <h1>1.8 — Trigonometry Basics</h1>
     <p class="subtitle">Sine, cosine, and the unit circle — the math behind anything that rotates.</p>
@@ -151,17 +153,17 @@
     <h2>Try It — Unit Circle Explorer</h2>
     <p>
         Drag the point around the circle (or use the slider) to explore how sin and cos change.
-        The <strong style="color:#ef4444;">red line</strong> shows cos (horizontal projection)
-        and the <strong style="color:#3b82f6;">blue line</strong> shows sin (vertical projection).
+        The <strong style="color:#dc2626;">red line</strong> shows cos (horizontal projection)
+        and the <strong style="color:#2563eb;">blue line</strong> shows sin (vertical projection).
     </p>
 
     <div class="demo-area">
-        <canvas id="unit-circle-canvas" width="700" height="440"></canvas>
+        <canvas id="unit-circle-canvas" width="700" height="440" role="img" aria-label="Interactive demo: Trigonometry Basics"></canvas>
     </div>
 
     <div class="controls">
         <div class="control-group" style="min-width: 300px;">
-            <label>Angle</label>
+            <label for="angle-slider">Angle</label>
             <span class="value-display" id="angle-display">0.00&deg; &nbsp;(0.000 rad)</span>
             <input type="range" id="angle-slider" min="0" max="360" step="1" value="0">
         </div>
@@ -231,11 +233,11 @@ console.log(pos);
         </li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="./07-cross-product.html">&larr; Previous: The Cross Product</a>
-        <a href="./09-matrices-transforms.html">Next: Matrices &amp; Transforms &rarr;</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./07-cross-product.html">← 1.7 The Cross Product</a>
+        <a href="./09-matrices-transforms.html">1.9 Matrices &amp; Transforms →</a>
+    </nav>
+</main>
 
 <!-- ================================================================
      2D Canvas Demo — Unit Circle

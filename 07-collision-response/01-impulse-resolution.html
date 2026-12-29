@@ -3,16 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>7.1 — Impulse Resolution | 3D Ball Physics</title>
+    <title>7.1 — Impulse-Based Collision Resolution | 3D Ball Physics</title>
+    <meta name="description" content="An impulse is an instantaneous change in momentum — the cleanest way to handle collisions." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸
         <a href="./01-impulse-resolution.html">Chapter 7: Collision Response</a> ▸
         Impulse Resolution
-    </div>
+    </nav>
 
     <h1>7.1 — Impulse-Based Collision Resolution</h1>
     <p class="subtitle">An impulse is an instantaneous change in momentum — the cleanest way to handle collisions.</p>
@@ -46,7 +48,7 @@
     <p>Two balls approach each other. Press "Step" to advance the simulation frame by frame, or "Play" for real-time. Watch the velocity vectors.</p>
 
     <div class="demo-area">
-        <canvas id="canvas" width="720" height="350"></canvas>
+        <canvas id="canvas" width="720" height="350" role="img" aria-label="Interactive demo: Impulse-Based Collision Resolution"></canvas>
     </div>
     <div class="controls" id="controls"></div>
     <div class="readout" id="readout">
@@ -98,11 +100,11 @@ function resolveSphereSphere(ballA, ballB, contact) {
         <li>Use "Step" mode to trace through one collision frame by frame. Watch the velocity arrow flip.</li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="../06-collision-detection/05-spatial-hashing.html">← Previous: Spatial Hashing</a>
-        <a href="./02-elastic-vs-inelastic.html">Next: Elastic vs Inelastic →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="../06-collision-detection/05-spatial-hashing.html">← 6.5 Spatial Hashing</a>
+        <a href="./02-elastic-vs-inelastic.html">7.2 Elastic vs Inelastic Collisions →</a>
+    </nav>
+</main>
 
 <script src="../lib/demo-utils.js"></script>
 <script>

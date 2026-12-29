@@ -4,13 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>2.1 — What is Simulation? | 3D Ball Physics</title>
+    <meta name="description" content="The difference between telling a ball where to go and letting physics decide." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸ <a href="./01-what-is-simulation.html">Chapter 2: Physics Foundations</a> ▸ What is Simulation?
-    </div>
+    </nav>
 
     <h1>2.1 — What is Simulation?</h1>
     <p class="subtitle">The difference between telling a ball where to go and letting physics decide.</p>
@@ -68,17 +70,17 @@ position += velocity * dt;</code></pre>
     </p>
 
     <div class="demo-area">
-        <canvas id="demoCanvas" width="740" height="400"></canvas>
+        <canvas id="demoCanvas" width="740" height="400" role="img" aria-label="Interactive demo: What is Simulation?"></canvas>
     </div>
 
     <div class="controls">
         <div class="control-group">
-            <label>Gravity (simulation side)</label>
+            <label for="gravitySlider">Gravity (simulation side)</label>
             <input type="range" id="gravitySlider" min="0" max="2000" value="800" step="50">
             <span class="value-display" id="gravityValue">800 px/s²</span>
         </div>
         <div class="control-group">
-            <label>Bounce Restitution</label>
+            <label for="restitutionSlider">Bounce Restitution</label>
             <input type="range" id="restitutionSlider" min="0.3" max="1.0" value="0.85" step="0.05">
             <span class="value-display" id="restitutionValue">0.85</span>
         </div>
@@ -158,11 +160,11 @@ function updateSimulation(dt) {
         and forces. That's what the rest of this chapter covers.
     </p>
 
-    <div class="nav-footer">
-        <span></span>
-        <a href="./02-position-velocity.html">Next: Position & Velocity →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="../01-math-foundations/09-matrices-transforms.html">← 1.9 Matrices &amp; Transforms</a>
+        <a href="./02-position-velocity.html">2.2 Position &amp; Velocity →</a>
+    </nav>
+</main>
 
 <script>
     // ── Animation vs Simulation Side-by-Side Demo ──

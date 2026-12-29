@@ -3,16 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>4.4 — Lighting & Materials | 3D Ball Physics</title>
+    <title>4.4 — Lighting &amp; Materials | 3D Ball Physics</title>
+    <meta name="description" content="Light + material = what you actually see. Without light, everything is invisible." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸
         <a href="./01-how-3d-graphics-work.html">Chapter 4: Entering 3D</a> ▸
         Lighting & Materials
-    </div>
+    </nav>
 
     <h1>4.4 — Lighting & Materials</h1>
     <p class="subtitle">Light + material = what you actually see. Without light, everything is invisible.</p>
@@ -58,7 +60,7 @@
     <h2>Interactive Demo</h2>
     <p>Toggle lights, switch materials, and adjust properties to see the effect.</p>
 
-    <div class="demo-area" id="demo-container" style="height: 450px; position: relative;"></div>
+    <div class="demo-area" id="demo-container" role="group" aria-label="Interactive 3D demo: Lighting &amp; Materials" style="height: 450px; position: relative;"></div>
     <div class="controls" id="controls"></div>
 
     <h2>The Code</h2>
@@ -101,11 +103,11 @@ scene.add(sphere);</code></pre>
         <li>Enable only AmbientLight. Notice there are no shadows — the sphere looks flat.</li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="./03-camera-and-projection.html">← Previous: Camera & Projection</a>
-        <a href="./05-sphere-geometry.html">Next: Sphere Geometry →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./03-camera-and-projection.html">← 4.3 Camera &amp; Projection</a>
+        <a href="./05-sphere-geometry.html">4.5 Sphere Geometry →</a>
+    </nav>
+</main>
 
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.174.0/examples/jsm/"}}
@@ -194,8 +196,11 @@ scene.add(sphere);</code></pre>
             state = !state;
             btn.textContent = state ? 'ON' : 'OFF';
             btn.className = state ? '' : 'secondary';
+            btn.setAttribute('aria-pressed', state);
             onToggle(state);
         });
+        lbl.htmlFor = btn.id = label.replace(/\W+/g, '-'); // names the button for screen readers
+        btn.setAttribute('aria-pressed', initial);
         g.append(lbl, btn);
         panel.appendChild(g);
         return { setState: (v) => { state = v; btn.textContent = v ? 'ON' : 'OFF'; btn.className = v ? '' : 'secondary'; } };
@@ -216,6 +221,7 @@ scene.add(sphere);</code></pre>
             disp.textContent = v.toFixed(2);
             onChange(v);
         });
+        lbl.htmlFor = sl.id = label.replace(/\W+/g, '-'); // names the control for screen readers
         g.append(lbl, disp, sl);
         panel.appendChild(g);
     }
@@ -238,6 +244,7 @@ scene.add(sphere);</code></pre>
     const matLabel = document.createElement('label');
     matLabel.textContent = 'Material';
     const matSel = document.createElement('select');
+    matLabel.htmlFor = matSel.id = 'material';
     [['standard', 'MeshStandardMaterial (PBR)'], ['phong', 'MeshPhongMaterial'], ['basic', 'MeshBasicMaterial']]
         .forEach(([val, txt]) => {
             const opt = document.createElement('option');
@@ -266,6 +273,7 @@ scene.add(sphere);</code></pre>
     colorLabel.textContent = 'Ball Color';
     const colorPicker = document.createElement('input');
     colorPicker.type = 'color';
+    colorLabel.htmlFor = colorPicker.id = 'color';
     colorPicker.value = '#3b82f6';
     colorPicker.style.width = '100%'; colorPicker.style.height = '32px';
     colorPicker.style.border = 'none'; colorPicker.style.borderRadius = '4px'; colorPicker.style.cursor = 'pointer';

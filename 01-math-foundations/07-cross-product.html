@@ -4,13 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>1.7 — The Cross Product | 3D Ball Physics</title>
+    <meta name="description" content="A way to find a vector perpendicular to two others — essential for 3D physics." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸ <a href="./01-number-line.html">Chapter 1: Math Foundations</a> ▸ The Cross Product
-    </div>
+    </nav>
 
     <h1>1.7 — The Cross Product</h1>
     <p class="subtitle">A way to find a vector perpendicular to two others — essential for 3D physics.</p>
@@ -159,29 +161,29 @@
          ============================================================ -->
     <h2>Try It — Interactive Cross Product</h2>
     <p>
-        Adjust the sliders to change vectors <strong style="color:#ef4444;">a</strong> (red) and
-        <strong style="color:#3b82f6;">b</strong> (blue). The resulting cross product
-        <strong style="color:#22c55e;">a &times; b</strong> (green) is always perpendicular to both.
+        Adjust the sliders to change vectors <strong style="color:#dc2626;">a</strong> (red) and
+        <strong style="color:#2563eb;">b</strong> (blue). The resulting cross product
+        <strong style="color:#15803d;">a &times; b</strong> (green) is always perpendicular to both.
         Drag the scene to rotate the camera.
     </p>
 
-    <div class="demo-area" id="demo-container" style="height: 450px; position: relative;"></div>
+    <div class="demo-area" id="demo-container" role="group" aria-label="Interactive 3D demo: The Cross Product" style="height: 450px; position: relative;"></div>
 
     <!-- Sliders for vector a -->
     <div class="controls" id="controls-a">
         <div class="control-group">
-            <label style="color:#ef4444;">A — X</label>
-            <span class="value-display" id="ax-val" style="color:#ef4444;">1.00</span>
+            <label for="ax" style="color:#dc2626;">A — X</label>
+            <span class="value-display" id="ax-val" style="color:#dc2626;">1.00</span>
             <input type="range" id="ax" min="-3" max="3" step="0.1" value="1" style="accent-color:#ef4444;">
         </div>
         <div class="control-group">
-            <label style="color:#ef4444;">A — Y</label>
-            <span class="value-display" id="ay-val" style="color:#ef4444;">0.00</span>
+            <label for="ay" style="color:#dc2626;">A — Y</label>
+            <span class="value-display" id="ay-val" style="color:#dc2626;">0.00</span>
             <input type="range" id="ay" min="-3" max="3" step="0.1" value="0" style="accent-color:#ef4444;">
         </div>
         <div class="control-group">
-            <label style="color:#ef4444;">A — Z</label>
-            <span class="value-display" id="az-val" style="color:#ef4444;">0.00</span>
+            <label for="az" style="color:#dc2626;">A — Z</label>
+            <span class="value-display" id="az-val" style="color:#dc2626;">0.00</span>
             <input type="range" id="az" min="-3" max="3" step="0.1" value="0" style="accent-color:#ef4444;">
         </div>
     </div>
@@ -189,18 +191,18 @@
     <!-- Sliders for vector b -->
     <div class="controls" id="controls-b">
         <div class="control-group">
-            <label style="color:#3b82f6;">B — X</label>
-            <span class="value-display" id="bx-val" style="color:#3b82f6;">0.00</span>
+            <label for="bx" style="color:#2563eb;">B — X</label>
+            <span class="value-display" id="bx-val" style="color:#2563eb;">0.00</span>
             <input type="range" id="bx" min="-3" max="3" step="0.1" value="0" style="accent-color:#3b82f6;">
         </div>
         <div class="control-group">
-            <label style="color:#3b82f6;">B — Y</label>
-            <span class="value-display" id="by-val" style="color:#3b82f6;">1.00</span>
+            <label for="by" style="color:#2563eb;">B — Y</label>
+            <span class="value-display" id="by-val" style="color:#2563eb;">1.00</span>
             <input type="range" id="by" min="-3" max="3" step="0.1" value="1" style="accent-color:#3b82f6;">
         </div>
         <div class="control-group">
-            <label style="color:#3b82f6;">B — Z</label>
-            <span class="value-display" id="bz-val" style="color:#3b82f6;">0.00</span>
+            <label for="bz" style="color:#2563eb;">B — Z</label>
+            <span class="value-display" id="bz-val" style="color:#2563eb;">0.00</span>
             <input type="range" id="bz" min="-3" max="3" step="0.1" value="0" style="accent-color:#3b82f6;">
         </div>
     </div>
@@ -282,11 +284,11 @@ console.log(dot(result, b)); // 0</code></pre>
         </li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="./06-dot-product.html">&larr; Previous: The Dot Product</a>
-        <a href="./08-trigonometry-basics.html">Next: Trigonometry Basics &rarr;</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./06-dot-product.html">← 1.6 The Dot Product</a>
+        <a href="./08-trigonometry-basics.html">1.8 Trigonometry Basics →</a>
+    </nav>
+</main>
 
 <!-- ================================================================
      Three.js via CDN importmap

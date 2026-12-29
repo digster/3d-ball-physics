@@ -3,16 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>7.2 — Elastic vs Inelastic | 3D Ball Physics</title>
+    <title>7.2 — Elastic vs Inelastic Collisions | 3D Ball Physics</title>
+    <meta name="description" content="Energy conservation determines whether a collision is elastic, inelastic, or somewhere in between." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸
         <a href="./01-impulse-resolution.html">Chapter 7: Collision Response</a> ▸
         Elastic vs Inelastic
-    </div>
+    </nav>
 
     <h1>7.2 — Elastic vs Inelastic Collisions</h1>
     <p class="subtitle">Energy conservation determines whether a collision is elastic, inelastic, or somewhere in between.</p>
@@ -38,7 +40,7 @@
     </p>
 
     <div class="demo-area">
-        <canvas id="canvas" width="720" height="360"></canvas>
+        <canvas id="canvas" width="720" height="360" role="img" aria-label="Interactive demo: Elastic vs Inelastic Collisions"></canvas>
     </div>
     <div class="controls" id="controls"></div>
     <div class="readout" id="readout">
@@ -71,11 +73,11 @@ vB_after = v;   // gets all the speed
         <li>Try different mass ratios. When Ball B is much heavier than Ball A, what happens to Ball A?</li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="./01-impulse-resolution.html">← Previous: Impulse Resolution</a>
-        <a href="./03-friction-during-contact.html">Next: Friction During Contact →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./01-impulse-resolution.html">← 7.1 Impulse-Based Collision Resolution</a>
+        <a href="./03-friction-during-contact.html">7.3 Friction During Contact →</a>
+    </nav>
+</main>
 
 <script src="../lib/demo-utils.js"></script>
 <script>

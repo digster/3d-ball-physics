@@ -4,13 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>1.9 — Matrices &amp; Transforms | 3D Ball Physics</title>
+    <meta name="description" content="A matrix is a grid of numbers that moves, rotates, or resizes things." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸ <a href="./01-number-line.html">Chapter 1: Math Foundations</a> ▸ Matrices &amp; Transforms
-    </div>
+    </nav>
 
     <h1>1.9 — Matrices &amp; Transforms</h1>
     <p class="subtitle">A matrix is a grid of numbers that moves, rotates, or resizes things.</p>
@@ -141,38 +143,38 @@
     <h2>Try It — 2D Transform Playground</h2>
     <p>
         Use the sliders to rotate, scale, and translate a shape. Watch the matrix values update
-        live. The <strong style="color:#94a3b8;">grey shape</strong> shows the original position;
-        the <strong style="color:#3b82f6;">blue shape</strong> shows the result after the
+        live. The <strong style="color:#64748b;">grey shape</strong> shows the original position;
+        the <strong style="color:#2563eb;">blue shape</strong> shows the result after the
         transformation.
     </p>
 
     <div class="demo-area">
-        <canvas id="transform-canvas" width="700" height="440"></canvas>
+        <canvas id="transform-canvas" width="700" height="440" role="img" aria-label="Interactive demo: Matrices &amp; Transforms"></canvas>
     </div>
 
     <div class="controls">
         <div class="control-group">
-            <label>Rotation</label>
+            <label for="rot-slider">Rotation</label>
             <span class="value-display" id="rot-val">0&deg;</span>
             <input type="range" id="rot-slider" min="-180" max="180" step="1" value="0">
         </div>
         <div class="control-group">
-            <label>Scale X</label>
+            <label for="sx-slider">Scale X</label>
             <span class="value-display" id="sx-val">1.00</span>
             <input type="range" id="sx-slider" min="-2" max="3" step="0.05" value="1">
         </div>
         <div class="control-group">
-            <label>Scale Y</label>
+            <label for="sy-slider">Scale Y</label>
             <span class="value-display" id="sy-val">1.00</span>
             <input type="range" id="sy-slider" min="-2" max="3" step="0.05" value="1">
         </div>
         <div class="control-group">
-            <label>Translate X</label>
+            <label for="tx-slider">Translate X</label>
             <span class="value-display" id="tx-val">0</span>
             <input type="range" id="tx-slider" min="-150" max="150" step="1" value="0">
         </div>
         <div class="control-group">
-            <label>Translate Y</label>
+            <label for="ty-slider">Translate Y</label>
             <span class="value-display" id="ty-val">0</span>
             <input type="range" id="ty-slider" min="-150" max="150" step="1" value="0">
         </div>
@@ -263,11 +265,11 @@ console.log(rotated);
         </li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="./08-trigonometry-basics.html">&larr; Previous: Trigonometry Basics</a>
-        <a href="../02-physics-foundations/01-what-is-simulation.html">Next: What Is a Simulation? &rarr;</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./08-trigonometry-basics.html">← 1.8 Trigonometry Basics</a>
+        <a href="../02-physics-foundations/01-what-is-simulation.html">2.1 What is Simulation? →</a>
+    </nav>
+</main>
 
 <!-- ================================================================
      2D Canvas Demo — Transform Playground

@@ -3,16 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>8.2 — Torque & Rolling | 3D Ball Physics</title>
+    <title>8.2 — Torque &amp; Rolling | 3D Ball Physics</title>
+    <meta name="description" content="Friction at the contact point creates torque — and torque makes balls roll instead of slide." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸
         <a href="./01-angular-velocity.html">Chapter 8: Advanced Topics</a> ▸
         Torque & Rolling
-    </div>
+    </nav>
 
     <h1>8.2 — Torque & Rolling</h1>
     <p class="subtitle">Friction at the contact point creates torque — and torque makes balls roll instead of slide.</p>
@@ -63,7 +65,7 @@
     </p>
 
     <div class="demo-area">
-        <canvas id="canvas" width="720" height="380"></canvas>
+        <canvas id="canvas" width="720" height="380" role="img" aria-label="Interactive demo: Torque &amp; Rolling"></canvas>
     </div>
     <div class="controls" id="controls"></div>
     <div class="readout" id="readout">
@@ -117,11 +119,11 @@ function rollStep(ball, slope_angle, dt) {
         <li>Steepen the slope to 60°. Does rolling still converge before the bottom?</li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="./01-angular-velocity.html">← Previous: Angular Velocity</a>
-        <a href="./03-constraints.html">Next: Constraints →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./01-angular-velocity.html">← 8.1 Angular Velocity</a>
+        <a href="./03-constraints.html">8.3 Constraints →</a>
+    </nav>
+</main>
 
 <script src="../lib/demo-utils.js"></script>
 <script>

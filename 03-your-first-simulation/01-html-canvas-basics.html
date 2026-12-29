@@ -4,13 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>3.1 — HTML Canvas Basics | 3D Ball Physics</title>
+    <meta name="description" content="The &lt;canvas&gt; element is your drawing surface — let&#x27;s learn to use it." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸ <a href="./01-html-canvas-basics.html">Chapter 3: Your First Simulation</a> ▸ HTML Canvas Basics
-    </div>
+    </nav>
 
     <h1>3.1 — HTML Canvas Basics</h1>
     <p class="subtitle">The <code>&lt;canvas&gt;</code> element is your drawing surface — let's learn to use it.</p>
@@ -97,22 +99,22 @@ ctx.fill();</code></pre>
     </p>
 
     <div class="demo-area">
-        <canvas id="shapesCanvas" width="760" height="400"></canvas>
+        <canvas id="shapesCanvas" width="760" height="400" role="img" aria-label="Interactive demo: HTML Canvas Basics"></canvas>
     </div>
 
     <div class="controls">
         <div class="control-group">
-            <label>Circle Radius</label>
+            <label for="circleRadius">Circle Radius</label>
             <input type="range" id="circleRadius" min="10" max="100" value="50">
             <span class="value-display" id="circleRadiusVal">50 px</span>
         </div>
         <div class="control-group">
-            <label>Rectangle Width</label>
+            <label for="rectWidth">Rectangle Width</label>
             <input type="range" id="rectWidth" min="30" max="250" value="140">
             <span class="value-display" id="rectWidthVal">140 px</span>
         </div>
         <div class="control-group">
-            <label>Rectangle Height</label>
+            <label for="rectHeight">Rectangle Height</label>
             <input type="range" id="rectHeight" min="20" max="180" value="90">
             <span class="value-display" id="rectHeightVal">90 px</span>
         </div>
@@ -163,11 +165,11 @@ ctx.stroke();</code></pre>
         <li>Can you draw a semicircle? (Hint: change the end angle from <code>Math.PI * 2</code> to <code>Math.PI</code>.)</li>
     </ol>
 
-    <div class="nav-footer">
-        <span></span>
-        <a href="./02-animation-loop.html">Next: The Animation Loop &rarr;</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="../02-physics-foundations/07-momentum.html">← 2.7 Momentum</a>
+        <a href="./02-animation-loop.html">3.2 The Animation Loop →</a>
+    </nav>
+</main>
 
 <script>
     // ── Interactive Shape Drawing Demo ──

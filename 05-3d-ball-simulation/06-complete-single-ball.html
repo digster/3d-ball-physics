@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>5.6 — Complete Single Ball Demo | 3D Ball Physics</title>
+    <meta name="description" content="Everything together: gravity, bouncing, drag, friction, and restitution in a polished interactive demo." />
     <link rel="stylesheet" href="../style.css">
     <style>
         /* Extra styles for this polished demo */
@@ -27,7 +28,7 @@
             line-height: 1.7;
             backdrop-filter: blur(4px);
         }
-        #hud .label { color: #64748b; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; }
+        #hud .label { color: #94a3b8; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; }
         #hud .val { color: #3b82f6; font-weight: bold; }
         #instructions {
             position: absolute;
@@ -42,14 +43,15 @@
             white-space: nowrap;
         }
     </style>
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸
         <a href="./01-ball-falling-3d.html">Chapter 5: 3D Ball Simulation</a> ▸
         Complete Single Ball Demo
-    </div>
+    </nav>
 
     <h1>5.6 — Complete Single Ball Demo</h1>
     <p class="subtitle">Everything together: gravity, bouncing, drag, friction, and restitution in a polished interactive demo.</p>
@@ -61,7 +63,7 @@
     </p>
 
     <!-- The 3D scene fills the full demo area -->
-    <div class="demo-area" id="scene-container" style="padding:0;overflow:hidden;">
+    <div class="demo-area" id="scene-container" role="group" aria-label="Interactive 3D demo: Complete Single Ball Demo" style="padding:0;overflow:hidden;">
         <div id="hud">
             <div class="label">Velocity</div>
             <div id="hud-vel" class="val">0.00 m/s</div>
@@ -135,11 +137,11 @@ function physicsStep(dt) {
     }
 }</code></pre>
 
-    <div class="nav-footer">
-        <a href="./05-restitution.html">← Previous: Restitution</a>
-        <a href="../06-collision-detection/01-sphere-plane.html">Next: Collision Detection →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./05-restitution.html">← 5.5 Coefficient of Restitution</a>
+        <a href="../06-collision-detection/01-sphere-plane.html">6.1 Sphere vs Plane →</a>
+    </nav>
+</main>
 
 <script src="../lib/demo-utils.js"></script>
 <script type="importmap">

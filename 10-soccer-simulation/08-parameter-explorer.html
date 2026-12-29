@@ -3,57 +3,40 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lesson 10.8 — Ball Parameter Explorer</title>
+  <title>10.8 — Ball Parameter Explorer | 3D Ball Physics</title>
+  <meta name="description" content="Experiment with every physical parameter simultaneously — see side view and top view together, with instant trajectory updates." />
   <link rel="stylesheet" href="../style.css" />
+  <link rel="stylesheet" href="../dark.css" />
   <style>
-    body { background: #0f1117; color: #e2e8f0; font-family: 'Segoe UI', system-ui, sans-serif; margin: 0; padding: 0; }
     .page-wrap { max-width: 1100px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
-    h1 { font-size: 2rem; font-weight: 700; color: #f8fafc; margin-bottom: 0.25rem; }
-    .subtitle { color: #94a3b8; margin-bottom: 2rem; font-size: 1.05rem; }
-    h2 { font-size: 1.25rem; font-weight: 600; color: #cbd5e1; margin: 2rem 0 0.75rem; border-left: 3px solid #22c55e; padding-left: 0.75rem; }
-    p { line-height: 1.75; color: #cbd5e1; margin: 0.5rem 0 1rem; }
-
-    /* ── Main layout ── */
-    .explorer { display: grid; grid-template-columns: 280px 1fr; gap: 1.25rem; align-items: start; }
-    @media (max-width: 720px) { .explorer { grid-template-columns: 1fr; } }
-
-    /* ── Sidebar controls ── */
+    .explorer { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 1.25rem; align-items: start; }
     .sidebar { background: #0d1420; border: 1px solid #1e2a3a; border-radius: 12px; overflow: hidden; position: sticky; top: 1rem; }
     .sidebar-section { padding: 0.85rem 1rem; border-bottom: 1px solid #1e2a3a; }
     .sidebar-section:last-child { border-bottom: none; }
-    .section-title { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.07em; color: #475569; margin-bottom: 0.6rem; }
+    .section-title { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--color-text-secondary); margin-bottom: 0.6rem; }
     .ctrl-row { display: flex; flex-direction: column; margin-bottom: 0.5rem; }
-    .ctrl-row label { display: flex; justify-content: space-between; font-size: 0.82rem; color: #94a3b8; margin-bottom: 0.2rem; }
-    .ctrl-row label span { color: #e2e8f0; font-family: monospace; font-size: 0.8rem; }
-    input[type=range] { width: 100%; accent-color: #22c55e; cursor: pointer; height: 4px; }
-
-    /* ── Preset chips ── */
     .preset-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0.7rem 1rem; background: #080d18; border-bottom: 1px solid #1e2a3a; }
-    .chip { background: #141e2e; border: 1px solid #1e3a5f; border-radius: 20px; padding: 0.25rem 0.7rem; font-size: 0.78rem; color: #64748b; cursor: pointer; transition: all 0.16s; }
-    .chip:hover { border-color: #22c55e; color: #4ade80; background: #1a2a1e; }
-
-    /* ── Main canvas area ── */
     .main-panel { display: flex; flex-direction: column; gap: 1rem; }
     #traj-canvas { display: block; width: 100%; border-radius: 10px; background: #0a0f1a; border: 1px solid #1e2a3a; }
-    #top-canvas  { display: block; width: 100%; border-radius: 10px; background: #0a0f1a; border: 1px solid #1e2a3a; }
-
-    /* ── Stats strip ── */
-    .stats-strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.5rem; }
+    #top-canvas { display: block; width: 100%; border-radius: 10px; background: #0a0f1a; border: 1px solid #1e2a3a; }
+    .stats-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 0.5rem; }
     .stat-cell { background: #0d1420; border: 1px solid #1e2a3a; border-radius: 8px; padding: 0.55rem 0.7rem; }
-    .stat-cell .sl { font-size: 0.7rem; color: #475569; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.2rem; }
+    .stat-cell .sl { font-size: 0.7rem; color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.2rem; }
     .stat-cell .sv { font-size: 0.92rem; color: #93c5fd; font-family: monospace; font-weight: 600; }
-
-    .nav-row { display: flex; justify-content: space-between; margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid #1e2a3a; }
-    .nav-btn { background: #1e2433; border: 1px solid #334155; border-radius: 8px; padding: 0.6rem 1.2rem; color: #93c5fd; text-decoration: none; font-size: 0.9rem; transition: background 0.2s; }
-    .nav-btn:hover { background: #243050; }
-    .chapter-badge { display: inline-block; background: #14532d; color: #4ade80; border-radius: 6px; padding: 0.2rem 0.7rem; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.04em; margin-bottom: 1rem; }
+    @media (max-width: 720px) { .explorer { grid-template-columns: minmax(0, 1fr); } .sidebar { position: static; } }
   </style>
+  <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="page-wrap">
+<main class="page-wrap">
 
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="../index.html">Home</a> ▸
+    <a href="./01-soccer-ball-geometry.html">Chapter 10: Soccer Simulation</a> ▸
+    Ball Parameter Explorer
+  </nav>
   <div class="chapter-badge">Chapter 10 · Soccer Simulation</div>
-  <h1>Lesson 10.8 — Ball Parameter Explorer</h1>
+  <h1>10.8 — Ball Parameter Explorer</h1>
   <p class="subtitle">Experiment with every physical parameter simultaneously — see side view and top view together, with instant trajectory updates.</p>
 
   <p>
@@ -66,7 +49,7 @@
 
   <!-- Preset chips -->
   <div class="preset-chips">
-    <strong style="color:#475569;font-size:0.75rem;align-self:center">Famous kicks:</strong>
+    <strong style="color:var(--color-text-secondary);font-size:0.75rem;align-self:center">Famous kicks:</strong>
     <button class="chip" id="pre-carlos">Roberto Carlos '97</button>
     <button class="chip" id="pre-ronaldo">Ronaldo Knuckleball</button>
     <button class="chip" id="pre-beckham">Beckham Bend</button>
@@ -82,32 +65,32 @@
 
       <div class="sidebar-section">
         <div class="section-title">Launch</div>
-        <div class="ctrl-row"><label>Speed <span id="lbl-spd">28</span> m/s</label><input type="range" id="sl-spd" min="5" max="50" step="0.5" value="28"/></div>
-        <div class="ctrl-row"><label>Vertical angle <span id="lbl-vang">22</span>°</label><input type="range" id="sl-vang" min="2" max="75" step="1" value="22"/></div>
-        <div class="ctrl-row"><label>Aim: right (+) / left (−) <span id="lbl-hang">0</span>°</label><input type="range" id="sl-hang" min="-30" max="30" step="1" value="0"/></div>
+        <div class="ctrl-row"><label for="sl-spd">Speed <span id="lbl-spd">28</span> m/s</label><input type="range" id="sl-spd" min="5" max="50" step="0.5" value="28"/></div>
+        <div class="ctrl-row"><label for="sl-vang">Vertical angle <span id="lbl-vang">22</span>°</label><input type="range" id="sl-vang" min="2" max="75" step="1" value="22"/></div>
+        <div class="ctrl-row"><label for="sl-hang">Aim: right (+) / left (−) <span id="lbl-hang">0</span>°</label><input type="range" id="sl-hang" min="-30" max="30" step="1" value="0"/></div>
       </div>
 
       <div class="sidebar-section">
         <div class="section-title">Spin</div>
-        <div class="ctrl-row"><label>Topspin (+) / backspin (−) <span id="lbl-spinTop">0</span> rad/s</label><input type="range" id="sl-spinTop" min="-80" max="80" step="5" value="0"/></div>
-        <div class="ctrl-row"><label>Sidespin: left (+) / right (−) <span id="lbl-spinSide">0</span> rad/s</label><input type="range" id="sl-spinSide" min="-80" max="80" step="5" value="0"/></div>
-        <div class="ctrl-row"><label>Spin decay k <span id="lbl-kd">0.08</span></label><input type="range" id="sl-kd" min="0" max="0.4" step="0.01" value="0.08"/></div>
+        <div class="ctrl-row"><label for="sl-spinTop">Topspin (+) / backspin (−) <span id="lbl-spinTop">0</span> rad/s</label><input type="range" id="sl-spinTop" min="-80" max="80" step="5" value="0"/></div>
+        <div class="ctrl-row"><label for="sl-spinSide">Sidespin: left (+) / right (−) <span id="lbl-spinSide">0</span> rad/s</label><input type="range" id="sl-spinSide" min="-80" max="80" step="5" value="0"/></div>
+        <div class="ctrl-row"><label for="sl-kd">Spin decay k <span id="lbl-kd">0.08</span></label><input type="range" id="sl-kd" min="0" max="0.4" step="0.01" value="0.08"/></div>
       </div>
 
       <div class="sidebar-section">
         <div class="section-title">Ball Properties</div>
-        <div class="ctrl-row"><label>Mass <span id="lbl-mass">0.43</span> kg</label><input type="range" id="sl-mass" min="0.2" max="1.0" step="0.01" value="0.43"/></div>
-        <div class="ctrl-row"><label>Radius <span id="lbl-rad">0.11</span> m</label><input type="range" id="sl-rad" min="0.05" max="0.20" step="0.005" value="0.11"/></div>
-        <div class="ctrl-row"><label>Drag coeff Cd <span id="lbl-cd">0.2</span></label><input type="range" id="sl-cd" min="0.05" max="0.8" step="0.01" value="0.2"/></div>
-        <div class="ctrl-row"><label>Magnus strength (1 = real) <span id="lbl-ms">1</span></label><input type="range" id="sl-ms" min="0" max="2" step="0.05" value="1"/></div>
-        <div class="ctrl-row"><label>Knuckle wobble (1 = real) <span id="lbl-kn">0</span></label><input type="range" id="sl-kn" min="0" max="2" step="0.1" value="0"/></div>
-        <div class="ctrl-row"><label>Restitution e <span id="lbl-rest">0.7</span></label><input type="range" id="sl-rest" min="0.1" max="0.95" step="0.05" value="0.7"/></div>
+        <div class="ctrl-row"><label for="sl-mass">Mass <span id="lbl-mass">0.43</span> kg</label><input type="range" id="sl-mass" min="0.2" max="1.0" step="0.01" value="0.43"/></div>
+        <div class="ctrl-row"><label for="sl-rad">Radius <span id="lbl-rad">0.11</span> m</label><input type="range" id="sl-rad" min="0.05" max="0.20" step="0.005" value="0.11"/></div>
+        <div class="ctrl-row"><label for="sl-cd">Drag coeff Cd <span id="lbl-cd">0.2</span></label><input type="range" id="sl-cd" min="0.05" max="0.8" step="0.01" value="0.2"/></div>
+        <div class="ctrl-row"><label for="sl-ms">Magnus strength (1 = real) <span id="lbl-ms">1</span></label><input type="range" id="sl-ms" min="0" max="2" step="0.05" value="1"/></div>
+        <div class="ctrl-row"><label for="sl-kn">Knuckle wobble (1 = real) <span id="lbl-kn">0</span></label><input type="range" id="sl-kn" min="0" max="2" step="0.1" value="0"/></div>
+        <div class="ctrl-row"><label for="sl-rest">Restitution e <span id="lbl-rest">0.7</span></label><input type="range" id="sl-rest" min="0.1" max="0.95" step="0.05" value="0.7"/></div>
       </div>
 
       <div class="sidebar-section">
         <div class="section-title">Environment</div>
-        <div class="ctrl-row"><label>Wind (head−/tail+) <span id="lbl-wind">0</span> m/s</label><input type="range" id="sl-wind" min="-15" max="15" step="0.5" value="0"/></div>
-        <div class="ctrl-row"><label>Altitude <span id="lbl-alt">0</span> m</label><input type="range" id="sl-alt" min="0" max="4000" step="50" value="0"/></div>
+        <div class="ctrl-row"><label for="sl-wind">Wind (head−/tail+) <span id="lbl-wind">0</span> m/s</label><input type="range" id="sl-wind" min="-15" max="15" step="0.5" value="0"/></div>
+        <div class="ctrl-row"><label for="sl-alt">Altitude <span id="lbl-alt">0</span> m</label><input type="range" id="sl-alt" min="0" max="4000" step="50" value="0"/></div>
       </div>
 
     </div>
@@ -125,21 +108,21 @@
       </div>
 
       <!-- Side view canvas -->
-      <canvas id="traj-canvas" width="760" height="300"></canvas>
+      <canvas id="traj-canvas" width="760" height="300" role="img" aria-label="Chart: the flight seen from the side"></canvas>
 
       <!-- Top view canvas -->
-      <canvas id="top-canvas" width="760" height="220"></canvas>
+      <canvas id="top-canvas" width="760" height="220" role="img" aria-label="Chart: the flight seen from above"></canvas>
 
     </div>
   </div>
 
   <!-- Navigation -->
-  <div class="nav-row">
-    <a href="07-goal-collision.html" class="nav-btn">← 10.7 Goal Collisions</a>
-    <a href="09-slow-motion.html" class="nav-btn">10.9 Slow Motion →</a>
-  </div>
+  <nav class="nav-row" aria-label="Previous and next lesson">
+    <a href="./07-goal-collision.html" class="nav-btn">← 10.7 Goal Post &amp; Net Collisions</a>
+    <a href="./09-slow-motion.html" class="nav-btn">10.9 Slow Motion &amp; Replay →</a>
+  </nav>
 
-</div><!-- /page-wrap -->
+</main>
 
 <script src="../lib/vec3.js"></script>
 <script src="../lib/aerodynamics.js"></script>

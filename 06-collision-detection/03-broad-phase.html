@@ -3,16 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>6.3 — Broad Phase | 3D Ball Physics</title>
+    <title>6.3 — Broad Phase Collision Detection | 3D Ball Physics</title>
+    <meta name="description" content="With many balls, checking every pair is too slow. The broad phase quickly eliminates pairs that can&#x27;t possibly collide." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸
         <a href="./01-sphere-plane.html">Chapter 6: Collision Detection</a> ▸
         Broad Phase
-    </div>
+    </nav>
 
     <h1>6.3 — Broad Phase Collision Detection</h1>
     <p class="subtitle">With many balls, checking every pair is too slow. The broad phase quickly eliminates pairs that can't possibly collide.</p>
@@ -59,7 +61,7 @@
     </p>
 
     <div class="demo-area">
-        <canvas id="canvas" width="720" height="400"></canvas>
+        <canvas id="canvas" width="720" height="400" role="img" aria-label="Interactive demo: Broad Phase Collision Detection"></canvas>
     </div>
     <div class="controls" id="controls"></div>
     <div class="readout" id="readout">
@@ -132,11 +134,11 @@ for (const ballA of balls) {
         <li>Change the cell size to very large. What happens?</li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="./02-sphere-sphere.html">← Previous: Sphere vs Sphere</a>
-        <a href="./04-narrow-phase.html">Next: Narrow Phase →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./02-sphere-sphere.html">← 6.2 Sphere vs Sphere</a>
+        <a href="./04-narrow-phase.html">6.4 Narrow Phase →</a>
+    </nav>
+</main>
 
 <script src="../lib/demo-utils.js"></script>
 <script>

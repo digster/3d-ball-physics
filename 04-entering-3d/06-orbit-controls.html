@@ -4,15 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>4.6 — OrbitControls | 3D Ball Physics</title>
+    <meta name="description" content="Drag to orbit, scroll to zoom, right-click to pan — interactive 3D navigation." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸
         <a href="./01-how-3d-graphics-work.html">Chapter 4: Entering 3D</a> ▸
         OrbitControls
-    </div>
+    </nav>
 
     <h1>4.6 — OrbitControls</h1>
     <p class="subtitle">Drag to orbit, scroll to zoom, right-click to pan — interactive 3D navigation.</p>
@@ -73,7 +75,7 @@ renderer.setAnimationLoop(animate);</code></pre>
         a ball on a floor with an interactive camera. Drag the scene to explore it.
     </p>
 
-    <div class="demo-area" id="demo-container" style="height: 480px; position: relative;">
+    <div class="demo-area" id="demo-container" role="group" aria-label="Interactive 3D demo: OrbitControls" style="height: 480px; position: relative;">
         <div style="position:absolute;bottom:12px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.5);color:white;padding:6px 14px;border-radius:20px;font-size:0.8rem;pointer-events:none;">
             Drag to orbit · Scroll to zoom · Right-drag to pan
         </div>
@@ -97,11 +99,11 @@ renderer.setAnimationLoop(animate);</code></pre>
         the ball actually fall, bounce, and move realistically.
     </p>
 
-    <div class="nav-footer">
-        <a href="./05-sphere-geometry.html">← Previous: Sphere Geometry</a>
-        <a href="../05-3d-ball-simulation/01-ball-falling-3d.html">Next: Ball Falling in 3D →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./05-sphere-geometry.html">← 4.5 Sphere Geometry</a>
+        <a href="../05-3d-ball-simulation/01-ball-falling-3d.html">5.1 Ball Falling in 3D →</a>
+    </nav>
+</main>
 
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.174.0/examples/jsm/"}}
@@ -189,8 +191,11 @@ renderer.setAnimationLoop(animate);</code></pre>
             state = !state;
             btn.textContent = state ? 'ON' : 'OFF';
             btn.className = state ? '' : 'secondary';
+            btn.setAttribute('aria-pressed', state);
             onToggle(state);
         });
+        lbl.htmlFor = btn.id = label.replace(/\W+/g, '-'); // names the button for screen readers
+        btn.setAttribute('aria-pressed', initial);
         g.append(lbl, btn);
         panel.appendChild(g);
     }
@@ -207,6 +212,7 @@ renderer.setAnimationLoop(animate);</code></pre>
             disp.textContent = v.toFixed(2);
             onChange(v);
         });
+        lbl.htmlFor = sl.id = label.replace(/\W+/g, '-'); // names the control for screen readers
         g.append(lbl, disp, sl);
         panel.appendChild(g);
     }

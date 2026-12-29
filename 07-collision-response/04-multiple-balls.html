@@ -4,15 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>7.4 — Multiple Balls | 3D Ball Physics</title>
+    <meta name="description" content="Scaling to N balls — managing an array and resolving all pairwise collisions per frame." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸
         <a href="./01-impulse-resolution.html">Chapter 7: Collision Response</a> ▸
         Multiple Balls
-    </div>
+    </nav>
 
     <h1>7.4 — Multiple Balls</h1>
     <p class="subtitle">Scaling to N balls — managing an array and resolving all pairwise collisions per frame.</p>
@@ -67,7 +69,7 @@
     <p>Click anywhere to drop a ball. Watch them collide and interact.</p>
 
     <div class="demo-area">
-        <canvas id="canvas" width="720" height="400"></canvas>
+        <canvas id="canvas" width="720" height="400" role="img" aria-label="Interactive demo: Multiple Balls"></canvas>
     </div>
     <div class="controls" id="controls"></div>
     <div class="readout" id="readout">
@@ -83,11 +85,11 @@
         <li>Add a large ball (slider) among the small ones. It pushes them around like a bowling ball.</li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="./03-friction-during-contact.html">← Previous: Friction During Contact</a>
-        <a href="./05-stacking-and-resting.html">Next: Stacking & Resting →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./03-friction-during-contact.html">← 7.3 Friction During Contact</a>
+        <a href="./05-stacking-and-resting.html">7.5 Stacking &amp; Resting Contact →</a>
+    </nav>
+</main>
 
 <script src="../lib/demo-utils.js"></script>
 <script>

@@ -4,15 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>8.4 — Performance | 3D Ball Physics</title>
+    <meta name="description" content="100 balls, 60 fps. The three bottlenecks: O(N²) collisions, per-draw-call overhead, and garbage collection." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸
         <a href="./01-angular-velocity.html">Chapter 8: Advanced Topics</a> ▸
         Performance
-    </div>
+    </nav>
 
     <h1>8.4 — Performance</h1>
     <p class="subtitle">100 balls, 60 fps. The three bottlenecks: O(N²) collisions, per-draw-call overhead, and garbage collection.</p>
@@ -116,7 +118,7 @@ class BallPool {
     </p>
 
     <div class="demo-area">
-        <canvas id="canvas" width="720" height="400"></canvas>
+        <canvas id="canvas" width="720" height="400" role="img" aria-label="Interactive demo: Performance"></canvas>
     </div>
     <div class="controls" id="controls"></div>
     <div class="readout" id="readout">
@@ -146,11 +148,11 @@ class BallPool {
         Only optimize the dominant cost — spending time on a 2% bottleneck is wasted.
     </div>
 
-    <div class="nav-footer">
-        <a href="./03-constraints.html">← Previous: Constraints</a>
-        <a href="./05-multi-ball-capstone.html">Next: Multi-Ball Capstone →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./03-constraints.html">← 8.3 Constraints</a>
+        <a href="./05-multi-ball-capstone.html">8.5 Multi-Ball Capstone →</a>
+    </nav>
+</main>
 
 <script src="../lib/demo-utils.js"></script>
 <script>
