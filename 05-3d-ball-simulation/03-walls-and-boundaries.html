@@ -3,16 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>5.3 — Walls & Boundaries | 3D Ball Physics</title>
+    <title>5.3 — Walls &amp; Boundaries | 3D Ball Physics</title>
+    <meta name="description" content="Build a box and watch the ball ricochet inside it." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸
         <a href="./01-ball-falling-3d.html">Chapter 5: 3D Ball Simulation</a> ▸
         Walls & Boundaries
-    </div>
+    </nav>
 
     <h1>5.3 — Walls & Boundaries</h1>
     <p class="subtitle">Build a box and watch the ball ricochet inside it.</p>
@@ -49,7 +51,7 @@
     <h2>Interactive Demo</h2>
     <p>The ball bounces inside a wireframe box. Drag to rotate the camera. Use the controls to launch it.</p>
 
-    <div class="demo-area" id="demo-container" style="height: 480px; position: relative;"></div>
+    <div class="demo-area" id="demo-container" role="group" aria-label="Interactive 3D demo: Walls &amp; Boundaries" style="height: 480px; position: relative;"></div>
     <div class="controls" id="controls"></div>
     <div class="readout" id="readout">
         <span>Speed: 0.00</span>
@@ -118,12 +120,13 @@ function resolveBoxCollisions(ball) {
         <li>Try gravity = 0. The ball flies in straight lines, bouncing like a billiard ball.</li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="./02-floor-collision-3d.html">← Previous: Floor Collision</a>
-        <a href="./04-drag-and-friction.html">Next: Drag & Friction →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./02-floor-collision-3d.html">← 5.2 Floor Collision</a>
+        <a href="./04-drag-and-friction.html">5.4 Drag &amp; Friction →</a>
+    </nav>
+</main>
 
+<script src="../lib/demo-utils.js"></script>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.174.0/examples/jsm/"}}
 </script>
@@ -186,8 +189,8 @@ function resolveBoxCollisions(ball) {
     let trailCount = 0;
 
     // Physics state
-    let ballPos = new THREE.Vector3(0, 0, 0);
-    let ballVel = new THREE.Vector3(3, 5, 2);
+    const ballPos = new THREE.Vector3(0, 0, 0);
+    const ballVel = new THREE.Vector3(3, 5, 2);
     let bounces = 0;
     let gravity = 9.8;
     let restitution = 0.8;
@@ -236,17 +239,6 @@ function resolveBoxCollisions(ball) {
     orbit.target.set(0, 0, 0);
 
     const panel = document.getElementById('controls');
-    function mkSlider(label, min, max, value, step, onChange) {
-        const g = document.createElement('div'); g.className = 'control-group';
-        const lbl = document.createElement('label'); lbl.textContent = label;
-        const disp = document.createElement('span'); disp.className = 'value-display';
-        disp.textContent = value.toFixed(step < 1 ? 2 : 1);
-        const sl = document.createElement('input');
-        sl.type = 'range'; sl.min = min; sl.max = max; sl.step = step; sl.value = value;
-        sl.addEventListener('input', () => { const v = parseFloat(sl.value); disp.textContent = v.toFixed(step < 1 ? 2 : 1); onChange(v); });
-        g.append(lbl, disp, sl);
-        panel.appendChild(g);
-    }
     function mkBtn(label, onClick, secondary = false) {
         const g = document.createElement('div'); g.className = 'control-group';
         const btn = document.createElement('button');
@@ -255,8 +247,8 @@ function resolveBoxCollisions(ball) {
         g.appendChild(btn); panel.appendChild(g);
     }
 
-    mkSlider('Gravity', 0, 20, 9.8, 0.1, v => { gravity = v; });
-    mkSlider('Restitution', 0.1, 1.0, 0.8, 0.01, v => { restitution = v; });
+    DemoUI.createSlider(panel, 'Gravity', { min: 0, max: 20, value: 9.8, step: 0.1 }, v => { gravity = v; });
+    DemoUI.createSlider(panel, 'Restitution', { min: 0.1, max: 1.0, value: 0.8, step: 0.01 }, v => { restitution = v; });
     mkBtn('Reset', () => resetBall(false));
     mkBtn('Random Throw', () => resetBall(true), true);
 

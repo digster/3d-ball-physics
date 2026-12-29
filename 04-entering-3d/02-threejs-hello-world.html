@@ -4,13 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>4.2 — Three.js Hello World | 3D Ball Physics</title>
+    <meta name="description" content="Your first 3D scene in 10 lines of code." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸ <a href="./01-how-3d-graphics-work.html">Chapter 4: Entering 3D</a> ▸ Three.js Hello World
-    </div>
+    </nav>
 
     <h1>4.2 — Three.js Hello World</h1>
     <p class="subtitle">Your first 3D scene in 10 lines of code.</p>
@@ -113,23 +115,23 @@ renderer.setAnimationLoop(animate);</code></pre>
         3D scene. Use the sliders to change the rotation speed on each axis.
     </p>
 
-    <div class="demo-area" id="demoContainer" style="position:relative; height:450px;">
+    <div class="demo-area" id="demoContainer" role="group" aria-label="Interactive 3D demo: Three.js Hello World" style="position:relative; height:450px;">
         <!-- Three.js canvas is injected here -->
     </div>
 
     <div class="controls">
         <div class="control-group">
-            <label>X Rotation Speed</label>
+            <label for="rotX">X Rotation Speed</label>
             <input type="range" id="rotX" min="0" max="100" value="30">
             <span class="value-display" id="rotXVal">0.010</span>
         </div>
         <div class="control-group">
-            <label>Y Rotation Speed</label>
+            <label for="rotY">Y Rotation Speed</label>
             <input type="range" id="rotY" min="0" max="100" value="30">
             <span class="value-display" id="rotYVal">0.010</span>
         </div>
         <div class="control-group">
-            <label>Cube Color</label>
+            <label for="cubeColor">Cube Color</label>
             <input type="color" id="cubeColor" value="#22c55e">
         </div>
         <div class="control-group" style="justify-content: flex-end;">
@@ -220,11 +222,11 @@ renderer.setAnimationLoop(animate);</code></pre>
         <li>Try changing <code>BoxGeometry(1, 1, 1)</code> to <code>BoxGeometry(2, 0.5, 1)</code> in your own copy — what shape do you get?</li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="./01-how-3d-graphics-work.html">&larr; Prev: How 3D Graphics Work</a>
-        <a href="./03-camera-and-projection.html">Next: Camera &amp; Projection &rarr;</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./01-how-3d-graphics-work.html">← 4.1 How 3D Graphics Work</a>
+        <a href="./03-camera-and-projection.html">4.3 Camera &amp; Projection →</a>
+    </nav>
+</main>
 
 <!-- ════════════════════════════════════════════════
      Three.js Scene Script

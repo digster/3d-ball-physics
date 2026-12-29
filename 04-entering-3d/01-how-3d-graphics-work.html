@@ -4,13 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>4.1 — How 3D Graphics Work | 3D Ball Physics</title>
+    <meta name="description" content="From vertices to pixels — the journey of a 3D scene onto your screen." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸ <a href="./01-how-3d-graphics-work.html">Chapter 4: Entering 3D</a> ▸ How 3D Graphics Work
-    </div>
+    </nav>
 
     <h1>4.1 — How 3D Graphics Work</h1>
     <p class="subtitle">From vertices to pixels — the journey of a 3D scene onto your screen.</p>
@@ -89,17 +91,17 @@
     </p>
 
     <div class="demo-area">
-        <canvas id="wireframeCanvas" width="760" height="450"></canvas>
+        <canvas id="wireframeCanvas" width="760" height="450" role="img" aria-label="Interactive demo: How 3D Graphics Work"></canvas>
     </div>
 
     <div class="controls">
         <div class="control-group">
-            <label>Detail Level</label>
+            <label for="detailSlider">Detail Level</label>
             <input type="range" id="detailSlider" min="0" max="5" step="1" value="0">
             <span class="value-display" id="detailVal">Cube (8 vertices)</span>
         </div>
         <div class="control-group">
-            <label>Rotation Speed</label>
+            <label for="speedSlider">Rotation Speed</label>
             <input type="range" id="speedSlider" min="0" max="100" value="30">
             <span class="value-display" id="speedVal">30%</span>
         </div>
@@ -142,11 +144,11 @@
         <li>Watch the face count as you increase detail. How does the triangle count grow compared to the number of vertices?</li>
     </ol>
 
-    <div class="nav-footer">
-        <span></span>
-        <a href="./02-threejs-hello-world.html">Next: Three.js Hello World &rarr;</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="../03-your-first-simulation/08-rk4-integration.html">← 3.8 RK4 Integration</a>
+        <a href="./02-threejs-hello-world.html">4.2 Three.js Hello World →</a>
+    </nav>
+</main>
 
 <script>
     // ── Wireframe 3D Viewer (Pure 2D Canvas) ──
@@ -312,7 +314,7 @@
      * @returns {{ x: number, y: number, depth: number }}
      */
     function project(v, rotX, rotY) {
-        let [x, y, z] = v;
+        const [x, y, z] = v;
 
         // Rotate around Y axis
         const cosY = Math.cos(rotY), sinY = Math.sin(rotY);

@@ -4,13 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>3.7 — Verlet Integration | 3D Ball Physics</title>
+    <meta name="description" content="A method that uses position history instead of velocity — and conserves energy better." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸ <a href="./01-html-canvas-basics.html">Chapter 3: Your First Simulation</a> ▸ Verlet Integration
-    </div>
+    </nav>
 
     <h1>3.7 — Verlet Integration</h1>
     <p class="subtitle">A method that uses position history instead of velocity — and conserves energy better.</p>
@@ -54,6 +56,12 @@ ball.yPrev = temp;                             // Old current becomes previous</
     <pre><code>// Derive velocity from position history
 const velocity = (ball.y - ball.yPrev) / dt;</code></pre>
 
+    <p>
+        This is the <em>average</em> velocity over the last step, so it lags half a step behind the position.
+        When you need the velocity right now, for example at a bounce, add what acceleration did in that half step:
+        <code>velocity + 0.5 * gravity * dt</code>.
+    </p>
+
     <h2>Advantages and Disadvantages</h2>
 
     <h3>Advantages</h3>
@@ -86,17 +94,17 @@ const velocity = (ball.y - ball.yPrev) / dt;</code></pre>
     </p>
 
     <div class="demo-area">
-        <canvas id="verletCanvas" width="760" height="450"></canvas>
+        <canvas id="verletCanvas" width="760" height="450" role="img" aria-label="Interactive demo: Verlet Integration"></canvas>
     </div>
 
     <div class="controls">
         <div class="control-group">
-            <label>Restitution</label>
+            <label for="restitSlider">Restitution</label>
             <input type="range" id="restitSlider" min="70" max="100" value="95">
             <span class="value-display" id="restitVal">0.95</span>
         </div>
         <div class="control-group">
-            <label>Gravity (px/s&sup2;)</label>
+            <label for="gravSlider">Gravity (px/s&sup2;)</label>
             <input type="range" id="gravSlider" min="200" max="1200" value="500" step="50">
             <span class="value-display" id="gravVal">500</span>
         </div>
@@ -108,66 +116,56 @@ const velocity = (ball.y - ball.yPrev) / dt;</code></pre>
     <div class="readout" id="readout">
         <span>Euler E: --</span>
         <span>Verlet E: --</span>
-        <span>Drift: --</span>
+        <span>Difference: --</span>
     </div>
 
     <h2>The Code</h2>
     <pre><code>// ── Verlet Integration Loop ──
 
-// State: current and previous position (no explicit velocity)
-let ball = {
-    x: centerX,
-    y: 50,
-    xPrev: centerX,  // Previous position (start stationary)
-    yPrev: 50,
-    radius: 16
-};
-
 const FIXED_DT = 1 / 120;
 const gravity = 500;
 
-function verletStep(ball, dt) {
-    // Save current position
-    const tempX = ball.x;
-    const tempY = ball.y;
+// State: current and previous position (no explicit velocity)
+let ball = { y: 50, yPrev: 50, radius: 16 };
+setVelocity(ball, 0, FIXED_DT);
 
-    // Verlet formula: x_new = 2*x - x_prev + a*dt²
-    ball.x = 2 * ball.x - ball.xPrev;        // No x-acceleration
-    ball.y = 2 * ball.y - ball.yPrev + gravity * dt * dt;
-
-    // Store old position as previous
-    ball.xPrev = tempX;
-    ball.yPrev = tempY;
-
-    // Floor collision
-    if (ball.y + ball.radius > floorY) {
-        ball.y = floorY - ball.radius;
-        // Derive velocity, reverse it, apply restitution
-        const vy = (ball.y - ball.yPrev) / dt;
-        ball.yPrev = ball.y + vy * restitution * dt;
-    }
+// Velocity right now: the last step's average plus half a step of gravity
+function getVelocity(ball, dt) {
+    return (ball.y - ball.yPrev) / dt + 0.5 * gravity * dt;
 }
 
-// Derive velocity for display
-function getVelocity(ball, dt) {
-    return {
-        vx: (ball.x - ball.xPrev) / dt,
-        vy: (ball.y - ball.yPrev) / dt
-    };
+// The reverse: pick the previous position that belongs to a velocity.
+// Every Verlet simulation needs this twice: at the start, and at each bounce.
+function setVelocity(ball, vy, dt) {
+    ball.yPrev = ball.y - vy * dt + 0.5 * gravity * dt * dt;
+}
+
+function verletStep(ball, dt) {
+    // Verlet formula: y_new = 2*y - y_prev + a*dt²
+    const temp = ball.y;
+    ball.y = 2 * ball.y - ball.yPrev + gravity * dt * dt;
+    ball.yPrev = temp;
+
+    // Floor collision: read the velocity, turn it around, write it back.
+    // Don't move ball.y before reading it, or most of the speed is lost!
+    const vy = getVelocity(ball, dt);
+    if (ball.y + ball.radius > floorY && vy > 0) {
+        setVelocity(ball, -vy * restitution, dt);
+    }
 }</code></pre>
 
     <h2>Exercises</h2>
     <ol>
-        <li>Set restitution to 1.0 (perfectly elastic). Does Euler maintain constant energy? Does Verlet?</li>
+        <li>Set restitution to 1.0 (perfectly elastic) and wait 30 seconds. Does Euler maintain constant energy? Does Verlet?</li>
         <li>Watch the energy graphs for 30 seconds at restitution 0.95. Which method's energy stays closer to the expected decay?</li>
         <li>Verlet integration is the basis for most cloth simulations. Why would "just moving positions" be useful for cloth constraints? (Hint: think about keeping particles at a fixed distance.)</li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="./06-timestep-matters.html">&larr; Prev: Timestep Matters</a>
-        <a href="./08-rk4-integration.html">Next: RK4 Integration &rarr;</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./06-timestep-matters.html">← 3.6 Timestep Matters</a>
+        <a href="./08-rk4-integration.html">3.8 RK4 Integration →</a>
+    </nav>
+</main>
 
 <script>
     // ── Euler vs. Verlet Comparison Demo ──
@@ -192,6 +190,9 @@ function getVelocity(ball, dt) {
     let restitution = 0.95;
     const FIXED_DT = 1 / 120;
     const MAX_HISTORY = 250;
+    // Gravity alone gives a resting ball this much speed per step. Slower bounces than
+    // twice that are not bounces any more.
+    const restingSpeed = () => 2 * gravity * FIXED_DT;
 
     // --- Euler ball ---
     let eulerBall = { x: halfW / 2, y: 40, vy: 0, radius: 16 };
@@ -227,18 +228,24 @@ function getVelocity(ball, dt) {
         eulerBall.vy += gravity * FIXED_DT;
         eulerBall.y += eulerBall.vy * FIXED_DT;
 
-        // Floor
-        if (eulerBall.y + eulerBall.radius > floorY) {
-            eulerBall.y = floorY - eulerBall.radius;
+        // Floor: turn around if still moving down
+        if (eulerBall.y + eulerBall.radius > floorY && eulerBall.vy > 0) {
             eulerBall.vy *= -restitution;
-            if (Math.abs(eulerBall.vy) < 3) eulerBall.vy = 0;
+            if (Math.abs(eulerBall.vy) < restingSpeed()) {
+                eulerBall.y = floorY - eulerBall.radius;
+                eulerBall.vy = 0;
+            }
         }
+    }
 
-        // Ceiling
-        if (eulerBall.y - eulerBall.radius < 0) {
-            eulerBall.y = eulerBall.radius;
-            eulerBall.vy *= -restitution;
-        }
+    /** Velocity right now: the last step's average plus half a step of gravity */
+    function verletVelocity() {
+        return (verletBall.y - verletBall.yPrev) / FIXED_DT + 0.5 * gravity * FIXED_DT;
+    }
+
+    /** Pick the previous position that belongs to a given velocity */
+    function setVerletVelocity(vy) {
+        verletBall.yPrev = verletBall.y - vy * FIXED_DT + 0.5 * gravity * FIXED_DT * FIXED_DT;
     }
 
     /**
@@ -251,24 +258,16 @@ function getVelocity(ball, dt) {
         verletBall.y = 2 * verletBall.y - verletBall.yPrev + gravity * FIXED_DT * FIXED_DT;
         verletBall.yPrev = tempY;
 
-        // Floor collision
-        if (verletBall.y + verletBall.radius > floorY) {
-            verletBall.y = floorY - verletBall.radius;
-            // Derive velocity, apply restitution, encode back into yPrev
-            const vy = (verletBall.y - verletBall.yPrev) / FIXED_DT;
-            if (Math.abs(vy) < 3) {
-                // Near rest: stop movement
-                verletBall.yPrev = verletBall.y;
+        // Floor: read the velocity, turn it around, write it back
+        const vy = verletVelocity();
+        if (verletBall.y + verletBall.radius > floorY && vy > 0) {
+            const rebound = -vy * restitution;
+            if (Math.abs(rebound) < restingSpeed()) {
+                verletBall.y = floorY - verletBall.radius;
+                setVerletVelocity(0);
             } else {
-                verletBall.yPrev = verletBall.y + vy * restitution * FIXED_DT;
+                setVerletVelocity(rebound);
             }
-        }
-
-        // Ceiling
-        if (verletBall.y - verletBall.radius < 0) {
-            verletBall.y = verletBall.radius;
-            const vy = (verletBall.y - verletBall.yPrev) / FIXED_DT;
-            verletBall.yPrev = verletBall.y + vy * restitution * FIXED_DT;
         }
     }
 
@@ -364,20 +363,23 @@ function getVelocity(ball, dt) {
     function resetAll() {
         eulerBall = { x: halfW / 2, y: 40, vy: 0, radius: 16 };
         verletBall = { x: halfW + halfW / 2, y: 40, yPrev: 40, radius: 16 };
+        setVerletVelocity(0);
         energyHistoryEuler = [];
         energyHistoryVerlet = [];
         accumulator = 0;
         lastTime = performance.now();
+        gravity = parseInt(gravSlider.value);
         initialEnergy = calcEnergy(40, 0);
     }
 
     initialEnergy = calcEnergy(40, 0);
+    setVerletVelocity(0); // start from rest
 
     /**
      * Main animation loop.
      */
     function animate(currentTime) {
-        let realDt = Math.min((currentTime - lastTime) / 1000, 0.25);
+        const realDt = Math.min((currentTime - lastTime) / 1000, 0.25);
         lastTime = currentTime;
 
         gravity = parseInt(gravSlider.value);
@@ -393,8 +395,7 @@ function getVelocity(ball, dt) {
 
         // Track energy
         const eulerE = calcEnergy(eulerBall.y, eulerBall.vy);
-        const verletVy = (verletBall.y - verletBall.yPrev) / FIXED_DT;
-        const verletE = calcEnergy(verletBall.y, verletVy);
+        const verletE = calcEnergy(verletBall.y, verletVelocity());
 
         energyHistoryEuler.push(eulerE);
         energyHistoryVerlet.push(verletE);
@@ -430,12 +431,12 @@ function getVelocity(ball, dt) {
 
         // Readout
         const drift = energyHistoryEuler.length > 10
-            ? Math.round(eulerE - verletE)
+            ? Math.round(Math.abs(eulerE - verletE))
             : '--';
         const spans = readout.querySelectorAll('span');
         spans[0].textContent = `Euler E: ${Math.round(eulerE)}`;
         spans[1].textContent = `Verlet E: ${Math.round(verletE)}`;
-        spans[2].textContent = `Drift: ${drift}`;
+        spans[2].textContent = `Difference: ${drift}`;
 
         requestAnimationFrame(animate);
     }
@@ -447,6 +448,7 @@ function getVelocity(ball, dt) {
 
     gravSlider.addEventListener('input', () => {
         gravValEl.textContent = gravSlider.value;
+        resetAll(); // Verlet's hidden velocity depends on gravity, so start over
     });
 
     verletResetBtn.addEventListener('click', resetAll);
@@ -455,6 +457,9 @@ function getVelocity(ball, dt) {
 
     // Start
     requestAnimationFrame(animate);
+
+    // Open the DevTools console and look inside `demo`
+    window.demo = { balls: () => [eulerBall, verletBall] };
 </script>
 </body>
 </html>

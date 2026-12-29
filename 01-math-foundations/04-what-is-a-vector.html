@@ -4,13 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>1.4 — What is a Vector? | 3D Ball Physics</title>
+    <meta name="description" content="A vector is an arrow: it has direction and length. That&#x27;s it." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸ <a href="./01-number-line.html">Chapter 1: Math Foundations</a> ▸ What is a Vector?
-    </div>
+    </nav>
 
     <h1>1.4 — What is a Vector?</h1>
     <p class="subtitle">A vector is an arrow: it has direction and length. That's it.</p>
@@ -130,7 +132,7 @@
     </p>
 
     <div class="demo-area">
-        <canvas id="vectorCanvas" width="700" height="400"></canvas>
+        <canvas id="vectorCanvas" width="700" height="400" role="img" aria-label="Interactive demo: What is a Vector?"></canvas>
     </div>
     <div class="readout" id="readout">
         <span>vector: {0.00, 0.00}</span>
@@ -229,11 +231,11 @@ console.log(displacement(a, b));   // { x: 3, y: 2 }</code></pre>
         <li>What is the magnitude of that displacement? (Answer: <code>&radic;(16 + 4) = &radic;20 &approx; 4.47</code>)</li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="./03-3d-coordinates.html">&larr; Previous: 3D Coordinates</a>
-        <a href="./05-vector-operations.html">Next: Vector Operations &rarr;</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./03-3d-coordinates.html">← 1.3 3D Coordinates</a>
+        <a href="./05-vector-operations.html">1.5 Vector Operations →</a>
+    </nav>
+</main>
 
 <script>
     // ── Interactive Vector Demo ──

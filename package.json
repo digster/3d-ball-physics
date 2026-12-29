@@ -1,0 +1,24 @@
+{
+  "name": "3d-ball-physics",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Dev tooling only. The course itself has no build step and no runtime dependencies.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "test": "node --test --test-reporter=spec \"test/**/*.test.js\"",
+    "test:unit": "node --test --test-reporter=spec \"test/unit/*.test.js\"",
+    "test:lessons": "node --test --test-reporter=spec \"test/lessons/*.test.js\"",
+    "test:site": "node --test --test-reporter=spec \"test/site/*.test.js\""
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "globals": "17.15.1",
+    "playwright": "1.63.0",
+    "three": "0.174.0"
+  }
+}

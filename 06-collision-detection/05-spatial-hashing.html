@@ -4,15 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>6.5 — Spatial Hashing | 3D Ball Physics</title>
+    <meta name="description" content="A memory-efficient way to do fast broad-phase collision detection — no fixed grid array needed." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸
         <a href="./01-sphere-plane.html">Chapter 6: Collision Detection</a> ▸
         Spatial Hashing
-    </div>
+    </nav>
 
     <h1>6.5 — Spatial Hashing</h1>
     <p class="subtitle">A memory-efficient way to do fast broad-phase collision detection — no fixed grid array needed.</p>
@@ -45,11 +47,11 @@
 
     <h2>Live Demo — Many Balls Bouncing</h2>
     <p>
-        Balls bouncing in a box using spatial hashing for collision detection. Click cells to see which balls they contain. FPS counter shows performance.
+        Balls bouncing in a box using spatial hashing for collision detection. Darker cells hold more balls. Click a cell to see which balls it contains, and click it again to deselect it.
     </p>
 
     <div class="demo-area">
-        <canvas id="canvas" width="720" height="400"></canvas>
+        <canvas id="canvas" width="720" height="400" role="img" aria-label="Interactive demo: Spatial Hashing"></canvas>
     </div>
     <div class="controls" id="controls"></div>
     <div class="readout" id="readout">
@@ -57,6 +59,8 @@
         <span>Cell size: 60px</span>
         <span>Occupied cells: 0</span>
         <span>Pairs checked: 0</span>
+        <span>FPS: --</span>
+        <span>Selected cell: none</span>
     </div>
 
     <h2>The Full SpatialHashGrid Code (3D)</h2>
@@ -148,12 +152,13 @@ function simulationStep(dt) {
         <li>Set cell size very large (200px). Many balls share one cell — broad phase becomes less helpful.</li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="./04-narrow-phase.html">← Previous: Narrow Phase</a>
-        <a href="../07-collision-response/01-impulse-resolution.html">Next: Impulse Resolution →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./04-narrow-phase.html">← 6.4 Narrow Phase</a>
+        <a href="../07-collision-response/01-impulse-resolution.html">7.1 Impulse-Based Collision Resolution →</a>
+    </nav>
+</main>
 
+<script src="../lib/demo-utils.js"></script>
 <script>
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
@@ -204,6 +209,7 @@ function simulationStep(dt) {
     let pairsChecked = 0;
     let lastTime = performance.now();
     let fps = 0;
+    let selected = null; // the clicked cell, as { cx, cy }
     let fpsFrames = 0;
     let fpsLast = performance.now();
 
@@ -282,12 +288,29 @@ function simulationStep(dt) {
             ctx.stroke();
         }
 
+        // The clicked cell and the balls registered in it
+        let contents = 'none';
+        if (selected) {
+            const inside = hashGrid.cells.get(`${selected.cx},${selected.cy}`) ?? [];
+            contents = `(${selected.cx}, ${selected.cy}) with ${inside.length} ball${inside.length === 1 ? '' : 's'}`;
+            ctx.strokeStyle = '#ea580c';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(selected.cx * cellSizePx, selected.cy * cellSizePx, cellSizePx, cellSizePx);
+            for (const b of inside) {
+                ctx.beginPath();
+                ctx.arc(b.x, b.y, BALL_RADIUS + 3, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+        }
+
         // Readout
         const ro = document.getElementById('readout');
         ro.children[0].textContent = `Balls: ${numBalls}`;
         ro.children[1].textContent = `Cell size: ${cellSizePx}px`;
         ro.children[2].textContent = `Occupied cells: ${hashGrid.cells.size}`;
         ro.children[3].textContent = `Pairs checked (this frame): ${pairsChecked}`;
+        ro.children[4].textContent = `FPS: ${fps}`;
+        ro.children[5].textContent = `Selected cell: ${contents}`;
     }
 
     function loop(now) {
@@ -307,18 +330,18 @@ function simulationStep(dt) {
     }
     requestAnimationFrame((t) => { lastTime = t; loop(t); });
 
+    canvas.addEventListener('click', e => {
+        const rect = canvas.getBoundingClientRect();
+        const cx = Math.floor((e.clientX - rect.left) * (canvas.width / rect.width) / cellSizePx);
+        const cy = Math.floor((e.clientY - rect.top) * (canvas.height / rect.height) / cellSizePx);
+        selected = selected?.cx === cx && selected?.cy === cy ? null : { cx, cy };
+    });
+    canvas.style.cursor = 'pointer';
+
     // UI
     const panel = document.getElementById('controls');
-    function mkSlider(label, min, max, value, step, onChange) {
-        const g = document.createElement('div'); g.className = 'control-group';
-        const lbl = document.createElement('label'); lbl.textContent = label;
-        const disp = document.createElement('span'); disp.className = 'value-display'; disp.textContent = value;
-        const sl = document.createElement('input'); sl.type = 'range'; sl.min = min; sl.max = max; sl.step = step; sl.value = value;
-        sl.addEventListener('input', () => { const v = parseInt(sl.value); disp.textContent = v; onChange(v); });
-        g.append(lbl, disp, sl); panel.appendChild(g);
-    }
-    mkSlider('Number of Balls', 20, 150, 80, 5, v => { numBalls = v; balls = makeBalls(v); });
-    mkSlider('Cell Size (px)', 20, 200, 60, 5, v => { cellSizePx = v; });
+    DemoUI.createSlider(panel, 'Number of Balls', { min: 20, max: 150, value: 80, step: 5 }, v => { numBalls = v; balls = makeBalls(v); });
+    DemoUI.createSlider(panel, 'Cell Size (px)', { min: 20, max: 200, value: 60, step: 5 }, v => { cellSizePx = v; });
 </script>
 </body>
 </html>

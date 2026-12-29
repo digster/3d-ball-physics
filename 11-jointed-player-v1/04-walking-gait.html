@@ -3,54 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lesson 11.4 — Walking &amp; Running Gait</title>
+  <title>11.4 — Walking &amp; Running Gait | 3D Ball Physics</title>
+  <meta name="description" content="A believable walk cycle is almost entirely sines and cosines. One phase variable drives every limb, and the trick is keeping the knee bends locked to the forward swing." />
   <link rel="stylesheet" href="../style.css" />
-  <style>
-    body { background: #0f1117; color: #e2e8f0; font-family: 'Segoe UI', system-ui, sans-serif; margin: 0; padding: 0; }
-    .page-wrap { max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
-    h1 { font-size: 2rem; font-weight: 700; color: #f8fafc; margin-bottom: 0.25rem; }
-    .subtitle { color: #94a3b8; margin-bottom: 2rem; font-size: 1.05rem; }
-    h2 { font-size: 1.3rem; font-weight: 600; color: #cbd5e1; margin: 2rem 0 0.75rem; border-left: 3px solid #22c55e; padding-left: 0.75rem; }
-    p  { line-height: 1.75; color: #cbd5e1; margin: 0.5rem 0 1rem; }
-    code { background: #1e2a3a; padding: 0.15em 0.4em; border-radius: 4px; font-size: 0.88em; color: #93c5fd; }
-    pre  { background: #0d1420; border: 1px solid #1e2a3a; border-radius: 8px; padding: 1rem 1.25rem; overflow-x: auto; margin: 1rem 0; }
-    pre code { background: transparent; padding: 0; color: #cbd5e1; font-size: 0.85rem; line-height: 1.6; display: block; }
-
-    .formula-box { background: #1e2433; border: 1px solid #334155; border-radius: 8px; padding: 1rem 1.5rem; margin: 1rem 0; font-family: 'Courier New', monospace; font-size: 0.92rem; color: #93c5fd; }
-    .formula-box .label { color: #94a3b8; font-size: 0.78rem; font-family: inherit; display: block; margin-bottom: 0.25rem; }
-
-    .insight { background: #1a2533; border-left: 4px solid #22c55e; border-radius: 0 8px 8px 0; padding: 1rem 1.25rem; margin: 1.25rem 0; }
-    .insight strong { color: #4ade80; }
-
-    table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.88rem; }
-    th, td { text-align: left; padding: 0.55rem 0.75rem; border-bottom: 1px solid #1e2a3a; color: #cbd5e1; }
-    th { color: #94a3b8; font-weight: 600; background: #0d1420; }
-    td code { font-size: 0.82rem; }
-
-    ul, ol { color: #cbd5e1; line-height: 1.9; padding-left: 1.5rem; }
-    li { margin-bottom: 0.25rem; }
-
-    .nav-row { display: flex; justify-content: space-between; margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid #1e2a3a; }
-    .nav-btn { background: #1e2433; border: 1px solid #334155; border-radius: 8px; padding: 0.6rem 1.2rem; color: #93c5fd; text-decoration: none; font-size: 0.9rem; transition: background 0.2s; }
-    .nav-btn:hover { background: #243050; }
-    .chapter-badge { display: inline-block; background: #14532d; color: #4ade80; border-radius: 6px; padding: 0.2rem 0.7rem; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.04em; margin-bottom: 1rem; }
-
-    .breadcrumb { font-size: 0.82rem; color: #64748b; margin-bottom: 1rem; }
-    .breadcrumb a { color: #93c5fd; text-decoration: none; }
-    .breadcrumb a:hover { text-decoration: underline; }
-  </style>
+  <link rel="stylesheet" href="../dark.css" />
+  <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="page-wrap">
+<main class="page-wrap">
 
-  <div class="breadcrumb">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
     <a href="../index.html">Home</a> ▸
     <a href="./index.html">Chapter 11: Player Figures &amp; Interaction</a> ▸
     Walking &amp; Running Gait
-  </div>
+  </nav>
 
   <div class="chapter-badge">Chapter 11 · Player Figures &amp; Interaction</div>
-  <h1>Lesson 11.4 — Walking &amp; Running Gait</h1>
+  <h1>11.4 — Walking &amp; Running Gait</h1>
   <p class="subtitle">A believable walk cycle is almost entirely sines and cosines. One phase variable drives every limb, and the trick is keeping the knee bends locked to the forward swing.</p>
 
   <!-- ═══════════════════════════════════════════════════ -->
@@ -184,11 +153,11 @@ applyLimbs(
   </div>
 
   <!-- Navigation -->
-  <div class="nav-row">
+  <nav class="nav-row" aria-label="Previous and next lesson">
     <a href="./03-forward-kinematics.html" class="nav-btn">← 11.3 Forward Kinematics &amp; Poses</a>
     <a href="./05-kicking-animation.html" class="nav-btn">11.5 Kicking Animation &amp; Impulse →</a>
-  </div>
+  </nav>
 
-</div><!-- /page-wrap -->
+</main>
 </body>
 </html>

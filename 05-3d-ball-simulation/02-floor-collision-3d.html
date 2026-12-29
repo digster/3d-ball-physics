@@ -4,13 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>5.2 — Floor Collision | 3D Ball Physics</title>
+    <meta name="description" content="Detect when the ball hits the ground, bounce it back up." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸ <a href="./01-ball-falling-3d.html">Chapter 5: 3D Ball Simulation</a> ▸ Floor Collision
-    </div>
+    </nav>
 
     <h1>5.2 — Floor Collision</h1>
     <p class="subtitle">Detect when the ball hits the ground, bounce it back up.</p>
@@ -102,17 +104,17 @@ renderer.shadowMap.enabled = true;</code></pre>
         it sticks on impact. Drag to orbit the camera.
     </p>
 
-    <div class="demo-area" id="demo-container" style="position: relative; height: 450px; cursor: grab;">
+    <div class="demo-area" id="demo-container" role="group" aria-label="Interactive 3D demo: Floor Collision" style="position: relative; height: 450px; cursor: grab;">
     </div>
 
     <div class="controls">
         <div class="control-group">
-            <label>Restitution (bounciness)</label>
+            <label for="restitSlider">Restitution (bounciness)</label>
             <input type="range" id="restitSlider" min="0" max="100" value="75">
             <span class="value-display" id="restitVal">0.75</span>
         </div>
         <div class="control-group">
-            <label>Drop Height</label>
+            <label for="heightSlider">Drop Height</label>
             <input type="range" id="heightSlider" min="1" max="10" value="6" step="0.5">
             <span class="value-display" id="heightVal">6.0</span>
         </div>
@@ -175,11 +177,11 @@ function updatePhysics(dt) {
         <li>Why does the velocity threshold (<code>0.1</code>) matter? Without it, the ball would keep micro-bouncing forever, never truly resting.</li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="./01-ball-falling-3d.html">&larr; Prev: Ball Falling in 3D</a>
-        <a href="./03-walls-and-boundaries.html">Next: Walls & Boundaries &rarr;</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./01-ball-falling-3d.html">← 5.1 Ball Falling in 3D</a>
+        <a href="./03-walls-and-boundaries.html">5.3 Walls &amp; Boundaries →</a>
+    </nav>
+</main>
 
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.174.0/examples/jsm/"}}

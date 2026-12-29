@@ -4,13 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>2.6 — Energy Conservation | 3D Ball Physics</title>
+    <meta name="description" content="Energy can&#x27;t be created or destroyed — it just changes form." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸ <a href="./01-what-is-simulation.html">Chapter 2: Physics Foundations</a> ▸ Energy Conservation
-    </div>
+    </nav>
 
     <h1>2.6 — Energy Conservation</h1>
     <p class="subtitle">Energy can't be created or destroyed — it just changes form.</p>
@@ -117,17 +119,17 @@
     </p>
 
     <div class="demo-area">
-        <canvas id="demoCanvas" width="740" height="450"></canvas>
+        <canvas id="demoCanvas" width="740" height="450" role="img" aria-label="Interactive demo: Energy Conservation"></canvas>
     </div>
 
     <div class="controls">
         <div class="control-group">
-            <label>Restitution (e)</label>
+            <label for="restitutionSlider">Restitution (e)</label>
             <input type="range" id="restitutionSlider" min="0.5" max="1.0" value="0.90" step="0.01">
             <span class="value-display" id="restitutionValue">0.90</span>
         </div>
         <div class="control-group">
-            <label>Ball Mass</label>
+            <label for="massSlider">Ball Mass</label>
             <input type="range" id="massSlider" min="1" max="10" value="3" step="0.5">
             <span class="value-display" id="massValue">3.0 kg</span>
         </div>
@@ -177,11 +179,11 @@ if (ball.y + ball.radius > floorY) {
         <li>Increase mass. Does the ball bounce higher or lower? Why? (Hint: both KE and PE scale with mass.)</li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="./05-forces.html">← Previous: Forces</a>
-        <a href="./07-momentum.html">Next: Momentum →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./05-forces.html">← 2.5 Forces</a>
+        <a href="./07-momentum.html">2.7 Momentum →</a>
+    </nav>
+</main>
 
 <script>
     // ── Energy Conservation Demo ──

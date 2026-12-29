@@ -4,13 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>3.8 — RK4 Integration | 3D Ball Physics</title>
+    <meta name="description" content="The fourth-order Runge-Kutta method — when you need extreme accuracy." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸ <a href="./01-html-canvas-basics.html">Chapter 3: Your First Simulation</a> ▸ RK4 Integration
-    </div>
+    </nav>
 
     <h1>3.8 — RK4 Integration</h1>
     <p class="subtitle">The fourth-order Runge-Kutta method — when you need extreme accuracy.</p>
@@ -86,7 +88,7 @@ function springDeriv(state) {
     <h2>When to Use RK4</h2>
     <ul>
         <li><strong>Orbital mechanics</strong>: planets orbiting a star need high accuracy over many periods</li>
-        <li><strong>Stiff springs</strong>: high spring constants cause Euler to explode; RK4 handles them</li>
+        <li><strong>Stiff springs</strong>: high spring constants make explicit Euler explode; RK4 handles them</li>
         <li><strong>When accuracy matters more than speed</strong>: scientific simulations, trajectory prediction</li>
     </ul>
 
@@ -107,28 +109,28 @@ function springDeriv(state) {
 
     <h2>Try It — Three-Way Comparison on a Spring</h2>
     <p>
-        A ball on a spring (oscillating up and down). Three methods side by side: Euler,
-        Verlet, and RK4. With a moderate time step, Euler diverges, Verlet stays close,
+        A ball on a spring (oscillating up and down). Three methods side by side: explicit Euler
+        (one sample, at the start of the step), Verlet, and RK4. With a moderate time step, Euler diverges, Verlet stays close,
         and RK4 is near-perfect. Energy graphs below reveal the truth.
     </p>
 
     <div class="demo-area">
-        <canvas id="rk4Canvas" width="760" height="450"></canvas>
+        <canvas id="rk4Canvas" width="760" height="450" role="img" aria-label="Interactive demo: RK4 Integration"></canvas>
     </div>
 
     <div class="controls">
         <div class="control-group">
-            <label>Spring Stiffness (k)</label>
+            <label for="springKSlider">Spring Stiffness (k)</label>
             <input type="range" id="springKSlider" min="20" max="500" value="150" step="10">
             <span class="value-display" id="springKVal">150</span>
         </div>
         <div class="control-group">
-            <label>Physics dt (ms)</label>
+            <label for="rk4DtSlider">Physics dt (ms)</label>
             <input type="range" id="rk4DtSlider" min="2" max="50" value="16">
             <span class="value-display" id="rk4DtVal">16 ms</span>
         </div>
         <div class="control-group">
-            <label>Damping</label>
+            <label for="dampSlider">Damping</label>
             <input type="range" id="dampSlider" min="0" max="50" value="5">
             <span class="value-display" id="dampVal">0.50</span>
         </div>
@@ -156,10 +158,17 @@ function springDeriv(state) {
         </thead>
         <tbody>
             <tr>
+                <td>Euler (explicit)</td>
+                <td>1st</td>
+                <td>1</td>
+                <td>Gains energy until it explodes</td>
+                <td>Learning, nothing else</td>
+            </tr>
+            <tr>
                 <td>Euler (semi-implicit)</td>
                 <td>1st</td>
                 <td>1</td>
-                <td>Drifts over time</td>
+                <td>Wobbles, but doesn't drift</td>
                 <td>Simple real-time sims</td>
             </tr>
             <tr>
@@ -194,11 +203,11 @@ function springDeriv(state) {
         <li>Set damping to 0 (undamped spring). Which method's energy graph stays flattest over 30 seconds?</li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="./07-verlet-integration.html">&larr; Prev: Verlet Integration</a>
-        <a href="../04-entering-3d/01-how-3d-graphics-work.html">Next: How 3D Graphics Work &rarr;</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./07-verlet-integration.html">← 3.7 Verlet Integration</a>
+        <a href="../04-entering-3d/01-how-3d-graphics-work.html">4.1 How 3D Graphics Work →</a>
+    </nav>
+</main>
 
 <script>
     // ── RK4 / Euler / Verlet Three-Way Spring Comparison ──
@@ -246,7 +255,8 @@ function springDeriv(state) {
     function makeVerletState(col) {
         return {
             pos: -INITIAL_DISP,
-            posPrev: -INITIAL_DISP, // Starts stationary
+            // The previous position that belongs to a start from rest
+            posPrev: -INITIAL_DISP + 0.5 * springK * INITIAL_DISP * physicsDt * physicsDt,
             col: col
         };
     }
@@ -271,20 +281,28 @@ function springDeriv(state) {
     }
 
     /**
-     * Semi-Implicit Euler step for the spring.
+     * Explicit Euler step for the spring: one sample, taken at the start of the step.
      */
     function eulerStep(st, dt) {
         const accel = -springK * st.pos - damping * st.vel;
+        st.pos += st.vel * dt; // moves with the OLD velocity
         st.vel += accel * dt;
-        st.pos += st.vel * dt;
+    }
+
+    /**
+     * Verlet's velocity right now: the average over the last step, plus half a
+     * step of acceleration to catch up with the position (lesson 3.7).
+     */
+    function verletVelocity(st, dt) {
+        const average = (st.pos - st.posPrev) / dt;
+        return average + 0.5 * dt * (-springK * st.pos - damping * average);
     }
 
     /**
      * Verlet step for the spring.
      */
     function verletStepFn(st, dt) {
-        // Derive velocity for damping
-        const vel = (st.pos - st.posPrev) / dt;
+        const vel = verletVelocity(st, dt); // needed for damping
         const accel = -springK * st.pos - damping * vel;
 
         const temp = st.pos;
@@ -461,6 +479,8 @@ function springDeriv(state) {
      * Resets all three simulations.
      */
     function resetAll() {
+        springK = parseInt(springKSlider.value);
+        physicsDt = parseInt(rk4DtSlider.value) / 1000;
         eulerState = makeState(0);
         verletState = makeVerletState(1);
         rk4State = makeState(2);
@@ -482,7 +502,7 @@ function springDeriv(state) {
      * Main animation loop.
      */
     function animate(currentTime) {
-        let realDt = Math.min((currentTime - lastTime) / 1000, 0.25);
+        const realDt = Math.min((currentTime - lastTime) / 1000, 0.25);
         lastTime = currentTime;
 
         springK = parseInt(springKSlider.value);
@@ -512,7 +532,7 @@ function springDeriv(state) {
 
         // Track energy
         const eEuler = isDiverged(eulerState.pos) ? NaN : calcSpringEnergy(eulerState.pos, eulerState.vel);
-        const vVel = isDiverged(verletState.pos) ? NaN : (verletState.pos - verletState.posPrev) / physicsDt;
+        const vVel = isDiverged(verletState.pos) ? NaN : verletVelocity(verletState, physicsDt);
         const eVerlet = isDiverged(verletState.pos) ? NaN : calcSpringEnergy(verletState.pos, vVel);
         const eRk4 = isDiverged(rk4State.pos) ? NaN : calcSpringEnergy(rk4State.pos, rk4State.vel);
 
@@ -539,7 +559,7 @@ function springDeriv(state) {
 
         // Draw springs and balls
         if (!isDiverged(eulerState.pos)) {
-            drawSpringBall({ pos: eulerState.pos }, 0, 'Euler', '1st order');
+            drawSpringBall({ pos: eulerState.pos }, 0, 'Explicit Euler', '1st order');
         } else {
             ctx.fillStyle = '#e11d48';
             ctx.font = 'bold 14px system-ui';
@@ -586,6 +606,7 @@ function springDeriv(state) {
 
     rk4DtSlider.addEventListener('input', () => {
         rk4DtVal.textContent = rk4DtSlider.value + ' ms';
+        resetAll(); // Verlet only works with a constant dt
     });
 
     dampSlider.addEventListener('input', () => {

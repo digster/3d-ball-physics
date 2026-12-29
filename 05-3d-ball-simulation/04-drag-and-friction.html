@@ -3,16 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>5.4 — Drag & Friction | 3D Ball Physics</title>
+    <title>5.4 — Drag &amp; Friction | 3D Ball Physics</title>
+    <meta name="description" content="Air resistance slows the ball in flight. Ground friction slows it when it&#x27;s rolling." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸
         <a href="./01-ball-falling-3d.html">Chapter 5: 3D Ball Simulation</a> ▸
         Drag & Friction
-    </div>
+    </nav>
 
     <h1>5.4 — Drag & Friction</h1>
     <p class="subtitle">Air resistance slows the ball in flight. Ground friction slows it when it's rolling.</p>
@@ -58,7 +60,7 @@
     <h2>Interactive Demo</h2>
     <p>Toggle drag and friction on/off to see their effect.</p>
 
-    <div class="demo-area" id="demo-container" style="height: 450px; position: relative;"></div>
+    <div class="demo-area" id="demo-container" role="group" aria-label="Interactive 3D demo: Drag &amp; Friction" style="height: 450px; position: relative;"></div>
     <div class="controls" id="controls"></div>
     <div class="readout" id="readout">
         <span>Speed: 0.00</span>
@@ -111,12 +113,13 @@ function applyGroundFriction(velocity, mu, isOnGround) {
         <li>Set Cd to 0.9 (very high drag). Notice how the ball barely travels horizontally.</li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="./03-walls-and-boundaries.html">← Previous: Walls & Boundaries</a>
-        <a href="./05-restitution.html">Next: Restitution →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./03-walls-and-boundaries.html">← 5.3 Walls &amp; Boundaries</a>
+        <a href="./05-restitution.html">5.5 Coefficient of Restitution →</a>
+    </nav>
+</main>
 
+<script src="../lib/demo-utils.js"></script>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.174.0/examples/jsm/"}}
 </script>
@@ -131,7 +134,7 @@ function applyGroundFriction(velocity, mu, isOnGround) {
     scene.background = new THREE.Color(0x0f172a);
 
     const camera = new THREE.PerspectiveCamera(55, W / H, 0.1, 100);
-    camera.position.set(8, 6, 10);
+    camera.position.set(9, 4, 13);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(W, H);
@@ -145,18 +148,23 @@ function applyGroundFriction(velocity, mu, isOnGround) {
     sun.castShadow = true;
     scene.add(sun);
 
+    // The box goes from -5 to +5 on every axis, so its floor is at y = -5
+    const BOX_HALF = 5;
+
     // Floor
     const floor = new THREE.Mesh(
         new THREE.PlaneGeometry(20, 20),
         new THREE.MeshStandardMaterial({ color: 0x1e293b })
     );
     floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -BOX_HALF;
     floor.receiveShadow = true;
     scene.add(floor);
-    scene.add(new THREE.GridHelper(20, 20, 0x334155, 0x1e293b));
+    const grid = new THREE.GridHelper(20, 20, 0x475569, 0x334155);
+    grid.position.y = -BOX_HALF + 0.01;
+    scene.add(grid);
 
     // Box walls (visual)
-    const BOX_HALF = 5;
     const wallMat = new THREE.MeshStandardMaterial({ color: 0x334155, transparent: true, opacity: 0.15, side: THREE.BackSide });
     const wallGeo = new THREE.BoxGeometry(BOX_HALF * 2, BOX_HALF * 2, BOX_HALF * 2);
     scene.add(new THREE.Mesh(wallGeo, wallMat));
@@ -181,12 +189,12 @@ function applyGroundFriction(velocity, mu, isOnGround) {
         new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.2 })
     );
     shadowCircle.rotation.x = -Math.PI / 2;
-    shadowCircle.position.y = 0.001;
+    shadowCircle.position.y = -BOX_HALF + 0.02;
     scene.add(shadowCircle);
 
     // Physics state
-    let ballPos = new THREE.Vector3(0, 4, 0);
-    let ballVel = new THREE.Vector3(4, 0, 3);
+    const ballPos = new THREE.Vector3(0, 4, 0);
+    const ballVel = new THREE.Vector3(4, 0, 3);
 
     // Physics parameters
     let useDrag = true;
@@ -218,7 +226,8 @@ function applyGroundFriction(velocity, mu, isOnGround) {
         vel.z *= factor;
     }
 
-    function resolveCollisions(onGround) {
+    /** Bounce off the walls. Returns whether the ball touches the floor. */
+    function resolveCollisions() {
         const h = BOX_HALF - BALL_RADIUS;
         const restitution = 0.75;
         let onFloor = false;
@@ -238,7 +247,8 @@ function applyGroundFriction(velocity, mu, isOnGround) {
 
     const orbit = new OrbitControls(camera, renderer.domElement);
     orbit.enableDamping = true;
-    orbit.target.set(0, 1, 0);
+    orbit.target.set(0, -1, 0);
+    orbit.update();
 
     // UI
     const panel = document.getElementById('controls');
@@ -251,19 +261,11 @@ function applyGroundFriction(velocity, mu, isOnGround) {
         btn.addEventListener('click', () => { state = !state; btn.textContent = state ? 'ON' : 'OFF'; btn.className = state ? '' : 'secondary'; onChange(state); });
         g.append(lbl, btn); panel.appendChild(g);
     }
-    function mkSlider(label, min, max, value, step, onChange) {
-        const g = document.createElement('div'); g.className = 'control-group';
-        const lbl = document.createElement('label'); lbl.textContent = label;
-        const disp = document.createElement('span'); disp.className = 'value-display'; disp.textContent = value.toFixed(2);
-        const sl = document.createElement('input'); sl.type = 'range'; sl.min = min; sl.max = max; sl.step = step; sl.value = value;
-        sl.addEventListener('input', () => { const v = parseFloat(sl.value); disp.textContent = v.toFixed(2); onChange(v); });
-        g.append(lbl, disp, sl); panel.appendChild(g);
-    }
 
     mkToggle('Air Drag', true, (v) => { useDrag = v; });
     mkToggle('Ground Friction', true, (v) => { useFriction = v; });
-    mkSlider('Drag Coefficient (Cd)', 0, 1.5, 0.47, 0.01, v => { Cd = v; });
-    mkSlider('Friction Coefficient (μ)', 0, 1.0, 0.4, 0.01, v => { mu = v; });
+    DemoUI.createSlider(panel, 'Drag Coefficient (Cd)', { min: 0, max: 1.5, value: 0.47, step: 0.01 }, v => { Cd = v; });
+    DemoUI.createSlider(panel, 'Friction Coefficient (μ)', { min: 0, max: 1.0, value: 0.4, step: 0.01 }, v => { mu = v; });
 
     const resetBtn = document.createElement('button');
     resetBtn.textContent = 'Reset Ball';
@@ -304,6 +306,9 @@ function applyGroundFriction(velocity, mu, isOnGround) {
         const w = container.clientWidth, h = container.clientHeight;
         camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h);
     });
+
+    // Open the DevTools console and look inside `demo`
+    window.demo = { ball: ballMesh, floor, camera };
 </script>
 </body>
 </html>

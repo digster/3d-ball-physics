@@ -3,16 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>4.3 — Camera & Projection | 3D Ball Physics</title>
+    <title>4.3 — Camera &amp; Projection | 3D Ball Physics</title>
+    <meta name="description" content="How a 3D world gets flattened onto a 2D screen." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸
         <a href="./01-how-3d-graphics-work.html">Chapter 4: Entering 3D</a> ▸
         Camera & Projection
-    </div>
+    </nav>
 
     <h1>4.3 — Camera & Projection</h1>
     <p class="subtitle">How a 3D world gets flattened onto a 2D screen.</p>
@@ -68,7 +70,7 @@
         to feel the difference.
     </p>
 
-    <div class="demo-area" id="demo-container" style="height: 480px; position: relative;"></div>
+    <div class="demo-area" id="demo-container" role="group" aria-label="Interactive 3D demo: Camera &amp; Projection" style="height: 480px; position: relative;"></div>
 
     <div class="controls" id="controls"></div>
     <div class="readout" id="readout">
@@ -126,11 +128,11 @@ renderer.render(scene, isPerspective ? perspCamera : orthoCamera);</code></pre>
         <li>Slide the camera distance to maximum. In Perspective, things look small. In Orthographic, they look the same size.</li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="./02-threejs-hello-world.html">← Previous: Three.js Hello World</a>
-        <a href="./04-lighting-and-materials.html">Next: Lighting & Materials →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./02-threejs-hello-world.html">← 4.2 Three.js Hello World</a>
+        <a href="./04-lighting-and-materials.html">4.4 Lighting &amp; Materials →</a>
+    </nav>
+</main>
 
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.174.0/examples/jsm/"}}
@@ -233,6 +235,7 @@ renderer.render(scene, isPerspective ? perspCamera : orthoCamera);</code></pre>
         document.querySelector('#readout span:first-child').textContent =
             `Mode: ${isPerspective ? 'Perspective' : 'Orthographic'}`;
     });
+    modeLabel.htmlFor = modeBtn.id = 'modeBtn';
     modeGroup.append(modeLabel, modeBtn);
     panel.appendChild(modeGroup);
 
@@ -254,6 +257,7 @@ renderer.render(scene, isPerspective ? perspCamera : orthoCamera);</code></pre>
         fovDisplay.textContent = `${fov}°`;
         document.querySelector('#readout span:nth-child(2)').textContent = `FOV: ${fov}°`;
     });
+    fovLabel.htmlFor = fovSlider.id = 'fovSlider';
     fovGroup.append(fovLabel, fovDisplay, fovSlider);
     panel.appendChild(fovGroup);
 
@@ -277,6 +281,7 @@ renderer.render(scene, isPerspective ? perspCamera : orthoCamera);</code></pre>
         cam.position.copy(dir.multiplyScalar(camDist));
         document.querySelector('#readout span:nth-child(3)').textContent = `Distance: ${camDist}`;
     });
+    distLabel.htmlFor = distSlider.id = 'distSlider';
     distGroup.append(distLabel, distDisplay, distSlider);
     panel.appendChild(distGroup);
 

@@ -4,15 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>7.3 — Friction During Contact | 3D Ball Physics</title>
+    <meta name="description" content="Friction acts along the contact surface — it&#x27;s what makes spin transfer and angled bounces work." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸
         <a href="./01-impulse-resolution.html">Chapter 7: Collision Response</a> ▸
         Friction During Contact
-    </div>
+    </nav>
 
     <h1>7.3 — Friction During Contact</h1>
     <p class="subtitle">Friction acts along the contact surface — it's what makes spin transfer and angled bounces work.</p>
@@ -89,7 +91,7 @@
     </p>
 
     <div class="demo-area">
-        <canvas id="canvas" width="720" height="380"></canvas>
+        <canvas id="canvas" width="720" height="380" role="img" aria-label="Interactive demo: Friction During Contact"></canvas>
     </div>
     <div class="controls" id="controls"></div>
     <div class="readout" id="readout">
@@ -106,12 +108,13 @@
         <li>Try launching the ball at 30° vs 60° to the floor. Does friction affect steep vs shallow bounces differently?</li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="./02-elastic-vs-inelastic.html">← Previous: Elastic vs Inelastic</a>
-        <a href="./04-multiple-balls.html">Next: Multiple Balls →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./02-elastic-vs-inelastic.html">← 7.2 Elastic vs Inelastic Collisions</a>
+        <a href="./04-multiple-balls.html">7.4 Multiple Balls →</a>
+    </nav>
+</main>
 
+<script src="../lib/demo-utils.js"></script>
 <script>
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
@@ -120,6 +123,7 @@
     const BALL_R = 22;
     const SCALE = 60; // pixels per meter
     const GRAVITY = 9.81 * SCALE;
+    const RESTING_SPEED = 0.2 * SCALE; // slower contacts than this are not bounces
 
     let restitution = 0.75, mu = 0.4;
     let useFriction = true;
@@ -143,9 +147,12 @@
         if (ball.y + BALL_R > FLOOR_Y) {
             ball.y = FLOOR_Y - BALL_R;
             if (ball.vy > 0) {
-                const jNormal = -(1 + restitution) * ball.vy; // mass=1, invMass sum simplified
+                // Gravity gives a resting ball a little downward speed every step.
+                // That is a resting contact, not a bounce, so it does not rebound.
+                const resting = ball.vy < RESTING_SPEED;
+                const jNormal = -(1 + (resting ? 0 : restitution)) * ball.vy; // mass=1, invMass sum simplified
                 ball.vy = ball.vy + jNormal; // = -restitution * vy
-                bounces++;
+                if (!resting) bounces++;
 
                 if (useFriction) {
                     // Tangential = x direction (normal is y)
@@ -159,9 +166,6 @@
         // Wall bounce
         if (ball.x - BALL_R < 0) { ball.x = BALL_R; ball.vx = Math.abs(ball.vx) * restitution; }
         if (ball.x + BALL_R > W) { ball.x = W - BALL_R; ball.vx = -Math.abs(ball.vx) * restitution; }
-
-        // Stop tiny bouncing
-        if (Math.abs(ball.vy) < 1 && ball.y + BALL_R >= FLOOR_Y - 1) ball.vy = 0;
     }
 
     function draw() {
@@ -223,16 +227,8 @@
 
     // Controls
     const panel = document.getElementById('controls');
-    function mkSlider(label, min, max, value, step_v, onChange) {
-        const g = document.createElement('div'); g.className = 'control-group';
-        const lbl = document.createElement('label'); lbl.textContent = label;
-        const disp = document.createElement('span'); disp.className = 'value-display'; disp.textContent = value.toFixed(2);
-        const sl = document.createElement('input'); sl.type = 'range'; sl.min = min; sl.max = max; sl.step = step_v; sl.value = value;
-        sl.addEventListener('input', () => { const v = parseFloat(sl.value); disp.textContent = v.toFixed(2); onChange(v); });
-        g.append(lbl, disp, sl); panel.appendChild(g);
-    }
-    mkSlider('Restitution (e)', 0, 1, 0.75, 0.01, v => { restitution = v; });
-    mkSlider('Friction (μ)', 0, 1, 0.4, 0.01, v => { mu = v; });
+    DemoUI.createSlider(panel, 'Restitution (e)', { min: 0, max: 1, value: 0.75, step: 0.01 }, v => { restitution = v; });
+    DemoUI.createSlider(panel, 'Friction (μ)', { min: 0, max: 1, value: 0.4, step: 0.01 }, v => { mu = v; });
 
     const btnRow = document.createElement('div'); btnRow.className = 'control-group';
     const fricToggle = document.createElement('button'); fricToggle.textContent = 'Friction: ON';
@@ -246,11 +242,12 @@
 
     btnRow.append(fricToggle, playBtn, resetBtn); panel.appendChild(btnRow);
 
+    // Equal physics steps at any frame rate (lesson 3.6)
+    const advance = DemoUI.createFixedStepper(step, 1 / 120);
     let lastTime = performance.now();
     function loop(now) {
-        const dt = Math.min((now - lastTime) / 1000, 0.04);
+        if (playing) advance((now - lastTime) / 1000);
         lastTime = now;
-        if (playing) step(dt);
         draw();
         requestAnimationFrame(loop);
     }

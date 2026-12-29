@@ -4,13 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>1.5 — Vector Operations | 3D Ball Physics</title>
+    <meta name="description" content="Add, subtract, scale, and normalize — the four things you do with vectors constantly." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸ <a href="./01-number-line.html">Chapter 1: Math Foundations</a> ▸ Vector Operations
-    </div>
+    </nav>
 
     <h1>1.5 — Vector Operations</h1>
     <p class="subtitle">Add, subtract, scale, and normalize — the four things you do with vectors constantly.</p>
@@ -125,14 +127,14 @@
          ─────────────────────────────────────────────── -->
     <h2>Try It — Drag Both Vectors</h2>
     <p>
-        Drag the tips of vectors <strong style="color:#3b82f6;">A</strong> (blue) and
-        <strong style="color:#ef4444;">B</strong> (red). Use the buttons below to see
+        Drag the tips of vectors <strong style="color:#2563eb;">A</strong> (blue) and
+        <strong style="color:#dc2626;">B</strong> (red). Use the buttons below to see
         their sum, difference, or other operations. The result is shown in
-        <strong style="color:#22c55e;">green</strong>.
+        <strong style="color:#15803d;">green</strong>.
     </p>
 
     <div class="demo-area">
-        <canvas id="opsCanvas" width="700" height="400"></canvas>
+        <canvas id="opsCanvas" width="700" height="400" role="img" aria-label="Interactive demo: Vector Operations"></canvas>
     </div>
     <div class="controls" id="controls">
         <button id="btnAdd">A + B</button>
@@ -255,11 +257,11 @@ const speed = velocity.magnitude();
         </li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="./04-what-is-a-vector.html">&larr; Previous: What is a Vector?</a>
-        <a href="./06-dot-product.html">Next: The Dot Product &rarr;</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./04-what-is-a-vector.html">← 1.4 What is a Vector?</a>
+        <a href="./06-dot-product.html">1.6 The Dot Product →</a>
+    </nav>
+</main>
 
 <script>
     // ── Interactive Vector Operations Demo ──

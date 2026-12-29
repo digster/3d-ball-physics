@@ -3,16 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>7.1 — Impulse Resolution | 3D Ball Physics</title>
+    <title>7.1 — Impulse-Based Collision Resolution | 3D Ball Physics</title>
+    <meta name="description" content="An impulse is an instantaneous change in momentum — the cleanest way to handle collisions." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸
         <a href="./01-impulse-resolution.html">Chapter 7: Collision Response</a> ▸
         Impulse Resolution
-    </div>
+    </nav>
 
     <h1>7.1 — Impulse-Based Collision Resolution</h1>
     <p class="subtitle">An impulse is an instantaneous change in momentum — the cleanest way to handle collisions.</p>
@@ -46,7 +48,7 @@
     <p>Two balls approach each other. Press "Step" to advance the simulation frame by frame, or "Play" for real-time. Watch the velocity vectors.</p>
 
     <div class="demo-area">
-        <canvas id="canvas" width="720" height="350"></canvas>
+        <canvas id="canvas" width="720" height="350" role="img" aria-label="Interactive demo: Impulse-Based Collision Resolution"></canvas>
     </div>
     <div class="controls" id="controls"></div>
     <div class="readout" id="readout">
@@ -98,12 +100,13 @@ function resolveSphereSphere(ballA, ballB, contact) {
         <li>Use "Step" mode to trace through one collision frame by frame. Watch the velocity arrow flip.</li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="../06-collision-detection/05-spatial-hashing.html">← Previous: Spatial Hashing</a>
-        <a href="./02-elastic-vs-inelastic.html">Next: Elastic vs Inelastic →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="../06-collision-detection/05-spatial-hashing.html">← 6.5 Spatial Hashing</a>
+        <a href="./02-elastic-vs-inelastic.html">7.2 Elastic vs Inelastic Collisions →</a>
+    </nav>
+</main>
 
+<script src="../lib/demo-utils.js"></script>
 <script>
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
@@ -113,7 +116,6 @@ function resolveSphereSphere(ballA, ballB, contact) {
     let restitution = 0.8;
     let massA = 1, massB = 1;
     let playing = false;
-    let lastTime = null;
 
     function resetBalls() {
         return {
@@ -221,17 +223,9 @@ function resolveSphereSphere(ballA, ballB, contact) {
 
     // UI
     const panel = document.getElementById('controls');
-    function mkSlider(label, min, max, value, step_v, onChange) {
-        const g = document.createElement('div'); g.className = 'control-group';
-        const lbl = document.createElement('label'); lbl.textContent = label;
-        const disp = document.createElement('span'); disp.className = 'value-display'; disp.textContent = value.toFixed(2);
-        const sl = document.createElement('input'); sl.type = 'range'; sl.min = min; sl.max = max; sl.step = step_v; sl.value = value;
-        sl.addEventListener('input', () => { const v = parseFloat(sl.value); disp.textContent = v.toFixed(2); onChange(v); });
-        g.append(lbl, disp, sl); panel.appendChild(g);
-    }
-    mkSlider('Restitution (e)', 0, 1, 0.8, 0.01, v => { restitution = v; });
-    mkSlider('Mass A (kg)', 0.5, 5, 1, 0.5, v => { massA = v; A.mass = v; });
-    mkSlider('Mass B (kg)', 0.5, 5, 1, 0.5, v => { massB = v; B.mass = v; });
+    DemoUI.createSlider(panel, 'Restitution (e)', { min: 0, max: 1, value: 0.8, step: 0.01 }, v => { restitution = v; });
+    DemoUI.createSlider(panel, 'Mass A (kg)', { min: 0.5, max: 5, value: 1, step: 0.5 }, v => { massA = v; A.mass = v; });
+    DemoUI.createSlider(panel, 'Mass B (kg)', { min: 0.5, max: 5, value: 1, step: 0.5 }, v => { massB = v; B.mass = v; });
 
     const btnRow = document.createElement('div');
     btnRow.className = 'control-group';
@@ -239,18 +233,18 @@ function resolveSphereSphere(ballA, ballB, contact) {
     resetBtn.addEventListener('click', () => { const balls = resetBalls(); A = balls.A; B = balls.B; A.mass = massA; B.mass = massB; playing = false; playBtn.textContent = 'Play'; draw(); });
 
     const playBtn = document.createElement('button'); playBtn.textContent = 'Play'; playBtn.className = 'secondary';
-    playBtn.addEventListener('click', () => { playing = !playing; playBtn.textContent = playing ? 'Pause' : 'Play'; if (playing) lastTime = performance.now(); });
+    playBtn.addEventListener('click', () => { playing = !playing; playBtn.textContent = playing ? 'Pause' : 'Play'; });
 
     const stepBtn = document.createElement('button'); stepBtn.textContent = 'Step (1 frame)'; stepBtn.className = 'secondary';
     stepBtn.addEventListener('click', () => { step(1 / 60); draw(); });
 
     btnRow.append(resetBtn, playBtn, stepBtn); panel.appendChild(btnRow);
 
+    // Equal physics steps at any frame rate (lesson 3.6)
+    const advance = DemoUI.createFixedStepper(step, 1 / 120);
+    let lastTime = performance.now();
     function loop(now) {
-        if (playing && lastTime) {
-            const dt = Math.min((now - lastTime) / 1000, 0.05);
-            step(dt);
-        }
+        if (playing) advance((now - lastTime) / 1000);
         lastTime = now;
         draw();
         requestAnimationFrame(loop);

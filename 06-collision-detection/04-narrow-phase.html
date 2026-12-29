@@ -4,15 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>6.4 — Narrow Phase | 3D Ball Physics</title>
+    <meta name="description" content="After broad phase filters candidates, the narrow phase does the precise overlap test and computes the contact manifold." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸
         <a href="./01-sphere-plane.html">Chapter 6: Collision Detection</a> ▸
         Narrow Phase
-    </div>
+    </nav>
 
     <h1>6.4 — Narrow Phase</h1>
     <p class="subtitle">After broad phase filters candidates, the narrow phase does the precise overlap test and computes the contact manifold.</p>
@@ -53,7 +55,7 @@
     <p>Two spheres. When overlapping, the contact manifold is visualized: normal vector (green arrow), penetration depth (red bar), and contact point (yellow dot).</p>
 
     <div class="demo-area">
-        <canvas id="canvas" width="720" height="420"></canvas>
+        <canvas id="canvas" width="720" height="420" role="img" aria-label="Interactive demo: Narrow Phase"></canvas>
     </div>
     <div class="controls" id="controls"></div>
     <div class="readout" id="readout">
@@ -108,20 +110,21 @@ if (contact) {
         <li>What does the normal look like when Ball A is directly above Ball B? (It should point straight up.)</li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="./03-broad-phase.html">← Previous: Broad Phase</a>
-        <a href="./05-spatial-hashing.html">Next: Spatial Hashing →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./03-broad-phase.html">← 6.3 Broad Phase Collision Detection</a>
+        <a href="./05-spatial-hashing.html">6.5 Spatial Hashing →</a>
+    </nav>
+</main>
 
+<script src="../lib/demo-utils.js"></script>
 <script>
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
     const W = canvas.width, H = canvas.height;
     const CX = W / 2, CY = H / 2;
 
-    let ballA = { x: CX - 90, y: CY, r: 60 };
-    let ballB = { x: CX + 90, y: CY, r: 80 };
+    const ballA = { x: CX - 90, y: CY, r: 60 };
+    const ballB = { x: CX + 90, y: CY, r: 80 };
     let dragging = null;
 
     function computeManifold(a, b) {
@@ -240,38 +243,34 @@ if (contact) {
     }
 
     // Drag interaction
-    canvas.addEventListener('mousedown', (e) => {
+    // Pointer events cover mouse, touch and pen with the same code
+    const pointerPosition = e => {
         const rect = canvas.getBoundingClientRect();
-        const mx = (e.clientX - rect.left) * (W / rect.width);
-        const my = (e.clientY - rect.top) * (H / rect.height);
-        const dA = Math.hypot(ballA.x - mx, ballA.y - my);
-        const dB = Math.hypot(ballB.x - mx, ballB.y - my);
-        dragging = dA < dB ? 'A' : 'B';
+        return { x: (e.clientX - rect.left) * (W / rect.width), y: (e.clientY - rect.top) * (H / rect.height) };
+    };
+    canvas.addEventListener('pointerdown', e => {
+        const { x, y } = pointerPosition(e);
+        const distanceA = Math.hypot(ballA.x - x, ballA.y - y);
+        const distanceB = Math.hypot(ballB.x - x, ballB.y - y);
+        dragging = distanceA < distanceB ? ballA : ballB;
+        canvas.setPointerCapture(e.pointerId); // keep dragging outside the canvas
     });
-    canvas.addEventListener('mousemove', (e) => {
+    canvas.addEventListener('pointermove', e => {
         if (!dragging) return;
-        const rect = canvas.getBoundingClientRect();
-        const mx = (e.clientX - rect.left) * (W / rect.width);
-        const my = (e.clientY - rect.top) * (H / rect.height);
-        if (dragging === 'A') { ballA.x = mx; ballA.y = my; }
-        else { ballB.x = mx; ballB.y = my; }
+        Object.assign(dragging, pointerPosition(e));
         draw();
     });
-    window.addEventListener('mouseup', () => { dragging = null; });
+    for (const end of ['pointerup', 'pointercancel']) canvas.addEventListener(end, () => { dragging = null; });
+    canvas.style.touchAction = 'none'; // a finger on the canvas moves a ball, not the page
     canvas.style.cursor = 'grab';
 
     // Radius sliders
     const panel = document.getElementById('controls');
-    function mkSlider(label, min, max, value, step, onChange) {
-        const g = document.createElement('div'); g.className = 'control-group';
-        const lbl = document.createElement('label'); lbl.textContent = label;
-        const disp = document.createElement('span'); disp.className = 'value-display'; disp.textContent = value;
-        const sl = document.createElement('input'); sl.type = 'range'; sl.min = min; sl.max = max; sl.step = step; sl.value = value;
-        sl.addEventListener('input', () => { const v = parseInt(sl.value); disp.textContent = v; onChange(v); draw(); });
-        g.append(lbl, disp, sl); panel.appendChild(g);
-    }
-    mkSlider('Radius A', 20, 120, 60, 2, v => { ballA.r = v; });
-    mkSlider('Radius B', 20, 120, 80, 2, v => { ballB.r = v; });
+    // Every slider here also has to refresh the scene
+    const addSlider = (label, range, onChange) =>
+        DemoUI.createSlider(panel, label, range, v => { onChange(v); draw(); });
+    addSlider('Radius A', { min: 20, max: 120, value: 60, step: 2 }, v => { ballA.r = v; });
+    addSlider('Radius B', { min: 20, max: 120, value: 80, step: 2 }, v => { ballB.r = v; });
 
     draw();
 </script>

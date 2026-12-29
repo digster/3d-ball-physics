@@ -3,16 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>7.2 — Elastic vs Inelastic | 3D Ball Physics</title>
+    <title>7.2 — Elastic vs Inelastic Collisions | 3D Ball Physics</title>
+    <meta name="description" content="Energy conservation determines whether a collision is elastic, inelastic, or somewhere in between." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸
         <a href="./01-impulse-resolution.html">Chapter 7: Collision Response</a> ▸
         Elastic vs Inelastic
-    </div>
+    </nav>
 
     <h1>7.2 — Elastic vs Inelastic Collisions</h1>
     <p class="subtitle">Energy conservation determines whether a collision is elastic, inelastic, or somewhere in between.</p>
@@ -38,7 +40,7 @@
     </p>
 
     <div class="demo-area">
-        <canvas id="canvas" width="720" height="360"></canvas>
+        <canvas id="canvas" width="720" height="360" role="img" aria-label="Interactive demo: Elastic vs Inelastic Collisions"></canvas>
     </div>
     <div class="controls" id="controls"></div>
     <div class="readout" id="readout">
@@ -71,12 +73,13 @@ vB_after = v;   // gets all the speed
         <li>Try different mass ratios. When Ball B is much heavier than Ball A, what happens to Ball A?</li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="./01-impulse-resolution.html">← Previous: Impulse Resolution</a>
-        <a href="./03-friction-during-contact.html">Next: Friction During Contact →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./01-impulse-resolution.html">← 7.1 Impulse-Based Collision Resolution</a>
+        <a href="./03-friction-during-contact.html">7.3 Friction During Contact →</a>
+    </nav>
+</main>
 
+<script src="../lib/demo-utils.js"></script>
 <script>
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
@@ -99,7 +102,7 @@ vB_after = v;   // gets all the speed
     }
     let { A, B } = resetBalls();
 
-    let initialKE = 0;
+    let initialKE = 0; // 0 means: measure it again on the next frame
 
     function computeKE(b) { return 0.5 * b.mass * (b.vx * b.vx) / 3600; } // divide for display units
 
@@ -214,17 +217,9 @@ vB_after = v;   // gets all the speed
 
     // Controls
     const panel = document.getElementById('controls');
-    function mkSlider(label, min, max, value, step_v, onChange) {
-        const g = document.createElement('div'); g.className = 'control-group';
-        const lbl = document.createElement('label'); lbl.textContent = label;
-        const disp = document.createElement('span'); disp.className = 'value-display'; disp.textContent = value.toFixed(2);
-        const sl = document.createElement('input'); sl.type = 'range'; sl.min = min; sl.max = max; sl.step = step_v; sl.value = value;
-        sl.addEventListener('input', () => { const v = parseFloat(sl.value); disp.textContent = v.toFixed(2); onChange(v); });
-        g.append(lbl, disp, sl); panel.appendChild(g);
-    }
-    mkSlider('Restitution (e)', 0, 1, 0.8, 0.01, v => { restitution = v; });
-    mkSlider('Mass A (kg)', 0.5, 5, 1.5, 0.5, v => { massA = v; });
-    mkSlider('Mass B (kg)', 0.5, 5, 1.0, 0.5, v => { massB = v; });
+    DemoUI.createSlider(panel, 'Restitution (e)', { min: 0, max: 1, value: 0.8, step: 0.01 }, v => { restitution = v; });
+    DemoUI.createSlider(panel, 'Mass A (kg)', { min: 0.5, max: 5, value: 1.5, step: 0.5 }, v => { massA = A.mass = v; initialKE = 0; });
+    DemoUI.createSlider(panel, 'Mass B (kg)', { min: 0.5, max: 5, value: 1.0, step: 0.5 }, v => { massB = B.mass = v; initialKE = 0; });
 
     const btnRow = document.createElement('div'); btnRow.className = 'control-group';
     const resetBtn = document.createElement('button'); resetBtn.textContent = 'Reset';
@@ -233,11 +228,12 @@ vB_after = v;   // gets all the speed
     playBtn.addEventListener('click', () => { playing = !playing; playBtn.textContent = playing ? 'Pause' : 'Play'; if (initialKE === 0) { const b = resetBalls(); A = b.A; B = b.B; A.mass = massA; B.mass = massB; } });
     btnRow.append(resetBtn, playBtn); panel.appendChild(btnRow);
 
+    // Equal physics steps at any frame rate (lesson 3.6)
+    const advance = DemoUI.createFixedStepper(step, 1 / 120);
     let lastTime = performance.now();
     function loop(now) {
-        const dt = Math.min((now - lastTime) / 1000, 0.05);
+        if (playing) advance((now - lastTime) / 1000);
         lastTime = now;
-        if (playing) step(dt);
         draw();
         requestAnimationFrame(loop);
     }

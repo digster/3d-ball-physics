@@ -4,15 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>8.4 — Performance | 3D Ball Physics</title>
+    <meta name="description" content="100 balls, 60 fps. The three bottlenecks: O(N²) collisions, per-draw-call overhead, and garbage collection." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸
         <a href="./01-angular-velocity.html">Chapter 8: Advanced Topics</a> ▸
         Performance
-    </div>
+    </nav>
 
     <h1>8.4 — Performance</h1>
     <p class="subtitle">100 balls, 60 fps. The three bottlenecks: O(N²) collisions, per-draw-call overhead, and garbage collection.</p>
@@ -116,7 +118,7 @@ class BallPool {
     </p>
 
     <div class="demo-area">
-        <canvas id="canvas" width="720" height="400"></canvas>
+        <canvas id="canvas" width="720" height="400" role="img" aria-label="Interactive demo: Performance"></canvas>
     </div>
     <div class="controls" id="controls"></div>
     <div class="readout" id="readout">
@@ -146,12 +148,13 @@ class BallPool {
         Only optimize the dominant cost — spending time on a 2% bottleneck is wasted.
     </div>
 
-    <div class="nav-footer">
-        <a href="./03-constraints.html">← Previous: Constraints</a>
-        <a href="./05-multi-ball-capstone.html">Next: Multi-Ball Capstone →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./03-constraints.html">← 8.3 Constraints</a>
+        <a href="./05-multi-ball-capstone.html">8.5 Multi-Ball Capstone →</a>
+    </nav>
+</main>
 
+<script src="../lib/demo-utils.js"></script>
 <script>
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
@@ -204,7 +207,7 @@ class BallPool {
         }
     }
 
-    let hash = new SpatialHash(ballRadius * 2.5);
+    const hash = new SpatialHash(ballRadius * 2.5);
 
     // ── Ball management ────────────────────────────────────────────────────
     function spawnBall() {
@@ -229,7 +232,6 @@ class BallPool {
 
     // ── Physics step ───────────────────────────────────────────────────────
     function step(dt) {
-        dt = Math.min(dt, 0.025);
 
         // Run 2 substeps for better stability at high ball counts
         const subDt = dt / 2;
@@ -379,23 +381,11 @@ class BallPool {
     // ── Controls ───────────────────────────────────────────────────────────
     const panel = document.getElementById('controls');
 
-    function mkSlider(label, min, max, value, step_v, decimals, onChange) {
-        const g = document.createElement('div'); g.className = 'control-group';
-        const lbl = document.createElement('label'); lbl.textContent = label;
-        const disp = document.createElement('span'); disp.className = 'value-display'; disp.textContent = value.toFixed(decimals);
-        const sl = document.createElement('input'); sl.type = 'range'; sl.min = min; sl.max = max; sl.step = step_v; sl.value = value;
-        sl.addEventListener('input', () => {
-            const v = parseFloat(sl.value);
-            disp.textContent = v.toFixed(decimals);
-            onChange(v);
-        });
-        g.append(lbl, disp, sl); panel.appendChild(g);
-    }
 
-    mkSlider('Ball Count', 10, 250, 80, 5, 0, v => { targetBallCount = Math.round(v); syncBallCount(); });
-    mkSlider('Ball Radius', 4, 20, 8, 1, 0, v => { ballRadius = v; balls.forEach(b => b.r = v); });
-    mkSlider('Gravity', 0, 1200, 600, 50, 0, v => { gravity = v; });
-    mkSlider('Restitution', 0, 1, 0.7, 0.05, 2, v => { restitution = v; });
+    DemoUI.createSlider(panel, 'Ball Count', { min: 10, max: 250, value: 80, step: 5 }, v => { targetBallCount = Math.round(v); syncBallCount(); });
+    DemoUI.createSlider(panel, 'Ball Radius', { min: 4, max: 20, value: 8, step: 1 }, v => { ballRadius = v; balls.forEach(b => b.r = v); });
+    DemoUI.createSlider(panel, 'Gravity', { min: 0, max: 1200, value: 600, step: 50 }, v => { gravity = v; });
+    DemoUI.createSlider(panel, 'Restitution', { min: 0, max: 1, value: 0.7, step: 0.05 }, v => { restitution = v; });
 
     const btnRow = document.createElement('div'); btnRow.className = 'control-group';
 
@@ -421,6 +411,8 @@ class BallPool {
     // ── Main loop ──────────────────────────────────────────────────────────
     syncBallCount();
 
+    // 60 steps per second on every screen, or a 144 Hz display would measure more work
+    const advance = DemoUI.createFixedStepper(step, 1 / 60);
     let lastTime = performance.now();
     function loop(now) {
         const dt = (now - lastTime) / 1000;
@@ -431,7 +423,7 @@ class BallPool {
 
         if (!paused) {
             const t0 = performance.now();
-            step(dt);
+            advance(dt);
             physicsMs = physicsMs * 0.9 + (performance.now() - t0) * 0.1; // Smoothed
 
             const t1 = performance.now();

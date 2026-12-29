@@ -3,14 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>2.3 — Acceleration & Gravity | 3D Ball Physics</title>
+    <title>2.3 — Acceleration &amp; Gravity | 3D Ball Physics</title>
+    <meta name="description" content="Acceleration is change in velocity. Gravity is a constant acceleration pulling everything down." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸ <a href="./01-what-is-simulation.html">Chapter 2: Physics Foundations</a> ▸ Acceleration & Gravity
-    </div>
+    </nav>
 
     <h1>2.3 — Acceleration & Gravity</h1>
     <p class="subtitle">Acceleration is change in velocity. Gravity is a constant acceleration pulling everything down.</p>
@@ -98,12 +100,12 @@ position += velocity * dt;</code></pre>
     </p>
 
     <div class="demo-area">
-        <canvas id="demoCanvas" width="740" height="420"></canvas>
+        <canvas id="demoCanvas" width="740" height="420" role="img" aria-label="Interactive demo: Acceleration &amp; Gravity"></canvas>
     </div>
 
     <div class="controls">
         <div class="control-group">
-            <label>Gravity Strength</label>
+            <label for="gravitySlider">Gravity Strength</label>
             <input type="range" id="gravitySlider" min="0" max="2000" value="600" step="50">
             <span class="value-display" id="gravityValue">600 px/s²</span>
         </div>
@@ -165,11 +167,11 @@ function update(dt) {
         <li>Why does the ball eventually stop bouncing? (Hint: look at the restitution in the code.)</li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="./02-position-velocity.html">← Previous: Position & Velocity</a>
-        <a href="./04-newtons-laws.html">Next: Newton's Three Laws →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./02-position-velocity.html">← 2.2 Position &amp; Velocity</a>
+        <a href="./04-newtons-laws.html">2.4 Newton's Three Laws →</a>
+    </nav>
+</main>
 
 <script>
     // ── Acceleration & Gravity Demo ──

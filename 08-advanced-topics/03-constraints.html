@@ -4,15 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>8.3 — Constraints | 3D Ball Physics</title>
+    <meta name="description" content="Constraints are equations that must remain satisfied — like a rigid rod keeping two balls exactly d meters apart." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸
         <a href="./01-angular-velocity.html">Chapter 8: Advanced Topics</a> ▸
         Constraints
-    </div>
+    </nav>
 
     <h1>8.3 — Constraints</h1>
     <p class="subtitle">Constraints are equations that must remain satisfied — like a rigid rod keeping two balls exactly d meters apart.</p>
@@ -118,7 +120,7 @@ function simulate(particles, constraints, dt) {
     </p>
 
     <div class="demo-area">
-        <canvas id="canvas" width="720" height="420"></canvas>
+        <canvas id="canvas" width="720" height="420" role="img" aria-label="Interactive demo: Constraints"></canvas>
     </div>
     <div class="controls" id="controls"></div>
     <div class="readout" id="readout">
@@ -190,12 +192,13 @@ class DistanceConstraint {
         the "spring" is just a very stiff constraint with a target length that changes.
     </div>
 
-    <div class="nav-footer">
-        <a href="./02-torque-and-rolling.html">← Previous: Torque & Rolling</a>
-        <a href="./04-performance.html">Next: Performance →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./02-torque-and-rolling.html">← 8.2 Torque &amp; Rolling</a>
+        <a href="./04-performance.html">8.4 Performance →</a>
+    </nav>
+</main>
 
+<script src="../lib/demo-utils.js"></script>
 <script>
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
@@ -207,7 +210,7 @@ class DistanceConstraint {
     let numIterations = 8;
     let linkLength = 80;       // px
     let stiffness = 1.0;
-    let mode = 'pendulum';     // 'pendulum' | 'rope' | 'chain'
+    let mode = 'pendulum';     // 'pendulum' | 'rope'
     let damping = 0.999;       // Verlet damping (slight energy loss)
 
     // ── Simulation state ───────────────────────────────────────────────────
@@ -216,7 +219,7 @@ class DistanceConstraint {
     let pivotX = W / 2, pivotY = 80;
     let draggingPivot = false;
     let lastConstraintError = 0;
-    let fixedTimestep = 1 / 120;
+    const fixedTimestep = 1 / 120;
     let accumulator = 0;
 
     // ── Build chain from pivot ─────────────────────────────────────────────
@@ -228,17 +231,19 @@ class DistanceConstraint {
         const pivot = { x: pivotX, y: pivotY, px: pivotX, py: pivotY, mass: 1, fixed: true, fx: 0, fy: 0, r: 8 };
         particles.push(pivot);
 
-        // Chain of links hanging down
+        // Links in a straight line, pulled 60° to the side and released from rest.
+        // Long chains start at a smaller angle so that they fit on the canvas.
+        const chainLength = numLinks * linkLength;
+        const sinStart = Math.min(Math.sin(Math.PI / 3), (W / 2 - 40) / chainLength);
+        const cosStart = Math.sqrt(1 - sinStart * sinStart);
+
         let prev = pivot;
         for (let i = 0; i < numLinks; i++) {
-            const startY = pivotY + (i + 1) * linkLength;
-            // Give each non-last link a small horizontal nudge so it swings
-            const nudge = (i === numLinks - 1) ? linkLength * 1.5 : 0;
+            const x = pivotX + (i + 1) * linkLength * sinStart;
+            const y = pivotY + (i + 1) * linkLength * cosStart;
             const p = {
-                x: pivotX + nudge,
-                y: startY,
-                px: pivotX + nudge * 0.8, // slight velocity from offset
-                py: startY,
+                x, y,
+                px: x, py: y, // previous position = current position means no velocity
                 mass: 1,
                 fixed: false,
                 fx: 0, fy: 0,
@@ -265,15 +270,9 @@ class DistanceConstraint {
             // Verlet integration: x_new = 2*x - x_prev + a*dt²
             const ax = p.fx / p.mass;
             const ay = p.fy / p.mass;
-            const nx = p.x * (1 + damping) - p.px * damping + ax * dt * dt;
-            const ny = p.y * (1 + damping) - p.py * damping + ay * dt * dt;
 
-            // Damping: blend toward position to lose a tiny bit of energy
-            // (Standard Verlet damping: scale velocity)
-            p.px = p.x + (p.x - p.px) * (damping - 1);
-            p.py = p.y + (p.y - p.py) * (damping - 1);
-
-            // Simpler correct Verlet with damping
+            // The distance moved last step stands in for velocity. Scaling it by
+            // slightly less than 1 loses a little energy, like air resistance.
             const vx = (p.x - p.px) * damping;
             const vy = (p.y - p.py) * damping;
             p.px = p.x;
@@ -375,7 +374,6 @@ class DistanceConstraint {
         for (let i = 0; i < particles.length; i++) {
             const p = particles[i];
             const isBob = i === particles.length - 1 && !p.fixed;
-            const isJoint = !p.fixed && !isBob;
 
             if (p.fixed) {
                 // Pivot anchor: pin symbol
@@ -449,35 +447,23 @@ class DistanceConstraint {
     // ── Controls ───────────────────────────────────────────────────────────
     const panel = document.getElementById('controls');
 
-    function mkSlider(label, min, max, value, step_v, onChange) {
-        const g = document.createElement('div'); g.className = 'control-group';
-        const lbl = document.createElement('label'); lbl.textContent = label;
-        const disp = document.createElement('span'); disp.className = 'value-display'; disp.textContent = value.toFixed(step_v < 0.1 ? 2 : 0);
-        const sl = document.createElement('input'); sl.type = 'range'; sl.min = min; sl.max = max; sl.step = step_v; sl.value = value;
-        sl.addEventListener('input', () => {
-            const v = parseFloat(sl.value);
-            disp.textContent = v.toFixed(step_v < 0.1 ? 2 : 0);
-            onChange(v);
-        });
-        g.append(lbl, disp, sl); panel.appendChild(g);
-    }
 
-    mkSlider('Links', 1, 8, 1, 1, v => {
+    const linksSlider = DemoUI.createSlider(panel, 'Links', { min: 1, max: 8, value: 1, step: 1 }, v => {
         numLinks = Math.round(v);
         buildChain();
     });
-    mkSlider('Constraint Iterations', 1, 20, 8, 1, v => {
+    DemoUI.createSlider(panel, 'Constraint Iterations', { min: 1, max: 20, value: 8, step: 1 }, v => {
         numIterations = Math.round(v);
     });
-    mkSlider('Link Length (px)', 30, 120, 80, 5, v => {
+    const lengthSlider = DemoUI.createSlider(panel, 'Link Length (px)', { min: 30, max: 120, value: 80, step: 5 }, v => {
         linkLength = v;
         buildChain();
     });
-    mkSlider('Stiffness', 0.1, 1.0, 1.0, 0.05, v => {
+    const stiffnessSlider = DemoUI.createSlider(panel, 'Stiffness', { min: 0.1, max: 1.0, value: 1.0, step: 0.05 }, v => {
         stiffness = v;
         constraints.forEach(c => c.stiffness = v);
     });
-    mkSlider('Damping', 0.95, 1.0, 0.999, 0.001, v => {
+    const dampingSlider = DemoUI.createSlider(panel, 'Damping', { min: 0.95, max: 1.0, value: 0.999, step: 0.001 }, v => {
         damping = v;
     });
 
@@ -486,14 +472,22 @@ class DistanceConstraint {
 
     const pendulumBtn = document.createElement('button');
     pendulumBtn.textContent = 'Pendulum';
-    pendulumBtn.addEventListener('click', () => { mode = 'pendulum'; buildChain(); });
+    pendulumBtn.addEventListener('click', () => {
+        mode = 'pendulum';
+        linksSlider.set(1);
+        lengthSlider.set(80);
+        stiffnessSlider.set(1);
+        dampingSlider.set(0.999);
+    });
 
     const ropeBtn = document.createElement('button');
     ropeBtn.textContent = 'Rope (soft)'; ropeBtn.className = 'secondary';
     ropeBtn.addEventListener('click', () => {
         mode = 'rope';
-        numLinks = 8; linkLength = 40; stiffness = 0.3; damping = 0.998;
-        buildChain();
+        linksSlider.set(8);
+        lengthSlider.set(40);
+        stiffnessSlider.set(0.3);
+        dampingSlider.set(0.998);
     });
 
     const resetBtn = document.createElement('button');
@@ -535,19 +529,21 @@ class DistanceConstraint {
 
     // Touch support for pivot drag
     canvas.addEventListener('touchstart', (e) => {
-        e.preventDefault();
         const rect = canvas.getBoundingClientRect();
         const t = e.touches[0];
         const mx = (t.clientX - rect.left) * (W / rect.width);
         const my = (t.clientY - rect.top) * (H / rect.height);
         const pivot = particles[0];
         if (!pivot) return;
-        if (Math.hypot(mx - pivot.x, my - pivot.y) < 32) draggingPivot = true;
+        if (Math.hypot(mx - pivot.x, my - pivot.y) < 32) {
+            draggingPivot = true;
+            e.preventDefault(); // only a drag of the pivot stops the page from scrolling
+        }
     }, { passive: false });
 
     canvas.addEventListener('touchmove', (e) => {
-        e.preventDefault();
         if (!draggingPivot) return;
+        e.preventDefault();
         const rect = canvas.getBoundingClientRect();
         const t = e.touches[0];
         pivotX = Math.max(20, Math.min(W - 20, (t.clientX - rect.left) * (W / rect.width)));
@@ -579,6 +575,9 @@ class DistanceConstraint {
         requestAnimationFrame(loop);
     }
     requestAnimationFrame(loop);
+
+    // Open the DevTools console and try `demo.particles` to look inside
+    window.demo = { get particles() { return particles; } };
 </script>
 </body>
 </html>

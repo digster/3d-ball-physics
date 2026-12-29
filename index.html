@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>3D Ball Physics — A Complete Beginner's Guide</title>
+  <meta name="description" content="A free interactive course: simulate a ball in 3D, from first math and physics principles to a soccer simulator with spin, drag and wind. No background needed." />
+  <script src="lib/page.js"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
@@ -11,7 +13,7 @@
       --surface:  #0d1420;
       --border:   #1e2a3a;
       --text:     #e2e8f0;
-      --muted:    #64748b;
+      --muted:    #94a3b8;
       --accent:   #3b82f6;
       --green:    #22c55e;
       --orange:   #fb923c;
@@ -63,7 +65,8 @@
     .chapters { display: flex; flex-direction: column; gap: 2rem; margin-bottom: 4rem; }
 
     .chapter { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
-    .chapter-header { display: flex; align-items: center; gap: 1rem; padding: 1.1rem 1.4rem;
+    .chapter-header { display: flex; align-items: center; gap: 1rem; width: 100%; padding: 1.1rem 1.4rem;
+                      font: inherit; text-align: left; background: none; border: none;
                       border-bottom: 1px solid var(--border); cursor: pointer;
                       transition: background 0.15s; }
     .chapter-header:hover { background: #111827; }
@@ -74,6 +77,9 @@
     .ch-count { font-size: 0.78rem; color: var(--muted); white-space: nowrap; }
     .ch-arrow { color: var(--muted); font-size: 0.8rem; transition: transform 0.2s; }
     .chapter.open .ch-arrow { transform: rotate(90deg); }
+
+    :focus-visible { outline: 3px solid #60a5fa; outline-offset: -3px; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
 
     /* Lessons list */
     .lessons { display: none; padding: 0.5rem 0; }
@@ -86,6 +92,7 @@
     .lesson-desc { font-size: 0.75rem; color: var(--muted); margin-left: auto; text-align: right;
                    max-width: 200px; display: none; }
     @media (min-width: 600px) { .lesson-desc { display: block; } }
+    @media (max-width: 520px) { .stats-strip { grid-template-columns: repeat(2, 1fr); } }
 
     /* Chapter colour accents */
     .ch-c1  { border-left: 3px solid #3b82f6; }
@@ -112,8 +119,9 @@
 <!-- ══════════════════════════════════════════════════════════════════════ -->
 <!-- HERO                                                                   -->
 <!-- ══════════════════════════════════════════════════════════════════════ -->
+<main>
 <section id="hero">
-  <canvas id="hero-canvas"></canvas>
+  <canvas id="hero-canvas" role="img" aria-label="Soccer balls bouncing on a pitch"></canvas>
   <div id="hero-text">
     <h1>Simulate a Ball in <span>3D Space</span> —<br>from Zero to Soccer</h1>
     <p>A complete, interactive course covering math foundations, physics simulation,
@@ -131,30 +139,30 @@
 <!-- ══════════════════════════════════════════════════════════════════════ -->
 <div class="page">
   <div class="stats-strip">
-    <div class="stat-cell"><div class="sv">10</div><div class="sl">Chapters</div></div>
-    <div class="stat-cell"><div class="sv">67</div><div class="sl">Interactive Lessons</div></div>
-    <div class="stat-cell"><div class="sv">4</div><div class="sl">Shared Libraries</div></div>
+    <div class="stat-cell"><div class="sv">11</div><div class="sl">Chapters</div></div>
+    <div class="stat-cell"><div class="sv">73</div><div class="sl">Lessons</div></div>
+    <div class="stat-cell"><div class="sv">0</div><div class="sl">Installs Required</div></div>
     <div class="stat-cell"><div class="sv">0</div><div class="sl">Build Steps Required</div></div>
   </div>
 
   <!-- ══════════════════════════════════════════════════════════════════════ -->
   <!-- TABLE OF CONTENTS                                                      -->
   <!-- ══════════════════════════════════════════════════════════════════════ -->
-  <p class="section-title" id="chapters">Course Contents</p>
+  <h2 class="section-title" id="chapters">Course Contents</h2>
   <p class="section-sub">Each lesson is a self-contained HTML file — open by double-clicking.
-    Every concept has a live interactive demo. Follow in order, or jump to any topic.</p>
+    Almost every lesson has a live interactive demo. Follow in order, or jump to any topic.</p>
 
   <div class="chapters">
 
     <!-- ── Chapter 1 ── -->
     <div class="chapter ch-c1 open">
-      <div class="chapter-header" onclick="toggle(this)">
+      <button class="chapter-header" aria-expanded="true" aria-controls="lessons-1">
         <span class="ch-num">Ch 1</span>
         <span class="ch-title">Math Foundations</span>
         <span class="ch-count">9 lessons</span>
-        <span class="ch-arrow">▶</span>
-      </div>
-      <div class="lessons">
+        <span class="ch-arrow" aria-hidden="true">▶</span>
+      </button>
+      <div class="lessons" id="lessons-1">
         <a class="lesson-link" href="01-math-foundations/01-number-line.html"><span class="lesson-num">1.1</span><span class="lesson-name">The Number Line</span><span class="lesson-desc">1D coordinates, draggable point</span></a>
         <a class="lesson-link" href="01-math-foundations/02-2d-coordinates.html"><span class="lesson-num">1.2</span><span class="lesson-name">2D Coordinates</span><span class="lesson-desc">(x, y) pairs, click-to-inspect</span></a>
         <a class="lesson-link" href="01-math-foundations/03-3d-coordinates.html"><span class="lesson-num">1.3</span><span class="lesson-name">3D Coordinates</span><span class="lesson-desc">z-axis, right-hand rule, Three.js</span></a>
@@ -169,13 +177,13 @@
 
     <!-- ── Chapter 2 ── -->
     <div class="chapter ch-c2">
-      <div class="chapter-header" onclick="toggle(this)">
+      <button class="chapter-header" aria-expanded="false" aria-controls="lessons-2">
         <span class="ch-num">Ch 2</span>
         <span class="ch-title">Physics Foundations</span>
         <span class="ch-count">7 lessons</span>
-        <span class="ch-arrow">▶</span>
-      </div>
-      <div class="lessons">
+        <span class="ch-arrow" aria-hidden="true">▶</span>
+      </button>
+      <div class="lessons" id="lessons-2">
         <a class="lesson-link" href="02-physics-foundations/01-what-is-simulation.html"><span class="lesson-num">2.1</span><span class="lesson-name">What Is Simulation?</span><span class="lesson-desc">Simulation vs animation</span></a>
         <a class="lesson-link" href="02-physics-foundations/02-position-velocity.html"><span class="lesson-num">2.2</span><span class="lesson-name">Position &amp; Velocity</span><span class="lesson-desc">pos += vel × dt</span></a>
         <a class="lesson-link" href="02-physics-foundations/03-acceleration-gravity.html"><span class="lesson-num">2.3</span><span class="lesson-name">Acceleration &amp; Gravity</span><span class="lesson-desc">vel += accel × dt</span></a>
@@ -188,13 +196,13 @@
 
     <!-- ── Chapter 3 ── -->
     <div class="chapter ch-c3">
-      <div class="chapter-header" onclick="toggle(this)">
+      <button class="chapter-header" aria-expanded="false" aria-controls="lessons-3">
         <span class="ch-num">Ch 3</span>
         <span class="ch-title">Your First Simulation</span>
         <span class="ch-count">8 lessons</span>
-        <span class="ch-arrow">▶</span>
-      </div>
-      <div class="lessons">
+        <span class="ch-arrow" aria-hidden="true">▶</span>
+      </button>
+      <div class="lessons" id="lessons-3">
         <a class="lesson-link" href="03-your-first-simulation/01-html-canvas-basics.html"><span class="lesson-num">3.1</span><span class="lesson-name">HTML Canvas Basics</span><span class="lesson-desc">Drawing circles, rectangles, lines</span></a>
         <a class="lesson-link" href="03-your-first-simulation/02-animation-loop.html"><span class="lesson-num">3.2</span><span class="lesson-name">Animation Loop</span><span class="lesson-desc">requestAnimationFrame, delta time</span></a>
         <a class="lesson-link" href="03-your-first-simulation/03-ball-falling-2d.html"><span class="lesson-num">3.3</span><span class="lesson-name">Ball Falling 2D</span><span class="lesson-desc">Gravity + animation loop</span></a>
@@ -208,13 +216,13 @@
 
     <!-- ── Chapter 4 ── -->
     <div class="chapter ch-c4">
-      <div class="chapter-header" onclick="toggle(this)">
+      <button class="chapter-header" aria-expanded="false" aria-controls="lessons-4">
         <span class="ch-num">Ch 4</span>
         <span class="ch-title">Entering 3D</span>
         <span class="ch-count">6 lessons</span>
-        <span class="ch-arrow">▶</span>
-      </div>
-      <div class="lessons">
+        <span class="ch-arrow" aria-hidden="true">▶</span>
+      </button>
+      <div class="lessons" id="lessons-4">
         <a class="lesson-link" href="04-entering-3d/01-how-3d-graphics-work.html"><span class="lesson-num">4.1</span><span class="lesson-name">How 3D Graphics Work</span><span class="lesson-desc">Vertices, meshes, rendering pipeline</span></a>
         <a class="lesson-link" href="04-entering-3d/02-threejs-hello-world.html"><span class="lesson-num">4.2</span><span class="lesson-name">Three.js Hello World</span><span class="lesson-desc">Minimal scene with importmap</span></a>
         <a class="lesson-link" href="04-entering-3d/03-camera-and-projection.html"><span class="lesson-num">4.3</span><span class="lesson-name">Camera &amp; Projection</span><span class="lesson-desc">Perspective vs orthographic, FOV</span></a>
@@ -226,13 +234,13 @@
 
     <!-- ── Chapter 5 ── -->
     <div class="chapter ch-c5">
-      <div class="chapter-header" onclick="toggle(this)">
+      <button class="chapter-header" aria-expanded="false" aria-controls="lessons-5">
         <span class="ch-num">Ch 5</span>
         <span class="ch-title">3D Ball Simulation</span>
         <span class="ch-count">6 lessons</span>
-        <span class="ch-arrow">▶</span>
-      </div>
-      <div class="lessons">
+        <span class="ch-arrow" aria-hidden="true">▶</span>
+      </button>
+      <div class="lessons" id="lessons-5">
         <a class="lesson-link" href="05-3d-ball-simulation/01-ball-falling-3d.html"><span class="lesson-num">5.1</span><span class="lesson-name">Ball Falling 3D</span><span class="lesson-desc">Port 2D gravity to Three.js</span></a>
         <a class="lesson-link" href="05-3d-ball-simulation/02-floor-collision-3d.html"><span class="lesson-num">5.2</span><span class="lesson-name">Floor Collision 3D</span><span class="lesson-desc">PlaneGeometry, velocity reflection</span></a>
         <a class="lesson-link" href="05-3d-ball-simulation/03-walls-and-boundaries.html"><span class="lesson-num">5.3</span><span class="lesson-name">Walls &amp; Boundaries</span><span class="lesson-desc">Ball in a box, AABB collision</span></a>
@@ -244,13 +252,13 @@
 
     <!-- ── Chapter 6 ── -->
     <div class="chapter ch-c6">
-      <div class="chapter-header" onclick="toggle(this)">
+      <button class="chapter-header" aria-expanded="false" aria-controls="lessons-6">
         <span class="ch-num">Ch 6</span>
         <span class="ch-title">Collision Detection</span>
         <span class="ch-count">5 lessons</span>
-        <span class="ch-arrow">▶</span>
-      </div>
-      <div class="lessons">
+        <span class="ch-arrow" aria-hidden="true">▶</span>
+      </button>
+      <div class="lessons" id="lessons-6">
         <a class="lesson-link" href="06-collision-detection/01-sphere-plane.html"><span class="lesson-num">6.1</span><span class="lesson-name">Sphere vs Plane</span><span class="lesson-desc">Plane equation, distance check</span></a>
         <a class="lesson-link" href="06-collision-detection/02-sphere-sphere.html"><span class="lesson-num">6.2</span><span class="lesson-name">Sphere vs Sphere</span><span class="lesson-desc">Center distance vs sum of radii</span></a>
         <a class="lesson-link" href="06-collision-detection/03-broad-phase.html"><span class="lesson-num">6.3</span><span class="lesson-name">Broad Phase</span><span class="lesson-desc">N² problem, uniform grid</span></a>
@@ -261,13 +269,13 @@
 
     <!-- ── Chapter 7 ── -->
     <div class="chapter ch-c7">
-      <div class="chapter-header" onclick="toggle(this)">
+      <button class="chapter-header" aria-expanded="false" aria-controls="lessons-7">
         <span class="ch-num">Ch 7</span>
         <span class="ch-title">Collision Response</span>
         <span class="ch-count">5 lessons</span>
-        <span class="ch-arrow">▶</span>
-      </div>
-      <div class="lessons">
+        <span class="ch-arrow" aria-hidden="true">▶</span>
+      </button>
+      <div class="lessons" id="lessons-7">
         <a class="lesson-link" href="07-collision-response/01-impulse-resolution.html"><span class="lesson-num">7.1</span><span class="lesson-name">Impulse Resolution</span><span class="lesson-desc">Impulse formula, step-through math</span></a>
         <a class="lesson-link" href="07-collision-response/02-elastic-vs-inelastic.html"><span class="lesson-num">7.2</span><span class="lesson-name">Elastic vs Inelastic</span><span class="lesson-desc">Restitution = 0..1, energy bars</span></a>
         <a class="lesson-link" href="07-collision-response/03-friction-during-contact.html"><span class="lesson-num">7.3</span><span class="lesson-name">Friction During Contact</span><span class="lesson-desc">Tangential impulse, Coulomb model</span></a>
@@ -278,13 +286,13 @@
 
     <!-- ── Chapter 8 ── -->
     <div class="chapter ch-c8">
-      <div class="chapter-header" onclick="toggle(this)">
+      <button class="chapter-header" aria-expanded="false" aria-controls="lessons-8">
         <span class="ch-num">Ch 8</span>
         <span class="ch-title">Advanced Topics</span>
         <span class="ch-count">5 lessons</span>
-        <span class="ch-arrow">▶</span>
-      </div>
-      <div class="lessons">
+        <span class="ch-arrow" aria-hidden="true">▶</span>
+      </button>
+      <div class="lessons" id="lessons-8">
         <a class="lesson-link" href="08-advanced-topics/01-angular-velocity.html"><span class="lesson-num">8.1</span><span class="lesson-name">Angular Velocity</span><span class="lesson-desc">Rotation vector, quaternion updates</span></a>
         <a class="lesson-link" href="08-advanced-topics/02-torque-and-rolling.html"><span class="lesson-num">8.2</span><span class="lesson-name">Torque &amp; Rolling</span><span class="lesson-desc">Moment of inertia, rolling on slopes</span></a>
         <a class="lesson-link" href="08-advanced-topics/03-constraints.html"><span class="lesson-num">8.3</span><span class="lesson-name">Constraints</span><span class="lesson-desc">Distance constraints, pendulum demo</span></a>
@@ -295,13 +303,13 @@
 
     <!-- ── Chapter 9 ── -->
     <div class="chapter ch-c9">
-      <div class="chapter-header" onclick="toggle(this)">
+      <button class="chapter-header" aria-expanded="false" aria-controls="lessons-9">
         <span class="ch-num">Ch 9</span>
         <span class="ch-title">Aerodynamics &amp; Fluid Dynamics</span>
         <span class="ch-count">6 lessons</span>
-        <span class="ch-arrow">▶</span>
-      </div>
-      <div class="lessons">
+        <span class="ch-arrow" aria-hidden="true">▶</span>
+      </button>
+      <div class="lessons" id="lessons-9">
         <a class="lesson-link" href="09-aerodynamics/01-air-resistance-deep-dive.html"><span class="lesson-num">9.1</span><span class="lesson-name">Air Resistance Deep Dive</span><span class="lesson-desc">F = ½ρCdAv², terminal velocity</span></a>
         <a class="lesson-link" href="09-aerodynamics/02-drag-crisis.html"><span class="lesson-num">9.2</span><span class="lesson-name">The Drag Crisis</span><span class="lesson-desc">Cd vs Reynolds number, Jabulani effect</span></a>
         <a class="lesson-link" href="09-aerodynamics/03-bernoulli-and-pressure.html"><span class="lesson-num">9.3</span><span class="lesson-name">Bernoulli &amp; Pressure</span><span class="lesson-desc">Pressure fields, airflow visualization</span></a>
@@ -313,13 +321,13 @@
 
     <!-- ── Chapter 10 ── -->
     <div class="chapter ch-c10">
-      <div class="chapter-header" onclick="toggle(this)">
+      <button class="chapter-header" aria-expanded="false" aria-controls="lessons-10">
         <span class="ch-num">Ch 10</span>
         <span class="ch-title">Soccer Ball Simulation</span>
         <span class="ch-count">10 lessons</span>
-        <span class="ch-arrow">▶</span>
-      </div>
-      <div class="lessons">
+        <span class="ch-arrow" aria-hidden="true">▶</span>
+      </button>
+      <div class="lessons" id="lessons-10">
         <a class="lesson-link" href="10-soccer-simulation/01-soccer-ball-geometry.html"><span class="lesson-num">10.1</span><span class="lesson-name">Soccer Ball Geometry</span><span class="lesson-desc">32-panel truncated icosahedron, texture</span></a>
         <a class="lesson-link" href="10-soccer-simulation/02-surface-effects.html"><span class="lesson-num">10.2</span><span class="lesson-name">Surface Effects &amp; Seams</span><span class="lesson-desc">Boundary layer, Cd curves, Jabulani</span></a>
         <a class="lesson-link" href="10-soccer-simulation/03-kick-physics.html"><span class="lesson-num">10.3</span><span class="lesson-name">Kick Physics</span><span class="lesson-desc">Click ball face → spin + velocity</span></a>
@@ -335,13 +343,13 @@
 
     <!-- ── Chapter 11 ── -->
     <div class="chapter ch-c11">
-      <div class="chapter-header" onclick="toggle(this)">
+      <button class="chapter-header" aria-expanded="false" aria-controls="lessons-11">
         <span class="ch-num">Ch 11</span>
         <span class="ch-title">Player Figures &amp; Interaction</span>
         <span class="ch-count">6 lessons</span>
-        <span class="ch-arrow">▶</span>
-      </div>
-      <div class="lessons">
+        <span class="ch-arrow" aria-hidden="true">▶</span>
+      </button>
+      <div class="lessons" id="lessons-11">
         <a class="lesson-link" href="11-jointed-player-v1/index.html"><span class="lesson-num">11.1</span><span class="lesson-name">Jointed Player Controller</span><span class="lesson-desc">Stick figure with joints — walk, run, kick, jump, header</span></a>
         <a class="lesson-link" href="11-jointed-player-v1/02-skeleton-and-joints.html"><span class="lesson-num">11.2</span><span class="lesson-name">Skeleton &amp; Joint Hierarchy</span><span class="lesson-desc">Nested THREE.Groups, bone pivots, body dimensions</span></a>
         <a class="lesson-link" href="11-jointed-player-v1/03-forward-kinematics.html"><span class="lesson-num">11.3</span><span class="lesson-name">Forward Kinematics &amp; Poses</span><span class="lesson-desc">Rotation conventions, applyLimbs, state machine</span></a>
@@ -353,12 +361,13 @@
 
   </div><!-- /chapters -->
 </div><!-- /page -->
+</main>
 
 <!-- ══════════════════════════════════════════════════════════════════════ -->
 <!-- FOOTER                                                                 -->
 <!-- ══════════════════════════════════════════════════════════════════════ -->
 <footer>
-    <p style="margin-top:0.5rem;color:#334155">MIT License · digster</p>
+    <p>MIT License · digster</p>
 </footer>
 
 <!-- ══════════════════════════════════════════════════════════════════════ -->
@@ -470,7 +479,6 @@ for (let i = 0; i < N; i++) {
 const G  = 9.81;
 const E  = 0.72;
 const R  = 0.22;
-const DT = 1 / 60;
 const BOX_X = 14, BOX_Z = 11;
 
 function stepBall(b, dt) {
@@ -488,8 +496,16 @@ function stepBall(b, dt) {
 
 // ── Animate ──
 let lastT = 0;
+let frame = 0; // the pending animation frame, 0 while the hero is out of view
+
+// Most of a visit is spent below the hero. Don't draw what nobody can see.
+new IntersectionObserver(([entry]) => {
+  cancelAnimationFrame(frame);
+  frame = entry.isIntersecting ? requestAnimationFrame(animate) : 0;
+}).observe(canvas);
+
 function animate(t) {
-  requestAnimationFrame(animate);
+  frame = requestAnimationFrame(animate);
   const dt = Math.min((t - lastT) / 1000, 0.05);
   lastT = t;
 
@@ -508,14 +524,15 @@ function animate(t) {
 
   renderer.render(scene, camera);
 }
-animate(0);
 </script>
 
 <!-- Chapter toggle script -->
 <script>
-function toggle(header) {
-  const chapter = header.parentElement;
-  chapter.classList.toggle('open');
+for (const header of document.querySelectorAll('.chapter-header')) {
+  header.addEventListener('click', () => {
+    const open = header.parentElement.classList.toggle('open');
+    header.setAttribute('aria-expanded', open);
+  });
 }
 </script>
 

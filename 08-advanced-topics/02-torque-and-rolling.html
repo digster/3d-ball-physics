@@ -3,16 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>8.2 — Torque & Rolling | 3D Ball Physics</title>
+    <title>8.2 — Torque &amp; Rolling | 3D Ball Physics</title>
+    <meta name="description" content="Friction at the contact point creates torque — and torque makes balls roll instead of slide." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸
         <a href="./01-angular-velocity.html">Chapter 8: Advanced Topics</a> ▸
         Torque & Rolling
-    </div>
+    </nav>
 
     <h1>8.2 — Torque & Rolling</h1>
     <p class="subtitle">Friction at the contact point creates torque — and torque makes balls roll instead of slide.</p>
@@ -63,7 +65,7 @@
     </p>
 
     <div class="demo-area">
-        <canvas id="canvas" width="720" height="380"></canvas>
+        <canvas id="canvas" width="720" height="380" role="img" aria-label="Interactive demo: Torque &amp; Rolling"></canvas>
     </div>
     <div class="controls" id="controls"></div>
     <div class="readout" id="readout">
@@ -117,17 +119,18 @@ function rollStep(ball, slope_angle, dt) {
         <li>Steepen the slope to 60°. Does rolling still converge before the bottom?</li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="./01-angular-velocity.html">← Previous: Angular Velocity</a>
-        <a href="./03-constraints.html">Next: Constraints →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./01-angular-velocity.html">← 8.1 Angular Velocity</a>
+        <a href="./03-constraints.html">8.3 Constraints →</a>
+    </nav>
+</main>
 
+<script src="../lib/demo-utils.js"></script>
 <script>
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
     const W = canvas.width, H = canvas.height;
-    const SCALE = 80;
+    const SCALE = 64;   // pixels per metre: both 5 m slopes fit side by side at any angle
     const GRAVITY = 9.81 * SCALE;
     const BALL_R = 22;
     const BALL_MASS = 1;
@@ -141,7 +144,6 @@ function rollStep(ball, slope_angle, dt) {
     function makeBalls() {
         const angle = THREE_DEG_TO_RAD(slopeAngleDeg);
         const slopeLength = 5.0; // meters
-        const startX = 0.3;
         const floorY = H - 60;
         const slopeTopX = W / 4 - slopeLength * SCALE * Math.cos(angle) / 2;
         const slopeTopY = floorY - slopeLength * SCALE * Math.sin(angle);
@@ -149,12 +151,14 @@ function rollStep(ball, slope_angle, dt) {
         slidingBall = {
             s: 0, vs: 0,          // Position along slope, velocity along slope
             omega: 0,              // Always 0 for slider
+            turn: 0,               // How far it has turned (rad)
             x: slopeTopX + BALL_R, y: slopeTopY + BALL_R,
             angle
         };
         rollingBall = {
             s: 0, vs: 0,
             omega: 0,
+            turn: 0,
             x: slopeTopX + 3 * W / 4 / 2 + BALL_R, y: slopeTopY + BALL_R,
             angle
         };
@@ -162,16 +166,16 @@ function rollStep(ball, slope_angle, dt) {
 
     function THREE_DEG_TO_RAD(deg) { return deg * Math.PI / 180; }
 
-    function slopeToScreen(s, slope_top_x, slope_top_y, angle) {
+    /** Center of a ball that has gone s metres down the slope and rests on top of it */
+    function ballCenter(s, topX, topY, angle) {
         return {
-            x: slope_top_x + s * SCALE * Math.cos(angle),
-            y: slope_top_y + s * SCALE * Math.sin(angle)
+            x: topX + s * SCALE * Math.cos(angle) + BALL_R * Math.sin(angle),
+            y: topY + s * SCALE * Math.sin(angle) - BALL_R * Math.cos(angle),
         };
     }
 
     function step(dt) {
         if (!running) return;
-        dt = Math.min(dt, 0.033);
         const angle = THREE_DEG_TO_RAD(slopeAngleDeg);
         const g = GRAVITY / SCALE;
         const sin_a = Math.sin(angle), cos_a = Math.cos(angle);
@@ -191,6 +195,7 @@ function rollStep(ball, slope_angle, dt) {
         rollingBall.vs += (g * sin_a - friction / BALL_MASS) * dt;
         rollingBall.omega += (friction * rMeters / I) * dt;
         rollingBall.s += rollingBall.vs * dt;
+        rollingBall.turn += rollingBall.omega * dt;
 
         if (slidingBall.s > slopeLength && rollingBall.s > slopeLength) running = false;
     }
@@ -213,7 +218,8 @@ function rollStep(ball, slope_angle, dt) {
             ctx.strokeStyle = '#334155'; ctx.lineWidth = 3;
             ctx.beginPath(); ctx.moveTo(topX, topY); ctx.lineTo(botX, botY); ctx.stroke();
             ctx.fillStyle = '#475569'; ctx.font = 'bold 13px system-ui'; ctx.textAlign = 'center';
-            ctx.fillText(label, (topX + botX) / 2, (topY + botY) / 2 - 15);
+            ctx.textAlign = 'right';
+            ctx.fillText(label, offsetX + W / 2 - 20, 24);
             return { topX, topY };
         }
 
@@ -223,8 +229,7 @@ function rollStep(ball, slope_angle, dt) {
 
         // Draw balls
         function drawBall(ball, topX, topY, color, showOmega) {
-            const px = topX + ball.s * SCALE * Math.cos(angle) + BALL_R * Math.sin(angle) * -1;
-            const py = topY + ball.s * SCALE * Math.sin(angle) - BALL_R * Math.cos(angle) * -1;
+            const { x: px, y: py } = ballCenter(ball.s, topX, topY, angle);
 
             // Shadow
             ctx.beginPath(); ctx.arc(px + 3, py + 3, BALL_R, 0, Math.PI * 2);
@@ -233,7 +238,7 @@ function rollStep(ball, slope_angle, dt) {
             // Ball with rotation indicator
             ctx.save();
             ctx.translate(px, py);
-            ctx.rotate(angle + ball.omega * ball.s * 0.1); // visual rotation
+            ctx.rotate(angle + ball.turn);
 
             ctx.beginPath(); ctx.arc(0, 0, BALL_R, 0, Math.PI * 2);
             ctx.fillStyle = color; ctx.fill();
@@ -245,9 +250,9 @@ function rollStep(ball, slope_angle, dt) {
             ctx.restore();
 
             // Speed label
-            ctx.fillStyle = '#1e293b'; ctx.font = '11px monospace'; ctx.textAlign = 'center';
-            ctx.fillText(`v=${(ball.vs).toFixed(2)} m/s`, px, py + BALL_R + 16);
-            if (showOmega) ctx.fillText(`ω=${ball.omega.toFixed(2)} r/s`, px, py + BALL_R + 30);
+            ctx.fillStyle = '#1e293b'; ctx.font = '11px monospace'; ctx.textAlign = 'right'; // left of the ball the slope is out of the way
+            ctx.fillText(`v=${(ball.vs).toFixed(2)} m/s`, px, py + BALL_R + 24);
+            if (showOmega) ctx.fillText(`ω=${ball.omega.toFixed(2)} r/s`, px, py + BALL_R + 38);
         }
 
         if (slidingBall) {
@@ -270,16 +275,11 @@ function rollStep(ball, slope_angle, dt) {
 
     // Controls
     const panel = document.getElementById('controls');
-    function mkSlider(label, min, max, value, step_v, onChange) {
-        const g = document.createElement('div'); g.className = 'control-group';
-        const lbl = document.createElement('label'); lbl.textContent = label;
-        const disp = document.createElement('span'); disp.className = 'value-display'; disp.textContent = value.toFixed(1);
-        const sl = document.createElement('input'); sl.type = 'range'; sl.min = min; sl.max = max; sl.step = step_v; sl.value = value;
-        sl.addEventListener('input', () => { const v = parseFloat(sl.value); disp.textContent = v.toFixed(1); onChange(v); makeBalls(); running = false; draw(); });
-        g.append(lbl, disp, sl); panel.appendChild(g);
-    }
-    mkSlider('Slope Angle (°)', 5, 70, 25, 1, v => { slopeAngleDeg = v; });
-    mkSlider('Friction (μ)', 0, 1, 0.4, 0.01, v => { mu = v; });
+    // Moving a slider sets the race up again
+    const addSlider = (label, range, onChange) =>
+        DemoUI.createSlider(panel, label, range, v => { onChange(v); makeBalls(); running = false; draw(); });
+    addSlider('Slope Angle (°)', { min: 5, max: 70, value: 25, step: 1 }, v => { slopeAngleDeg = v; });
+    addSlider('Friction (μ)', { min: 0, max: 1, value: 0.4, step: 0.01 }, v => { mu = v; });
 
     const startBtn = document.createElement('button');
     startBtn.textContent = 'Start Race!';
@@ -290,13 +290,18 @@ function rollStep(ball, slope_angle, dt) {
     panel.append(startBtn, resetBtn);
 
     makeBalls();
+    const advance = DemoUI.createFixedStepper(step, 1 / 240);
     let lastTime = performance.now();
     function loop(now) {
-        const dt = (now - lastTime) / 1000; lastTime = now;
-        step(dt); draw();
+        advance((now - lastTime) / 1000);
+        lastTime = now;
+        draw();
         requestAnimationFrame(loop);
     }
     requestAnimationFrame(loop);
+
+    // Open the DevTools console and try `demo.state()`
+    window.demo = { ballCenter, state: () => ({ sliding: slidingBall, rolling: rollingBall, radius: BALL_R / SCALE }) };
 </script>
 </body>
 </html>

@@ -4,15 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>6.1 — Sphere vs Plane | 3D Ball Physics</title>
+    <meta name="description" content="The most fundamental collision: a sphere hitting a flat surface." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸
         <a href="./01-sphere-plane.html">Chapter 6: Collision Detection</a> ▸
         Sphere vs Plane
-    </div>
+    </nav>
 
     <h1>6.1 — Sphere vs Plane</h1>
     <p class="subtitle">The most fundamental collision: a sphere hitting a flat surface.</p>
@@ -57,7 +59,7 @@
         plane's tilt angle and the sphere's position.
     </p>
 
-    <div class="demo-area" id="demo-container" style="height: 460px; position: relative;"></div>
+    <div class="demo-area" id="demo-container" role="group" aria-label="Interactive 3D demo: Sphere vs Plane" style="height: 460px; position: relative;"></div>
     <div class="controls" id="controls"></div>
     <div class="readout" id="readout">
         <span>Distance to plane: 0.00</span>
@@ -117,12 +119,13 @@ function resolveSpherePlane(ball, contact) {
         <li>Tilt the plane to 45°. Notice the normal vector changes, but the same formula still works.</li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="../05-3d-ball-simulation/06-complete-single-ball.html">← Previous: Complete Single Ball</a>
-        <a href="./02-sphere-sphere.html">Next: Sphere vs Sphere →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="../05-3d-ball-simulation/06-complete-single-ball.html">← 5.6 Complete Single Ball Demo</a>
+        <a href="./02-sphere-sphere.html">6.2 Sphere vs Sphere →</a>
+    </nav>
+</main>
 
+<script src="../lib/demo-utils.js"></script>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.174.0/examples/jsm/"}}
 </script>
@@ -180,6 +183,7 @@ function resolveSpherePlane(ball, contact) {
     orbit.enableDamping = true;
 
     // State
+    const PLANE_FACING = new THREE.Vector3(0, 0, 1);
     let planeAngle = 0;    // Degrees from horizontal
     let sphereY = 3;
 
@@ -195,7 +199,8 @@ function resolveSpherePlane(ball, contact) {
         const { normal, d } = getPlane();
 
         // Update visual plane orientation
-        planeMesh.rotation.z = -THREE.MathUtils.degToRad(planeAngle);
+        // PlaneGeometry faces +Z when it is created: turn that direction into the normal
+        planeMesh.quaternion.setFromUnitVectors(PLANE_FACING, normal);
 
         // Update normal arrow
         arrowHelper.setDirection(normal);
@@ -220,18 +225,11 @@ function resolveSpherePlane(ball, contact) {
 
     // UI
     const panel = document.getElementById('controls');
-    function mkSlider(label, min, max, value, step, onChange) {
-        const g = document.createElement('div'); g.className = 'control-group';
-        const lbl = document.createElement('label'); lbl.textContent = label;
-        const disp = document.createElement('span'); disp.className = 'value-display';
-        disp.textContent = value.toFixed(step < 1 ? 2 : 0);
-        const sl = document.createElement('input');
-        sl.type = 'range'; sl.min = min; sl.max = max; sl.step = step; sl.value = value;
-        sl.addEventListener('input', () => { const v = parseFloat(sl.value); disp.textContent = v.toFixed(step < 1 ? 2 : 0); onChange(v); updateScene(); });
-        g.append(lbl, disp, sl); panel.appendChild(g);
-    }
-    mkSlider('Plane Tilt (°)', -45, 45, 0, 1, v => { planeAngle = v; });
-    mkSlider('Sphere Height', -2, 5, 3, 0.05, v => { sphereY = v; });
+    // Every slider here also has to refresh the scene
+    const addSlider = (label, range, onChange) =>
+        DemoUI.createSlider(panel, label, range, v => { onChange(v); updateScene(); });
+    addSlider('Plane Tilt (°)', { min: -45, max: 45, value: 0, step: 1 }, v => { planeAngle = v; });
+    addSlider('Sphere Height', { min: -2, max: 5, value: 3, step: 0.05 }, v => { sphereY = v; });
 
     function animate() {
         orbit.update();
@@ -244,6 +242,9 @@ function resolveSpherePlane(ball, contact) {
         const w = container.clientWidth, h = container.clientHeight;
         camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h);
     });
+
+    // Open the DevTools console and look inside `demo`
+    window.demo = { plane: planeMesh, normal: () => getPlane().normal };
 </script>
 </body>
 </html>

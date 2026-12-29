@@ -4,13 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>2.5 — Forces | 3D Ball Physics</title>
+    <meta name="description" content="Gravity, friction, drag, and normal force — the forces that act on a ball." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸ <a href="./01-what-is-simulation.html">Chapter 2: Physics Foundations</a> ▸ Forces
-    </div>
+    </nav>
 
     <h1>2.5 — Forces</h1>
     <p class="subtitle">Gravity, friction, drag, and normal force — the forces that act on a ball.</p>
@@ -109,7 +111,7 @@
     </p>
 
     <div class="demo-area">
-        <canvas id="demoCanvas" width="740" height="420"></canvas>
+        <canvas id="demoCanvas" width="740" height="420" role="img" aria-label="Interactive demo: Forces"></canvas>
     </div>
 
     <div class="controls">
@@ -118,29 +120,29 @@
             <div style="display: flex; flex-direction: column; gap: 4px; margin-top: 4px;">
                 <label style="font-size: 0.9rem; text-transform: none; font-weight: 400; display: flex; align-items: center; gap: 6px;">
                     <input type="checkbox" id="chkGravity" checked> Gravity
-                    <span style="color: #ef4444; font-size: 0.8rem;">(red)</span>
+                    <span style="color: #dc2626; font-size: 0.8rem;">(red)</span>
                 </label>
                 <label style="font-size: 0.9rem; text-transform: none; font-weight: 400; display: flex; align-items: center; gap: 6px;">
                     <input type="checkbox" id="chkNormal"> Normal Force
-                    <span style="color: #22c55e; font-size: 0.8rem;">(green)</span>
+                    <span style="color: #15803d; font-size: 0.8rem;">(green)</span>
                 </label>
                 <label style="font-size: 0.9rem; text-transform: none; font-weight: 400; display: flex; align-items: center; gap: 6px;">
                     <input type="checkbox" id="chkFriction"> Friction
-                    <span style="color: #f59e0b; font-size: 0.8rem;">(orange)</span>
+                    <span style="color: #b45309; font-size: 0.8rem;">(orange)</span>
                 </label>
                 <label style="font-size: 0.9rem; text-transform: none; font-weight: 400; display: flex; align-items: center; gap: 6px;">
                     <input type="checkbox" id="chkDrag"> Air Drag
-                    <span style="color: #8b5cf6; font-size: 0.8rem;">(purple)</span>
+                    <span style="color: #7c3aed; font-size: 0.8rem;">(purple)</span>
                 </label>
             </div>
         </div>
         <div class="control-group">
-            <label>Slope Angle</label>
+            <label for="slopeSlider">Slope Angle</label>
             <input type="range" id="slopeSlider" min="10" max="60" value="30" step="1">
             <span class="value-display" id="slopeValue">30°</span>
         </div>
         <div class="control-group">
-            <label>Friction μ</label>
+            <label for="frictionSlider">Friction μ</label>
             <input type="range" id="frictionSlider" min="0" max="0.8" value="0.3" step="0.05">
             <span class="value-display" id="frictionValue">0.30</span>
         </div>
@@ -213,11 +215,11 @@
         <li>With all forces on, increase the slope angle. How does the terminal speed change?</li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="./04-newtons-laws.html">← Previous: Newton's Three Laws</a>
-        <a href="./06-energy-conservation.html">Next: Energy Conservation →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./04-newtons-laws.html">← 2.4 Newton's Three Laws</a>
+        <a href="./06-energy-conservation.html">2.6 Energy Conservation →</a>
+    </nav>
+</main>
 
 <script>
     // ── Forces on a Slope Demo ──
@@ -343,7 +345,7 @@
 
         // ─── Physics update ───
         let netForceAlongSlope = 0;
-        let netForceMagnitude = 0;
+        let netForceMagnitude;
 
         // Gravity components along and perpendicular to slope
         const gravAlongSlope = mass * g * sinA;   // pulls ball down the slope

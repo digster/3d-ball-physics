@@ -1,0 +1,202 @@
+/* ============================================================
+   3D Ball Physics — Dark theme
+   Used by lesson 9.6 and Chapters 10 and 11, whose demos are 3D scenes and
+   charts on a dark ground. Load it after style.css: it swaps the color tokens
+   and adds the components that only these lessons use.
+   ============================================================ */
+
+:root {
+    color-scheme: dark;
+    --color-bg: #0f1117;
+    --color-surface: #0d1420;       /* demo frames, code, tables */
+    --color-raised: #141e2e;        /* cards and buttons on a surface */
+    --color-text: #e2e8f0;
+    --color-text-secondary: #94a3b8;
+    --color-accent: #93c5fd;
+    --color-accent-hover: #bfdbfe;
+    --color-border: #1e2a3a;
+    --color-border-strong: #1e3a5f;
+    --color-code-bg: #0d1420;
+    --color-code-text: #cbd5e1;
+
+    /* The color of the season: green for soccer. Lesson 9.6 sets its own. */
+    --theme: #22c55e;
+    --theme-text: #4ade80;
+    --theme-bg: #14532d;
+}
+
+/* --- Page --- */
+.page-wrap { max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+
+h1 { color: #f8fafc; margin-bottom: 0.25rem; }
+h2 {
+    font-size: 1.3rem;
+    color: #cbd5e1;
+    margin: 2rem 0 0.75rem;
+    border-left: 3px solid var(--theme);
+    padding-left: 0.75rem;
+}
+h3 { font-size: 1.05rem; margin: 1.5rem 0 0.5rem; }
+p { color: #cbd5e1; margin: 0.5rem 0 1rem; }
+ul, ol { color: #cbd5e1; line-height: 1.9; padding-left: 1.5rem; }
+li { margin-bottom: 0.25rem; }
+p a, .insight a { color: var(--color-accent); }
+
+.chapter-badge {
+    display: inline-block;
+    background: var(--theme-bg);
+    color: var(--theme-text);
+    border-radius: 6px;
+    padding: 0.2rem 0.7rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    margin-bottom: 1rem;
+}
+
+.nav-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-top: 2.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--color-border);
+}
+.nav-btn {
+    background: #1e2433;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 0.6rem 1.2rem;
+    color: var(--color-accent);
+    text-decoration: none;
+    font-size: 0.9rem;
+    transition: background 0.2s;
+}
+.nav-btn:hover { background: #243050; }
+
+/* --- Text blocks --- */
+code { background: #1e2a3a; color: var(--color-accent); font-size: 0.88em; }
+pre { border: 1px solid var(--color-border); padding: 1rem 1.25rem; margin: 1rem 0; }
+pre code { display: block; color: var(--color-code-text); font-size: 0.85rem; }
+
+.formula-box {
+    background: #1e2433;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 1rem 1.5rem;
+    margin: 1rem 0;
+    font-family: var(--font-mono);
+    font-size: 0.92rem;
+    color: var(--color-accent);
+    overflow-x: auto;
+}
+.formula-box .label {
+    display: block;
+    color: var(--color-text-secondary);
+    font-size: 0.78rem;
+    margin-bottom: 0.25rem;
+}
+
+.insight {
+    background: #1a2533;
+    border-left: 4px solid var(--theme);
+    border-radius: 0 8px 8px 0;
+    padding: 1rem 1.25rem;
+    margin: 1.25rem 0;
+}
+.insight strong { color: var(--theme-text); }
+
+table { font-size: 0.88rem; margin: 1rem 0; }
+th, td { border: none; border-bottom: 1px solid var(--color-border); padding: 0.55rem 0.75rem; color: #cbd5e1; }
+th { background: var(--color-surface); color: var(--color-text-secondary); }
+
+/* --- Demo frame and its panels --- */
+#demo-wrap {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin: 1.5rem 0;
+}
+#three-canvas { display: block; width: 100%; height: 480px; }
+
+.controls, .ctrl-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr));
+    gap: 0.9rem 1.1rem;
+}
+.controls { background: none; border: none; padding: 0; margin: 1rem 0; }
+.ctrl-panel { padding: 1rem 1.25rem; border-top: 1px solid var(--color-border); }
+
+/* A slider's label: name on the left, live value and unit on the right */
+.ctrl-group label, .ctrl-row label {
+    display: flex;
+    align-items: baseline;
+    gap: 0.3rem;
+    font-size: 0.84rem;
+    color: var(--color-text-secondary);
+    margin-bottom: 0.3rem;
+}
+.ctrl-group label span, .ctrl-row label span {
+    margin-left: auto;
+    color: var(--color-text);
+    font-family: var(--font-mono);
+}
+input[type=range] { width: 100%; accent-color: var(--theme); cursor: pointer; }
+
+.stat-bar, .status-bar, .toggle-row, .preset-btns, .preset-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    font-size: 0.84rem;
+    color: var(--color-text-secondary);
+}
+.toggle-row, .preset-btns, .preset-row { gap: 0.5rem; }
+#demo-wrap .stat-bar, #demo-wrap .status-bar, #demo-wrap .toggle-row, #demo-wrap .preset-btns {
+    padding: 0.7rem 1.25rem;
+    border-top: 1px solid var(--color-border);
+}
+.stat-bar span, .status-bar span, .stat-pill span {
+    color: var(--color-text);
+    font-family: var(--font-mono);
+}
+
+.legend { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin: 0.6rem 0; }
+.legend-item { display: flex; align-items: center; gap: 0.5rem; font-size: 0.87rem; color: #cbd5e1; }
+.legend-dot { width: 18px; height: 4px; border-radius: 2px; }
+
+/* --- Small buttons: toggles, presets, camera and speed choices --- */
+.tbtn, .pbtn, .preset-btn, .chip, .pchip, .cbtn, .spill, .vbtn, .rbtn, .ovbtn {
+    background: var(--color-raised);
+    border: 1px solid var(--color-border-strong);
+    border-radius: 6px;
+    padding: 0.4rem 0.85rem;
+    font-size: 0.82rem;
+    color: var(--color-text-secondary);
+    transition: background 0.18s, border-color 0.18s, color 0.18s;
+}
+.chip, .pchip, .spill { border-radius: 20px; }
+.tbtn:hover, .pbtn:hover, .preset-btn:hover, .chip:hover, .pchip:hover,
+.cbtn:hover, .spill:hover, .vbtn:hover, .rbtn:hover, .ovbtn:hover {
+    background: #1b293d;
+    border-color: var(--theme);
+    color: var(--color-text);
+}
+.tbtn.on, .cbtn.active, .spill.active, .vbtn.active {
+    background: var(--theme-bg);
+    border-color: var(--theme);
+    color: var(--theme-text);
+}
+
+/* --- Fact cards --- */
+.spec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(195px, 100%), 1fr)); gap: 0.75rem; margin: 1rem 0; }
+.spec-card { background: var(--color-raised); border: 1px solid var(--color-border-strong); border-radius: 8px; padding: 0.75rem 1rem; }
+.spec-card .sc-label { font-size: 0.75rem; color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.3rem; }
+.spec-card .sc-value { font-family: var(--font-mono); font-weight: 600; color: var(--color-accent); }
+
+@media (max-width: 640px) {
+    .page-wrap { padding: 1.25rem 1rem 3rem; }
+    #three-canvas { height: 360px; }
+}

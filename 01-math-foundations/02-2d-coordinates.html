@@ -4,13 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>1.2 — 2D Coordinates | 3D Ball Physics</title>
+    <meta name="description" content="One number tells you where on a line. Two numbers tell you where on a flat surface." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸ <a href="./01-number-line.html">Chapter 1: Math Foundations</a> ▸ 2D Coordinates
-    </div>
+    </nav>
 
     <h1>1.2 — 2D Coordinates</h1>
     <p class="subtitle">One number tells you where on a line. Two numbers tell you where on a flat surface.</p>
@@ -41,7 +43,7 @@
     <p>Click on the grid to place a point. Its coordinates appear in the readout below.</p>
 
     <div class="demo-area">
-        <canvas id="grid2d" width="600" height="600"></canvas>
+        <canvas id="grid2d" width="600" height="600" role="img" aria-label="Interactive demo: 2D Coordinates"></canvas>
     </div>
     <div class="readout" id="readout">
         <span>x: 0.00</span>
@@ -122,11 +124,11 @@ function mathToScreen(mx, my) {
         <li>Toggle the "Show Screen Coords" button. Notice how the y-values are flipped.</li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="./01-number-line.html">← Previous: The Number Line</a>
-        <a href="./03-3d-coordinates.html">Next: 3D Coordinates →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./01-number-line.html">← 1.1 The Number Line</a>
+        <a href="./03-3d-coordinates.html">1.3 3D Coordinates →</a>
+    </nav>
+</main>
 
 <script>
     const canvas = document.getElementById('grid2d');

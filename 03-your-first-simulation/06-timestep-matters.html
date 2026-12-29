@@ -4,13 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>3.6 — Timestep Matters | 3D Ball Physics</title>
+    <meta name="description" content="How you handle time can make or break your simulation." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸ <a href="./01-html-canvas-basics.html">Chapter 3: Your First Simulation</a> ▸ Timestep Matters
-    </div>
+    </nav>
 
     <h1>3.6 — Timestep Matters</h1>
     <p class="subtitle">How you handle time can make or break your simulation.</p>
@@ -112,7 +114,7 @@ function animate(currentTime) {
     </p>
 
     <div class="demo-area">
-        <canvas id="tsCanvas" width="760" height="420"></canvas>
+        <canvas id="tsCanvas" width="760" height="420" role="img" aria-label="Interactive demo: Timestep Matters"></canvas>
     </div>
 
     <div class="controls">
@@ -121,12 +123,12 @@ function animate(currentTime) {
             <button id="lagToggle">Lag: OFF</button>
         </div>
         <div class="control-group">
-            <label>Lag Amount (ms per frame)</label>
+            <label for="lagSlider">Lag Amount (ms per frame)</label>
             <input type="range" id="lagSlider" min="10" max="100" value="40">
             <span class="value-display" id="lagVal">40 ms</span>
         </div>
         <div class="control-group">
-            <label>Fixed dt (Hz)</label>
+            <label for="fixedHzSlider">Fixed dt (Hz)</label>
             <input type="range" id="fixedHzSlider" min="30" max="240" value="120">
             <span class="value-display" id="fixedHzVal">120 Hz</span>
         </div>
@@ -221,11 +223,11 @@ requestAnimationFrame(animate);</code></pre>
         <li>Why do we clamp <code>realDt</code> to 0.25 seconds? What would happen if we clamped it to a smaller value like 0.05?</li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="./05-euler-integration.html">&larr; Prev: Euler Integration</a>
-        <a href="./07-verlet-integration.html">Next: Verlet Integration &rarr;</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./05-euler-integration.html">← 3.5 Euler Integration</a>
+        <a href="./07-verlet-integration.html">3.7 Verlet Integration →</a>
+    </nav>
+</main>
 
 <script>
     // ── Timestep Comparison Demo ──

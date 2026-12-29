@@ -3,14 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>2.2 — Position & Velocity | 3D Ball Physics</title>
+    <title>2.2 — Position &amp; Velocity | 3D Ball Physics</title>
+    <meta name="description" content="Position is where you are. Velocity is how fast and in what direction you&#x27;re moving." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸ <a href="./01-what-is-simulation.html">Chapter 2: Physics Foundations</a> ▸ Position & Velocity
-    </div>
+    </nav>
 
     <h1>2.2 — Position & Velocity</h1>
     <p class="subtitle">Position is where you are. Velocity is how fast and in what direction you're moving.</p>
@@ -93,17 +95,17 @@ ball.y += ball.vy * dt;</code></pre>
     </p>
 
     <div class="demo-area">
-        <canvas id="demoCanvas" width="740" height="400"></canvas>
+        <canvas id="demoCanvas" width="740" height="400" role="img" aria-label="Interactive demo: Position &amp; Velocity"></canvas>
     </div>
 
     <div class="controls">
         <div class="control-group">
-            <label>Velocity X (vx)</label>
+            <label for="vxSlider">Velocity X (vx)</label>
             <input type="range" id="vxSlider" min="-300" max="300" value="120" step="10">
             <span class="value-display" id="vxValue">120 px/s</span>
         </div>
         <div class="control-group">
-            <label>Velocity Y (vy)</label>
+            <label for="vySlider">Velocity Y (vy)</label>
             <input type="range" id="vySlider" min="-300" max="300" value="80" step="10">
             <span class="value-display" id="vyValue">80 px/s</span>
         </div>
@@ -155,11 +157,11 @@ function draw() {
         <li>What would happen if we forgot to multiply by <code>dt</code>?</li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="./01-what-is-simulation.html">← Previous: What is Simulation?</a>
-        <a href="./03-acceleration-gravity.html">Next: Acceleration & Gravity →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./01-what-is-simulation.html">← 2.1 What is Simulation?</a>
+        <a href="./03-acceleration-gravity.html">2.3 Acceleration &amp; Gravity →</a>
+    </nav>
+</main>
 
 <script>
     // ── Position & Velocity Interactive Demo ──

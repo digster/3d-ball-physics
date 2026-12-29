@@ -3,54 +3,22 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lesson 10.7 — Goal Post &amp; Net Collisions</title>
+  <title>10.7 — Goal Post &amp; Net Collisions | 3D Ball Physics</title>
+  <meta name="description" content="Cylindrical collision detection for posts, net as a high-absorption surface, and goal detection." />
   <link rel="stylesheet" href="../style.css" />
-  <style>
-    body { background: #0f1117; color: #e2e8f0; font-family: 'Segoe UI', system-ui, sans-serif; margin: 0; padding: 0; }
-    .page-wrap { max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
-    h1 { font-size: 2rem; font-weight: 700; color: #f8fafc; margin-bottom: 0.25rem; }
-    .subtitle { color: #94a3b8; margin-bottom: 2rem; font-size: 1.05rem; }
-    h2 { font-size: 1.3rem; font-weight: 600; color: #cbd5e1; margin: 2rem 0 0.75rem; border-left: 3px solid #22c55e; padding-left: 0.75rem; }
-    p { line-height: 1.75; color: #cbd5e1; margin: 0.5rem 0 1rem; }
-    code { background: #1e2a3a; padding: 0.15em 0.4em; border-radius: 4px; font-size: 0.88em; color: #93c5fd; }
-
-    .formula-box { background: #1e2433; border: 1px solid #334155; border-radius: 8px; padding: 1rem 1.5rem; margin: 1rem 0; font-family: 'Courier New', monospace; font-size: 0.9rem; color: #93c5fd; }
-    .formula-box .label { color: #94a3b8; font-size: 0.78rem; display: block; margin-bottom: 0.2rem; }
-
-    #demo-wrap { background: #0d1420; border: 1px solid #1e2a3a; border-radius: 12px; overflow: hidden; margin: 1.5rem 0; }
-    #three-canvas { display: block; width: 100%; height: 480px; }
-
-    .ctrl-panel { padding: 1rem 1.25rem; background: #0d1420; border-top: 1px solid #1e2a3a; }
-    .ctrl-grid  { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.8rem; }
-    .ctrl-group label { display: flex; justify-content: space-between; font-size: 0.84rem; color: #94a3b8; margin-bottom: 0.3rem; }
-    .ctrl-group label span { color: #e2e8f0; font-family: monospace; }
-    input[type=range] { width: 100%; accent-color: #22c55e; cursor: pointer; }
-
-    .toggle-row { display: flex; gap: 0.5rem; flex-wrap: wrap; padding: 0.75rem 1.25rem; background: #080d18; border-top: 1px solid #1e2a3a; }
-    .tbtn { background: #141e2e; border: 1px solid #1e3a5f; border-radius: 6px; padding: 0.4rem 0.9rem; font-size: 0.82rem; color: #64748b; cursor: pointer; transition: all 0.18s; }
-    .tbtn.on { background: #14532d; border-color: #22c55e; color: #4ade80; }
-
-    .status-bar { padding: 0.6rem 1.25rem; background: #080d18; font-size: 0.84rem; color: #64748b; display: flex; gap: 1rem; flex-wrap: wrap; border-top: 1px solid #1e2a3a; }
-    .status-bar span { color: #e2e8f0; font-family: monospace; }
-
-    .preset-btns { display: flex; gap: 0.5rem; flex-wrap: wrap; padding: 0.6rem 1.25rem; background: #0d1420; border-top: 1px solid #1e2a3a; }
-    .pbtn { background: #141e2e; border: 1px solid #1e3a5f; border-radius: 6px; padding: 0.4rem 0.8rem; font-size: 0.81rem; color: #4ade80; cursor: pointer; transition: all 0.18s; }
-    .pbtn:hover { background: #1a2a1e; border-color: #22c55e; }
-
-    .insight { background: #1a2533; border-left: 4px solid #22c55e; border-radius: 0 8px 8px 0; padding: 1rem 1.25rem; margin: 1.25rem 0; }
-    .insight strong { color: #4ade80; }
-
-    .nav-row { display: flex; justify-content: space-between; margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid #1e2a3a; }
-    .nav-btn { background: #1e2433; border: 1px solid #334155; border-radius: 8px; padding: 0.6rem 1.2rem; color: #93c5fd; text-decoration: none; font-size: 0.9rem; transition: background 0.2s; }
-    .nav-btn:hover { background: #243050; }
-    .chapter-badge { display: inline-block; background: #14532d; color: #4ade80; border-radius: 6px; padding: 0.2rem 0.7rem; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.04em; margin-bottom: 1rem; }
-  </style>
+  <link rel="stylesheet" href="../dark.css" />
+  <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="page-wrap">
+<main class="page-wrap">
 
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="../index.html">Home</a> ▸
+    <a href="./01-soccer-ball-geometry.html">Chapter 10: Soccer Simulation</a> ▸
+    Goal Post &amp; Net Collisions
+  </nav>
   <div class="chapter-badge">Chapter 10 · Soccer Simulation</div>
-  <h1>Lesson 10.7 — Goal Post &amp; Net Collisions</h1>
+  <h1>10.7 — Goal Post &amp; Net Collisions</h1>
   <p class="subtitle">Cylindrical collision detection for posts, net as a high-absorption surface, and goal detection.</p>
 
   <!-- ═══════════════════════════════════════════════════ -->
@@ -82,9 +50,14 @@
   <!-- ═══════════════════════════════════════════════════ -->
   <h2>Net as a Soft Boundary</h2>
   <p>
-    The net is modeled as a <strong>high-absorption plane</strong> — effectively a wall with very low
-    restitution (≈ 0.05) and high friction. When the ball passes through the goal plane and into the net
-    region, we apply strong damping: reduce both linear and angular velocity. The ball sags into the net.
+    The net is modeled as four <strong>high-absorption panels</strong> — back, two sides and roof — effectively
+    walls with very low restitution (≈ 0.05) and high friction. When the ball reaches a panel we stop it there and
+    apply strong damping: reduce both linear and angular velocity. The ball sags into the net.
+  </p>
+  <p>
+    Two details matter. Each panel only exists <strong>inside its own rectangle</strong>, so a shot that goes wide or
+    over flies past. And the panel remembers <strong>which side the ball came from</strong>, so the net also stops
+    a ball from outside instead of letting it through into the goal.
   </p>
   <p>
     A more accurate model would use spring-mass cloth simulation, but the damped-absorption approach gives
@@ -95,10 +68,10 @@
   <!-- ═══════════════════════════════════════════════════ -->
   <h2>Goal Detection</h2>
   <p>
-    A goal is scored when the ball center crosses the goal line <strong>and</strong> the center was
-    within the goal frame (horizontal: <code>|z| &lt; GOAL_W/2</code>, vertical: <code>y &lt; GOAL_H</code>).
-    The entire ball must have crossed the line — this is the "fully over the line" rule (goal-line technology
-    measures the closest point on the ball to the goal line).
+    A goal is scored when the <strong>whole ball</strong> has crossed the line, inside the frame: its center is more
+    than one ball radius past the goal line, with <code>|z| &lt; GOAL_W/2</code> and <code>y &lt; GOAL_H</code>
+    (goal-line technology checks the same thing). Since the net blocks every other way in, a ball found there must
+    have come through the mouth.
   </p>
 
   <!-- ═══════════════════════════════════════════════════ -->
@@ -109,36 +82,37 @@
   </p>
 
   <div id="demo-wrap">
-    <canvas id="three-canvas"></canvas>
+    <canvas id="three-canvas" role="img" aria-label="Interactive demo: Goal Post &amp; Net Collisions"></canvas>
     <div class="status-bar">
       Status: <span id="s-status">Ready</span> &nbsp;|&nbsp;
       Speed: <span id="s-spd">—</span> &nbsp;|&nbsp;
       Bounces: <span id="s-bounces">0</span>
     </div>
     <div class="preset-btns">
-      <strong style="color:#64748b;font-size:0.8rem;align-self:center">Aim:</strong>
+      <strong style="color:var(--color-text-secondary);font-size:0.8rem;align-self:center">Aim:</strong>
       <button class="pbtn" id="pre-center">Centre net</button>
       <button class="pbtn" id="pre-lpost">Left post</button>
       <button class="pbtn" id="pre-rpost">Right post</button>
       <button class="pbtn" id="pre-cross">Crossbar</button>
       <button class="pbtn" id="pre-wide">Wide</button>
+      <button class="pbtn" id="pre-over">Over the bar</button>
     </div>
     <div class="ctrl-panel">
       <div class="ctrl-grid">
         <div class="ctrl-group">
-          <label>Speed <span id="lbl-spd">25</span> m/s</label>
+          <label for="sl-spd">Speed <span id="lbl-spd">25</span> m/s</label>
           <input type="range" id="sl-spd" min="10" max="40" step="0.5" value="25" />
         </div>
         <div class="ctrl-group">
-          <label>Vertical angle <span id="lbl-vang">12</span>°</label>
-          <input type="range" id="sl-vang" min="0" max="35" step="0.5" value="12" />
+          <label for="sl-vang">Vertical angle <span id="lbl-vang">10</span>°</label>
+          <input type="range" id="sl-vang" min="0" max="35" step="0.5" value="10" />
         </div>
         <div class="ctrl-group">
-          <label>Horizontal angle <span id="lbl-hang">0</span>°</label>
-          <input type="range" id="sl-hang" min="-20" max="20" step="0.5" value="0" />
+          <label for="sl-hang">Aim: right (+) / left (−) <span id="lbl-hang">0</span>°</label>
+          <input type="range" id="sl-hang" min="-30" max="30" step="0.5" value="0" />
         </div>
         <div class="ctrl-group">
-          <label>Topspin <span id="lbl-spin">0</span> rad/s</label>
+          <label for="sl-spin">Topspin (+) / backspin (−) <span id="lbl-spin">0</span> rad/s</label>
           <input type="range" id="sl-spin" min="-80" max="80" step="5" value="0" />
         </div>
       </div>
@@ -151,20 +125,25 @@
   </div>
 
   <div class="insight">
-    <strong>Post rattle:</strong> A shot that hits the inside of the post and bounces back out is one
-    of the most dramatic moments in soccer. In our simulation, this requires the ball to hit the post's
-    inner face (the face closest to the center of the goal), which then redirects the ball toward the
-    interior of the goal — and may result in a goal or a save depending on the angle.
+    <strong>Post rattle:</strong> Aim at the left post, then change the horizontal angle by half a degree at a time.
+    A ball that meets the post head-on bounces straight back. One that touches its inner side is deflected into the
+    goal, and one that touches the outer side goes wide. The collision normal decides, and it changes quickly
+    around a round post.
   </div>
 
   <!-- Navigation -->
-  <div class="nav-row">
-    <a href="06-soccer-field.html" class="nav-btn">← 10.6 Soccer Field</a>
-    <a href="08-parameter-explorer.html" class="nav-btn">10.8 Parameter Explorer →</a>
-  </div>
+  <nav class="nav-row" aria-label="Previous and next lesson">
+    <a href="./06-soccer-field.html" class="nav-btn">← 10.6 The Soccer Field</a>
+    <a href="./08-parameter-explorer.html" class="nav-btn">10.8 Ball Parameter Explorer →</a>
+  </nav>
 
-</div><!-- /page-wrap -->
+</main>
 
+<script src="../lib/demo-utils.js"></script>
+<script src="../lib/vec3.js"></script>
+<script src="../lib/physics.js"></script>
+<script src="../lib/aerodynamics.js"></script>
+<script src="../lib/soccer-goal.js"></script>
 <script type="importmap">
 {
   "imports": {
@@ -182,20 +161,16 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 // ─────────────────────────────────────────────────────────────────────────────
 const BALL_R   = 0.11;
 const MASS     = 0.43;
-const AREA     = Math.PI * BALL_R * BALL_R;
-const CD       = 0.47;
-const MAGNUS_S = 0.00041;
-const G        = 9.81;
-const RHO      = 1.225;
-const DT_PHYS  = 1 / 300;  // fixed physics step
+const DT_PHYS  = 1 / 240;  // fixed physics step
 
 const GOAL_W   = 7.32;
 const GOAL_H   = 2.44;
 const GOAL_D   = 2.4;
 const POST_R   = 0.06;
 const GOAL_X   = 52.5;    // x-position of goal line (half of 105m)
-const POST_REST = 0.75;    // post restitution
-const NET_REST  = 0.04;    // net almost stops the ball
+
+const { Vec3, Ball, SoccerGoal, spinVector, flightAcceleration, applySpinDecay,
+        spherePlaneCollision, resolvePlaneCollision } = BallPhysics;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // SCENE
@@ -219,7 +194,7 @@ scene.background = new THREE.Color(0x0d1a10);
 scene.fog        = new THREE.FogExp2(0x0d1a10, 0.025);
 
 const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 200);
-camera.position.set(-20, 6, 0);
+camera.position.set(GOAL_X - 15, 4, -7); // behind and beside the penalty spot
 camera.lookAt(GOAL_X, GOAL_H / 2, 0);
 
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -302,149 +277,95 @@ ball.castShadow = true;
 scene.add(ball);
 
 // ── Trail ──
-let trailLine = null;
-const trailPts = [];
-let showTrail = true;
+// One buffer for the whole flight. Adding a point writes three numbers; nothing
+// is rebuilt or thrown away while the ball flies.
+const MAX_TRAIL = 1500;
+const trailGeo = new THREE.BufferGeometry();
+trailGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAX_TRAIL * 3), 3));
+const trailLine = new THREE.Line(trailGeo,
+  new THREE.LineBasicMaterial({ color: 0xfb923c, transparent: true, opacity: 0.75 }));
+trailLine.frustumCulled = false; // its bounds change all the time
+scene.add(trailLine);
+let trailCount = 0;
 
-function updateTrail() {
-  if (trailLine) { scene.remove(trailLine); trailLine.geometry.dispose(); }
-  if (!showTrail || trailPts.length < 2) return;
-  const geo = new THREE.BufferGeometry().setFromPoints(trailPts.map(p => new THREE.Vector3(...p)));
-  trailLine = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xfb923c, transparent: true, opacity: 0.75 }));
-  scene.add(trailLine);
+function clearTrail() {
+  trailCount = 0;
+  trailGeo.setDrawRange(0, 0);
+}
+function extendTrail({ x, y, z }) {
+  if (trailCount === MAX_TRAIL) return;
+  trailGeo.attributes.position.setXYZ(trailCount++, x, y, z);
+  trailGeo.attributes.position.needsUpdate = true;
+  trailGeo.setDrawRange(0, trailCount);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // PHYSICS STATE
 // ─────────────────────────────────────────────────────────────────────────────
-let sim = {
-  px: 0, py: 0, pz: 0,
-  vx: 0, vy: 0, vz: 0,
-  omega: 0, // spin rad/s
+// The posts, the net and goal detection are in lib/soccer-goal.js: the formulas
+// above, once for each post and once for each net panel.
+const goal   = new SoccerGoal({ lineX: GOAL_X, width: GOAL_W, height: GOAL_H, depth: GOAL_D, postRadius: POST_R });
+const GROUND = { normal: new Vec3(0, 1, 0), d: 0 };
+
+const sim = {
+  ball: new Ball({ radius: BALL_R, mass: MASS, restitution: 0.6, friction: 0.45 }),
+  time: 0,        // seconds since the kick
   bounces: 0,
-  done: false,
+  done: true,
   scored: false,
+  hitPost: false,
+};
+
+const setText = (id, text) => {
+  const el = document.getElementById(id);
+  if (el.textContent !== text) el.textContent = text; // leave the page alone if nothing changed
 };
 
 let autoRepeat = true;
-let accumulator = 0;
-
-// Post collision descriptors: each post is a capsule from (ax,ay,az) to (bx,by,bz)
-const POSTS = [
-  // Left post
-  { ax: GOAL_X, ay: 0, az: -GOAL_W / 2, bx: GOAL_X, by: GOAL_H, bz: -GOAL_W / 2 },
-  // Right post
-  { ax: GOAL_X, ay: 0, az:  GOAL_W / 2, bx: GOAL_X, by: GOAL_H, bz:  GOAL_W / 2 },
-  // Crossbar
-  { ax: GOAL_X, ay: GOAL_H, az: -GOAL_W / 2, bx: GOAL_X, by: GOAL_H, bz: GOAL_W / 2 },
-];
-
-// ─────────────────────────────────────────────────────────────────────────────
-// CLOSEST POINT ON SEGMENT TO BALL
-// ─────────────────────────────────────────────────────────────────────────────
-function closestPointOnSegment(px, py, pz, ax, ay, az, bx, by, bz) {
-  const dx = bx - ax, dy = by - ay, dz = bz - az;
-  const lenSq = dx * dx + dy * dy + dz * dz;
-  if (lenSq < 1e-10) return { x: ax, y: ay, z: az };
-
-  let t = ((px - ax) * dx + (py - ay) * dy + (pz - az) * dz) / lenSq;
-  t = Math.max(0, Math.min(1, t));
-  return { x: ax + t * dx, y: ay + t * dy, z: az + t * dz };
-}
-
-function checkPostCollisions() {
-  for (const p of POSTS) {
-    const cp = closestPointOnSegment(sim.px, sim.py, sim.pz, p.ax, p.ay, p.az, p.bx, p.by, p.bz);
-    const dx = sim.px - cp.x, dy = sim.py - cp.y, dz = sim.pz - cp.z;
-    const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
-    const minDist = BALL_R + POST_R;
-
-    if (dist < minDist && dist > 1e-5) {
-      // Push ball out of overlap
-      const pen = minDist - dist;
-      const nx = dx / dist, ny = dy / dist, nz = dz / dist;
-      sim.px += nx * pen;
-      sim.py += ny * pen;
-      sim.pz += nz * pen;
-
-      // Reflect velocity along normal with restitution
-      const vDotN = sim.vx * nx + sim.vy * ny + sim.vz * nz;
-      if (vDotN < 0) { // only respond if moving toward post
-        sim.vx -= (1 + POST_REST) * vDotN * nx;
-        sim.vy -= (1 + POST_REST) * vDotN * ny;
-        sim.vz -= (1 + POST_REST) * vDotN * nz;
-        sim.bounces++;
-        document.getElementById('s-status').textContent = 'Hit post!';
-      }
-    }
-  }
-}
-
-function checkGoalAndNet() {
-  // If ball has passed goal line (x > GOAL_X) and is within goal frame
-  if (sim.px > GOAL_X - BALL_R) {
-    const inGoal = Math.abs(sim.pz) < GOAL_W / 2 && sim.py < GOAL_H && sim.py > 0;
-
-    if (sim.px > GOAL_X + GOAL_D) {
-      // Hit back net
-      sim.px = GOAL_X + GOAL_D - BALL_R;
-      sim.vx *= -NET_REST;
-      sim.vy *= NET_REST * 2;
-      sim.vz *= NET_REST * 2;
-    }
-
-    // Side nets
-    if (Math.abs(sim.pz) > GOAL_W / 2 - BALL_R && sim.px > GOAL_X) {
-      const sz = Math.sign(sim.pz);
-      sim.pz   = sz * (GOAL_W / 2 - BALL_R);
-      sim.vz  *= -NET_REST;
-      sim.vx  *= NET_REST * 3;
-    }
-
-    if (inGoal && sim.px > GOAL_X + 0.2 && !sim.scored) {
-      sim.scored = true;
-      document.getElementById('s-status').textContent = 'GOAL! ⚽';
-      ballMat.color.set(0x4ade80);
-    }
-  }
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // PHYSICS STEP
 // ─────────────────────────────────────────────────────────────────────────────
 function stepPhysics(dt) {
   if (sim.done) return;
+  const { ball: b } = sim;
+  sim.time += dt;
 
-  const v = Math.sqrt(sim.vx * sim.vx + sim.vy * sim.vy + sim.vz * sim.vz) + 1e-9;
-  const fD = 0.5 * RHO * CD * AREA * v * v / MASS;
-  const fMy = -MAGNUS_S * sim.omega * sim.vx / MASS; // topspin creates vertical Magnus
+  // 1. Fly: gravity, drag and Magnus force
+  const { acceleration } = flightAcceleration({
+    velocity: b.velocity, spin: b.angularVelocity, radius: b.radius, mass: b.mass,
+  });
+  const from = b.position.clone();
+  b.velocity.add(Vec3.scale(acceleration, dt));
+  b.position.add(Vec3.scale(b.velocity, dt));
+  applySpinDecay(b.angularVelocity, dt);
 
-  sim.vx += (-fD * (sim.vx / v)) * dt;
-  sim.vy += (-G - fD * (sim.vy / v) + fMy) * dt;
-  sim.vz += (-fD * (sim.vz / v)) * dt;
-
-  sim.px += sim.vx * dt;
-  sim.py += sim.vy * dt;
-  sim.pz += sim.vz * dt;
-
-  // Ground
-  if (sim.py < BALL_R) {
-    sim.py = BALL_R;
-    sim.vy = -sim.vy * 0.6;
-    sim.vx *= 0.85;
-    sim.vz *= 0.85;
-    sim.bounces++;
-    if (Math.abs(sim.vy) < 0.3) sim.done = true;
+  // 2. Ground: bounce and friction, then rolling resistance on the grass
+  const ground = spherePlaneCollision(b, GROUND);
+  if (ground) {
+    if (b.velocity.y < -0.5) sim.bounces++;
+    resolvePlaneCollision(b, ground);
+    b.velocity.scale(Math.exp(-0.8 * dt));
+    b.angularVelocity.scale(Math.exp(-0.8 * dt));
   }
 
-  checkPostCollisions();
-  checkGoalAndNet();
-
-  // Out of field — stop
-  if (sim.px > GOAL_X + GOAL_D + 1 || Math.abs(sim.pz) > 20 || sim.py > 30) {
-    sim.done = true;
-    if (!sim.scored) document.getElementById('s-status').textContent = 'Wide / Over';
+  // 3. Posts and net
+  if (goal.collide(b, from).post) {
+    if (!sim.hitPost) sim.bounces++;
+    sim.hitPost = true;
   }
+  if (goal.contains(b)) sim.scored = true;
+
+  // 4. The shot is over when the ball is gone, or after a few seconds
+  const { x, z } = b.position;
+  const gone = x > GOAL_X + 8 || x < GOAL_X - 30 || Math.abs(z) > 20;
+  if (gone || sim.time > 3.5) sim.done = true;
+}
+
+function describeShot() {
+  if (sim.scored) return sim.hitPost ? 'GOAL, in off the post! ⚽' : 'GOAL! ⚽';
+  if (sim.hitPost) return 'Hit the post!';
+  return sim.ball.position.x > GOAL_X || sim.done ? 'Wide / Over' : 'In flight…';
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -457,21 +378,13 @@ function shoot() {
   const spin = parseFloat(document.getElementById('sl-spin').value);
 
   // Start from penalty spot (x = GOAL_X - 11m = 41.5m in world space)
-  sim.px = GOAL_X - 11;
-  sim.py = BALL_R;
-  sim.pz = 0;
-  sim.vx = spd * Math.cos(vAng) * Math.cos(hAng);
-  sim.vy = spd * Math.sin(vAng);
-  sim.vz = spd * Math.cos(vAng) * Math.sin(hAng);
-  sim.omega   = spin;
-  sim.bounces = 0;
-  sim.done    = false;
-  sim.scored  = false;
-
-  trailPts.length = 0;
-  ballMat.color.set(0xf0f0f0);
-  document.getElementById('s-status').textContent = 'In flight…';
-  document.getElementById('s-bounces').textContent = '0';
+  const b = sim.ball;
+  b.position.set(GOAL_X - 11, BALL_R, 0);
+  b.velocity.set(Math.cos(vAng) * Math.cos(hAng), Math.sin(vAng), Math.cos(vAng) * Math.sin(hAng)).scale(spd);
+  b.angularVelocity.copy(spinVector(b.velocity, { topspin: spin }));
+  Object.assign(sim, { time: 0, bounces: 0, done: false, scored: false, hitPost: false });
+  ball.quaternion.identity();
+  clearTrail();
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -489,16 +402,16 @@ function setShot(spd, vang, hang, spin) {
   shoot();
 }
 
-document.getElementById('pre-center').addEventListener('click', () => setShot(25, 12, 0, 0));
-document.getElementById('pre-lpost').addEventListener('click',  () => setShot(25, 12, -6.5, 0));
-document.getElementById('pre-rpost').addEventListener('click',  () => setShot(25, 12,  6.5, 0));
-document.getElementById('pre-cross').addEventListener('click',  () => setShot(25, 13, 0, -50));
-document.getElementById('pre-wide').addEventListener('click',   () => setShot(25, 12, 15, 0));
+document.getElementById('pre-center').addEventListener('click', () => setShot(25, 10, 0, 0));
+document.getElementById('pre-lpost').addEventListener('click',  () => setShot(25, 8, -18.5, 0));
+document.getElementById('pre-rpost').addEventListener('click',  () => setShot(25, 8, 18.5, 0));
+document.getElementById('pre-cross').addEventListener('click',  () => setShot(25, 17.5, 0, 0));
+document.getElementById('pre-wide').addEventListener('click',   () => setShot(25, 8, 25, 0));
+document.getElementById('pre-over').addEventListener('click',   () => setShot(25, 28, 0, 0));
 
 // Sliders
 ['sl-spd','sl-vang','sl-hang','sl-spin'].forEach(id => {
   document.getElementById(id).addEventListener('input', e => {
-    const suffix = { 'sl-spd': ' m/s', 'sl-vang': '°', 'sl-hang': '°', 'sl-spin': ' rad/s' };
     const lbl = id.replace('sl-', 'lbl-');
     document.getElementById(lbl).textContent = e.target.value;
   });
@@ -508,10 +421,10 @@ document.getElementById('btn-shoot').addEventListener('click', shoot);
 
 // Trail toggle
 document.getElementById('btn-trail').addEventListener('click', function() {
-  showTrail = !showTrail;
+  const showTrail = !trailLine.visible;
+  trailLine.visible = showTrail;
   this.textContent = showTrail ? 'Trail on' : 'Trail off';
   this.classList.toggle('on', showTrail);
-  if (!showTrail && trailLine) { scene.remove(trailLine); trailLine = null; }
 });
 
 // Auto-repeat toggle
@@ -526,34 +439,29 @@ document.getElementById('btn-auto').addEventListener('click', function() {
 // ─────────────────────────────────────────────────────────────────────────────
 let lastT = 0;
 let doneTimer = 0;
+const advance = DemoUI.createFixedStepper(stepPhysics, DT_PHYS);
+const spinAxis = new THREE.Vector3(), turn = new THREE.Quaternion();
 
 function animate(t) {
   requestAnimationFrame(animate);
   const wallDt = Math.min((t - lastT) / 1000, 0.05);
   lastT = t;
 
-  // Fixed-step physics
-  accumulator += wallDt;
-  while (accumulator >= DT_PHYS) {
-    stepPhysics(DT_PHYS);
-    accumulator -= DT_PHYS;
+  advance(wallDt);
+
+  // Update ball mesh: place it, and turn it by ω × dt about its spin axis
+  const { ball: b } = sim;
+  ball.position.copy(b.position);
+  const rate = b.angularVelocity.magnitude();
+  if (rate > 0 && !sim.done) {
+    ball.quaternion.premultiply(turn.setFromAxisAngle(spinAxis.copy(b.angularVelocity).divideScalar(rate), rate * wallDt));
   }
+  ballMat.color.set(sim.scored ? 0x4ade80 : 0xf0f0f0);
+  if (!sim.done) extendTrail(b.position);
 
-  // Update ball mesh
-  ball.position.set(sim.px, Math.max(sim.py, BALL_R), sim.pz);
-  ball.rotation.z += 3 * wallDt * Math.sign(sim.vx);
-
-  // Trail
-  if (showTrail && !sim.done) {
-    trailPts.push([sim.px, Math.max(sim.py, 0.01), sim.pz]);
-    if (trailPts.length > 600) trailPts.shift();
-    updateTrail();
-  }
-
-  // Update stats
-  const spd = Math.sqrt(sim.vx ** 2 + sim.vy ** 2 + sim.vz ** 2);
-  document.getElementById('s-spd').textContent = spd.toFixed(1) + ' m/s';
-  document.getElementById('s-bounces').textContent = sim.bounces;
+  setText('s-status', describeShot());
+  setText('s-spd', b.velocity.magnitude().toFixed(1) + ' m/s');
+  setText('s-bounces', String(sim.bounces));
 
   // Auto-repeat
   if (sim.done) {
@@ -571,6 +479,9 @@ window.addEventListener('resize', resize);
 resize();
 shoot();
 animate(0);
+
+// Open the DevTools console and look inside `demo`
+window.demo = { sim, goal, camera, stepPhysics };
 </script>
 </body>
 </html>

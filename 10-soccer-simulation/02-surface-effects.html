@@ -3,60 +3,37 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lesson 10.2 — Surface Effects &amp; Seams</title>
+  <title>10.2 — Surface Effects &amp; Seams | 3D Ball Physics</title>
+  <meta name="description" content="Why panel seams matter: how surface roughness triggers turbulence, tames the drag crisis, and determines flight predictability." />
   <link rel="stylesheet" href="../style.css" />
+  <link rel="stylesheet" href="../dark.css" />
   <style>
-    body { background: #0f1117; color: #e2e8f0; font-family: 'Segoe UI', system-ui, sans-serif; margin: 0; padding: 0; }
-    .page-wrap { max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
-    h1 { font-size: 2rem; font-weight: 700; color: #f8fafc; margin-bottom: 0.25rem; }
-    .subtitle { color: #94a3b8; margin-bottom: 2rem; font-size: 1.05rem; }
-    h2 { font-size: 1.3rem; font-weight: 600; color: #cbd5e1; margin: 2rem 0 0.75rem; border-left: 3px solid #22c55e; padding-left: 0.75rem; }
-    p { line-height: 1.75; color: #cbd5e1; margin: 0.5rem 0 1rem; }
-    code { background: #1e2a3a; padding: 0.15em 0.4em; border-radius: 4px; font-size: 0.88em; color: #93c5fd; }
-
-    /* ── Drag curve chart ── */
     #chart-wrap { background: #0d1420; border: 1px solid #1e2a3a; border-radius: 10px; padding: 1rem; margin: 1.25rem 0; }
     #chart-canvas { display: block; width: 100%; border-radius: 6px; }
-
-    /* ── Trajectory demo ── */
     #traj-wrap { background: #0d1420; border: 1px solid #1e2a3a; border-radius: 10px; padding: 1rem; margin: 1.25rem 0; }
     #traj-canvas { display: block; width: 100%; border-radius: 6px; }
-
-    .legend { display: flex; gap: 1.5rem; flex-wrap: wrap; margin: 0.6rem 0; }
-    .legend-item { display: flex; align-items: center; gap: 0.5rem; font-size: 0.87rem; color: #cbd5e1; }
-    .legend-dot  { width: 18px; height: 4px; border-radius: 2px; }
-
-    .controls { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.9rem; margin: 1rem 0; }
-    .ctrl-group label { display: flex; justify-content: space-between; font-size: 0.85rem; color: #94a3b8; margin-bottom: 0.35rem; }
-    .ctrl-group label span { color: #e2e8f0; font-family: monospace; }
-    input[type=range] { width: 100%; accent-color: #22c55e; cursor: pointer; }
-
     .stats-row { display: flex; gap: 1rem; flex-wrap: wrap; margin: 0.75rem 0; }
     .stat-pill { background: #141e2e; border: 1px solid #1e3a5f; border-radius: 8px; padding: 0.5rem 1rem; font-size: 0.85rem; color: #94a3b8; }
-    .stat-pill span { color: #e2e8f0; font-family: monospace; font-weight: 600; }
-
     .ball-table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.88rem; }
-    .ball-table th { text-align: left; padding: 0.5rem 0.75rem; background: #141e2e; color: #64748b; text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.05em; }
+    .ball-table th { text-align: left; padding: 0.5rem 0.75rem; background: #141e2e; color: var(--color-text-secondary); text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.05em; }
     .ball-table td { padding: 0.5rem 0.75rem; border-top: 1px solid #1e2a3a; color: #cbd5e1; }
     .ball-table tr:hover td { background: #141e2e; }
     .good { color: #4ade80; }
-    .bad  { color: #f87171; }
-    .mid  { color: #fbbf24; }
-
-    .insight { background: #1a2533; border-left: 4px solid #22c55e; border-radius: 0 8px 8px 0; padding: 1rem 1.25rem; margin: 1.25rem 0; }
-    .insight strong { color: #4ade80; }
-
-    .nav-row { display: flex; justify-content: space-between; margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid #1e2a3a; }
-    .nav-btn { background: #1e2433; border: 1px solid #334155; border-radius: 8px; padding: 0.6rem 1.2rem; color: #93c5fd; text-decoration: none; font-size: 0.9rem; transition: background 0.2s; }
-    .nav-btn:hover { background: #243050; }
-    .chapter-badge { display: inline-block; background: #14532d; color: #4ade80; border-radius: 6px; padding: 0.2rem 0.7rem; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.04em; margin-bottom: 1rem; }
+    .bad { color: #f87171; }
+    .mid { color: #fbbf24; }
   </style>
+  <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="page-wrap">
+<main class="page-wrap">
 
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="../index.html">Home</a> ▸
+    <a href="./01-soccer-ball-geometry.html">Chapter 10: Soccer Simulation</a> ▸
+    Surface Effects &amp; Seams
+  </nav>
   <div class="chapter-badge">Chapter 10 · Soccer Simulation</div>
-  <h1>Lesson 10.2 — Surface Effects &amp; Seams</h1>
+  <h1>10.2 — Surface Effects &amp; Seams</h1>
   <p class="subtitle">Why panel seams matter: how surface roughness triggers turbulence, tames the drag crisis, and determines flight predictability.</p>
 
   <!-- ═══════════════════════════════════════════════════ -->
@@ -88,7 +65,7 @@
   </p>
 
   <div id="chart-wrap">
-    <canvas id="chart-canvas" width="860" height="280"></canvas>
+    <canvas id="chart-canvas" width="860" height="280" role="img" aria-label="Chart: drag coefficient against Reynolds number for three balls"></canvas>
     <div class="legend">
       <div class="legend-item"><div class="legend-dot" style="background:#4ade80"></div> Classic 32-panel (seamed)</div>
       <div class="legend-item"><div class="legend-dot" style="background:#f87171"></div> Jabulani 2010 (near-smooth)</div>
@@ -105,7 +82,7 @@
   </p>
 
   <div id="traj-wrap">
-    <canvas id="traj-canvas" width="860" height="380"></canvas>
+    <canvas id="traj-canvas" width="860" height="380" role="img" aria-label="Chart: flight paths of three balls kicked the same way"></canvas>
     <div class="legend">
       <div class="legend-item"><div class="legend-dot" style="background:#4ade80"></div> Classic (seamed)</div>
       <div class="legend-item"><div class="legend-dot" style="background:#f87171"></div> Jabulani (smooth)</div>
@@ -113,11 +90,11 @@
     </div>
     <div class="controls">
       <div class="ctrl-group">
-        <label>Launch speed <span id="lbl-spd">28</span> m/s</label>
+        <label for="sl-spd">Launch speed <span id="lbl-spd">28</span> m/s</label>
         <input type="range" id="sl-spd" min="10" max="45" step="0.5" value="28" />
       </div>
       <div class="ctrl-group">
-        <label>Launch angle <span id="lbl-ang">20</span>°</label>
+        <label for="sl-ang">Launch angle <span id="lbl-ang">20</span>°</label>
         <input type="range" id="sl-ang" min="5" max="60" step="1" value="20" />
       </div>
     </div>
@@ -183,12 +160,12 @@
   </p>
 
   <!-- Navigation -->
-  <div class="nav-row">
-    <a href="01-soccer-ball-geometry.html" class="nav-btn">← 10.1 Ball Geometry</a>
-    <a href="03-kick-physics.html" class="nav-btn">10.3 Kick Physics →</a>
-  </div>
+  <nav class="nav-row" aria-label="Previous and next lesson">
+    <a href="./01-soccer-ball-geometry.html" class="nav-btn">← 10.1 Soccer Ball Geometry</a>
+    <a href="./03-kick-physics.html" class="nav-btn">10.3 Kick Physics →</a>
+  </nav>
 
-</div><!-- /page-wrap -->
+</main>
 
 <script>
 // ─────────────────────────────────────────────────────────────────────────────
@@ -236,8 +213,9 @@ const BALLS = [
 // CD VS RE CURVE
 // ─────────────────────────────────────────────────────────────────────────────
 function getCd(Re, ball) {
-  // Sigmoid: Cd transitions from CD_HIGH to CD_LOW centred on RE_CRIT
-  return ball.CD_LOW + (ball.CD_HIGH - ball.CD_LOW) / (1 + Math.exp(-(Re - ball.RE_CRIT) * ball.STEEP));
+  // Sigmoid: 0 well below the critical Re, 1 well above it
+  const turbulent = 1 / (1 + Math.exp(-(Re - ball.RE_CRIT) * ball.STEEP));
+  return ball.CD_HIGH + (ball.CD_LOW - ball.CD_HIGH) * turbulent;
 }
 
 function reynoldsNumber(speed) {
@@ -464,6 +442,9 @@ function drawTrajectories() {
 });
 
 drawTrajectories();
+
+// Open the DevTools console and look inside `demo`
+window.demo = { balls: BALLS, dragCoefficient: getCd };
 </script>
 </body>
 </html>

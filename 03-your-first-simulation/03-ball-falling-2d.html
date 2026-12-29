@@ -4,13 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>3.3 — A Ball Falling | 3D Ball Physics</title>
+    <meta name="description" content="Apply gravity in a loop and watch the ball accelerate downward." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸ <a href="./01-html-canvas-basics.html">Chapter 3: Your First Simulation</a> ▸ A Ball Falling
-    </div>
+    </nav>
 
     <h1>3.3 — A Ball Falling</h1>
     <p class="subtitle">Apply gravity in a loop and watch the ball accelerate downward.</p>
@@ -55,12 +57,12 @@
     </p>
 
     <div class="demo-area">
-        <canvas id="fallCanvas" width="760" height="420"></canvas>
+        <canvas id="fallCanvas" width="760" height="420" role="img" aria-label="Interactive demo: A Ball Falling"></canvas>
     </div>
 
     <div class="controls">
         <div class="control-group">
-            <label>Gravity (px/s&sup2;)</label>
+            <label for="gravitySlider">Gravity (px/s&sup2;)</label>
             <input type="range" id="gravitySlider" min="0" max="2000" value="600" step="50">
             <span class="value-display" id="gravityVal">600</span>
         </div>
@@ -137,11 +139,11 @@ requestAnimationFrame(animate);</code></pre>
         <li>Can you mentally predict where the ball will be after 1 second with gravity = 600? (Hint: <code>y = &frac12; g t&sup2; = 0.5 &times; 600 &times; 1&sup2; = 300 px</code>)</li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="./02-animation-loop.html">&larr; Prev: The Animation Loop</a>
-        <a href="./04-ball-bouncing-2d.html">Next: Ball Bouncing &rarr;</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./02-animation-loop.html">← 3.2 The Animation Loop</a>
+        <a href="./04-ball-bouncing-2d.html">3.4 Ball Bouncing →</a>
+    </nav>
+</main>
 
 <script>
     // ── Falling Ball Demo ──
@@ -154,12 +156,12 @@ requestAnimationFrame(animate);</code></pre>
     const readout = document.getElementById('readout');
 
     // Ball state
-    let ball = {
-        x: canvas.width / 2,
-        y: 50,
-        vy: 0,
-        radius: 22
-    };
+    const ball = {
+    x: canvas.width / 2,
+    y: 50,
+    vy: 0,
+    radius: 22
+};
 
     let gravity = 600;
     let elapsedTime = 0;

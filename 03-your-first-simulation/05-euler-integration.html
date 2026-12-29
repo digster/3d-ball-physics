@@ -4,13 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>3.5 — Euler Integration | 3D Ball Physics</title>
+    <meta name="description" content="What we&#x27;ve been doing has a name — and it has limitations." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸ <a href="./01-html-canvas-basics.html">Chapter 3: Your First Simulation</a> ▸ Euler Integration
-    </div>
+    </nav>
 
     <h1>3.5 — Euler Integration</h1>
     <p class="subtitle">What we've been doing has a name — and it has limitations.</p>
@@ -71,27 +73,29 @@ position.y += velocity.y * dt;</code></pre>
 
     <h2>Try It — Small dt vs. Large dt</h2>
     <p>
-        Two bouncing balls simulated side by side. The left uses a small time step (accurate),
-        the right uses a large time step (inaccurate). Watch the energy graphs below each —
-        with large dt, total energy drifts upward (energy gain = instability).
+        Two bouncing balls simulated side by side. They bounce perfectly (restitution 1), so their total
+        energy should never change. The left uses a small time step (accurate), the right a large one
+        (inaccurate). The demo starts with <strong>explicit</strong> Euler: watch the right ball bounce higher
+        and higher. Then switch the method and see what changing the order of two lines does.
     </p>
 
     <div class="demo-area">
-        <canvas id="eulerCanvas" width="760" height="450"></canvas>
+        <canvas id="eulerCanvas" width="760" height="450" role="img" aria-label="Interactive demo: Euler Integration"></canvas>
     </div>
 
     <div class="controls">
         <div class="control-group">
-            <label>Left dt (small, stable)</label>
+            <label for="smallDtSlider">Left dt (small, stable)</label>
             <input type="range" id="smallDtSlider" min="1" max="20" value="4">
             <span class="value-display" id="smallDtVal">4 ms</span>
         </div>
         <div class="control-group">
-            <label>Right dt (large, unstable)</label>
+            <label for="largeDtSlider">Right dt (large, unstable)</label>
             <input type="range" id="largeDtSlider" min="20" max="120" value="50">
             <span class="value-display" id="largeDtVal">50 ms</span>
         </div>
         <div class="control-group" style="justify-content: flex-end;">
+            <button id="methodBtn">Method: explicit Euler</button>
             <button id="eulerResetBtn">Reset Both</button>
         </div>
     </div>
@@ -103,10 +107,14 @@ position.y += velocity.y * dt;</code></pre>
 
     <h2>Understanding the Energy Graph</h2>
     <p>
-        In a real bouncing ball with restitution &lt; 1, total energy (kinetic + potential)
-        should <em>decrease</em> with each bounce. With small <code>dt</code>, our simulation
-        faithfully reproduces this. With large <code>dt</code>, the numerical error can actually
-        <em>add</em> energy to the system, causing the ball to bounce higher and higher.
+        The dashed line marks the energy at the start. With explicit Euler, every step adds a little energy:
+        ½ × g² × dt² per kilogram. That grows with the square of dt, so at 4 ms you can hardly see it, while at 50 ms
+        the ball soon hits the ceiling.
+    </p>
+    <p>
+        Semi-implicit Euler is off by the same amount per step, but in the other direction: at a large dt this ball
+        slowly loses height. A simulation that calms down is far easier to live with than one that explodes, and on
+        a spring (lesson 3.8) its energy doesn't drift at all, it only wobbles.
     </p>
     <p>
         This is why <code>dt</code> matters so much. In the next lesson, we'll learn how to
@@ -120,9 +128,9 @@ function eulerStep(ball, gravity, dt) {
     ball.vy += gravity * dt;
     ball.y += ball.vy * dt;
 
-    // Collision with floor
-    if (ball.y + ball.radius > floorY) {
-        ball.y = floorY - ball.radius;
+    // Collision with floor: turn the ball around if it is still moving down.
+    // Moving it back up to the floor as well would add energy at every bounce.
+    if (ball.y + ball.radius > floorY && ball.vy > 0) {
         ball.vy *= -restitution;
     }
 }
@@ -136,16 +144,16 @@ function totalEnergy(ball, gravity) {
 
     <h2>Exercises</h2>
     <ol>
-        <li>Increase the right slider to 100ms. How quickly does the energy graph diverge?</li>
+        <li>With explicit Euler, set the right slider to 100ms. How quickly does the energy graph diverge?</li>
         <li>Set both sliders to 4ms. Do the balls behave identically?</li>
         <li>Why does semi-implicit Euler conserve energy better than explicit Euler for oscillatory systems? (Hint: it's related to the symplectic property — preserving phase-space volume.)</li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="./04-ball-bouncing-2d.html">&larr; Prev: Ball Bouncing</a>
-        <a href="./06-timestep-matters.html">Next: Timestep Matters &rarr;</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./04-ball-bouncing-2d.html">← 3.4 Ball Bouncing</a>
+        <a href="./06-timestep-matters.html">3.6 Timestep Matters →</a>
+    </nav>
+</main>
 
 <script>
     // ── Euler Integration Comparison Demo ──
@@ -166,7 +174,9 @@ function totalEnergy(ball, gravity) {
     const graphTop = simHeight + 30;
     const floorY = simHeight - 10;
     const gravity = 500;
-    const restitution = 0.85;
+    const restitution = 1; // a perfect bounce, so any change in energy is an error
+    const START_Y = 120;   // leaves room above for a ball that gains height
+    let explicit = true;   // which Euler method both balls use
 
     // Energy history for the graphs
     const MAX_HISTORY = 200;
@@ -177,7 +187,7 @@ function totalEnergy(ball, gravity) {
     function makeBall(xOffset) {
         return {
             x: xOffset + halfW / 2,
-            y: 40,
+            y: START_Y,
             vx: 0,
             vy: 0,
             radius: 16
@@ -199,7 +209,7 @@ function totalEnergy(ball, gravity) {
     /**
      * Calculates total mechanical energy for a ball.
      */
-    function totalEnergy(ball, xOffset) {
+    function totalEnergy(ball) {
         const speed2 = ball.vx * ball.vx + ball.vy * ball.vy;
         const KE = 0.5 * speed2;
         const height = floorY - ball.y;
@@ -210,24 +220,23 @@ function totalEnergy(ball, gravity) {
     /**
      * Runs one Euler physics step on a ball.
      */
-    function eulerStep(ball, dt, xOffset) {
-        // Semi-implicit Euler
-        ball.vy += gravity * dt;
-        ball.y += ball.vy * dt;
-
-        // Floor collision
-        if (ball.y + ball.radius > floorY) {
-            ball.y = floorY - ball.radius;
-            ball.vy *= -restitution;
-            // Kill tiny bounces
-            if (Math.abs(ball.vy) < 5) ball.vy = 0;
+    function eulerStep(ball, dt) {
+        if (explicit) {
+            // Explicit Euler: move with the OLD velocity, then update it
+            ball.y += ball.vy * dt;
+            ball.vy += gravity * dt;
+        } else {
+            // Semi-implicit Euler: update the velocity, then move with the NEW one
+            ball.vy += gravity * dt;
+            ball.y += ball.vy * dt;
         }
+
+        // Floor: turn around if still moving down. The position stays as it is,
+        // because lifting the ball back to the floor would add energy.
+        if (ball.y + ball.radius > floorY && ball.vy > 0) ball.vy *= -restitution;
 
         // Ceiling
-        if (ball.y - ball.radius < 0) {
-            ball.y = ball.radius;
-            ball.vy *= -restitution;
-        }
+        if (ball.y - ball.radius < 0 && ball.vy < 0) ball.vy *= -restitution;
     }
 
     /**
@@ -278,8 +287,12 @@ function totalEnergy(ball, gravity) {
         ctx.lineWidth = 1;
         ctx.strokeRect(gx, gy, gw, gh);
 
+        // Same scale for the reference line and the curve
+        const maxE = Math.max(...history, initialEnergy * 1.3);
+        const toY = energy => gy + gh - (Math.max(energy, 0) / maxE) * gh;
+
         // Reference line for initial energy
-        const refY = gy + gh * 0.5;
+        const refY = toY(initialEnergy);
         ctx.setLineDash([3, 3]);
         ctx.strokeStyle = '#94a3b8';
         ctx.beginPath();
@@ -297,16 +310,11 @@ function totalEnergy(ball, gravity) {
 
         if (history.length < 2) return;
 
-        // Determine scale: center around initial energy
-        const maxE = Math.max(...history, initialEnergy * 1.3);
-        const minE = Math.min(0, ...history);
-        const range = Math.max(maxE - minE, 1);
-
         // Draw energy line
         ctx.beginPath();
         for (let i = 0; i < history.length; i++) {
             const px = gx + (i / MAX_HISTORY) * gw;
-            const py = gy + gh - ((history[i] - minE) / range) * gh;
+            const py = toY(history[i]);
             if (i === 0) ctx.moveTo(px, py);
             else ctx.lineTo(px, py);
         }
@@ -329,7 +337,7 @@ function totalEnergy(ball, gravity) {
     }
 
     // Record initial energy for reference
-    let initialEnergy = totalEnergy(makeBall(0), 0);
+    let initialEnergy = totalEnergy(makeBall(0));
 
     /**
      * Main animation loop.
@@ -344,20 +352,20 @@ function totalEnergy(ball, gravity) {
         // --- Run left simulation (small dt, sub-stepped) ---
         accumL += realDt;
         while (accumL >= dtSmall) {
-            eulerStep(ballL, dtSmall, 0);
+            eulerStep(ballL, dtSmall);
             accumL -= dtSmall;
         }
 
         // --- Run right simulation (large dt, sub-stepped) ---
         accumR += realDt;
         while (accumR >= dtLarge) {
-            eulerStep(ballR, dtLarge, halfW);
+            eulerStep(ballR, dtLarge);
             accumR -= dtLarge;
         }
 
         // Track energy
-        energyL.push(totalEnergy(ballL, 0));
-        energyR.push(totalEnergy(ballR, halfW));
+        energyL.push(totalEnergy(ballL));
+        energyR.push(totalEnergy(ballR));
         if (energyL.length > MAX_HISTORY) energyL.shift();
         if (energyR.length > MAX_HISTORY) energyR.shift();
 
@@ -409,9 +417,16 @@ function totalEnergy(ball, gravity) {
         largeDtVal.textContent = largeDtSlider.value + ' ms';
     });
 
+    const methodBtn = document.getElementById('methodBtn');
+    methodBtn.addEventListener('click', () => {
+        explicit = !explicit;
+        methodBtn.textContent = `Method: ${explicit ? 'explicit' : 'semi-implicit'} Euler`;
+        resetAll();
+    });
+
     eulerResetBtn.addEventListener('click', () => {
         resetAll();
-        initialEnergy = totalEnergy(makeBall(0), 0);
+        initialEnergy = totalEnergy(makeBall(0));
     });
 
     // Touch support: sliders and buttons are natively touch-compatible

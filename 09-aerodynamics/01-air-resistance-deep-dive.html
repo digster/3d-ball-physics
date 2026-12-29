@@ -4,15 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>9.1 — Air Resistance Deep Dive | 3D Ball Physics</title>
+    <meta name="description" content="Drag is not constant — it grows with the square of speed. This single fact changes everything about projectile motion." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸
         <a href="./01-air-resistance-deep-dive.html">Chapter 9: Aerodynamics</a> ▸
         Air Resistance Deep Dive
-    </div>
+    </nav>
 
     <h1>9.1 — Air Resistance Deep Dive</h1>
     <p class="subtitle">Drag is not constant — it grows with the square of speed. This single fact changes everything about projectile motion.</p>
@@ -103,7 +105,7 @@ function step(ball, dt) {
     </p>
 
     <div class="demo-area">
-        <canvas id="canvas" width="720" height="380"></canvas>
+        <canvas id="canvas" width="720" height="380" role="img" aria-label="Interactive demo: Air Resistance Deep Dive"></canvas>
     </div>
     <div class="controls" id="controls"></div>
     <div class="readout" id="readout">
@@ -129,12 +131,13 @@ function step(ball, dt) {
         Drag is not a small correction — it's a dominant force for fast sports projectiles.
     </div>
 
-    <div class="nav-footer">
-        <a href="../08-advanced-topics/05-multi-ball-capstone.html">← Previous: Multi-Ball Capstone</a>
-        <a href="./02-drag-crisis.html">Next: The Drag Crisis →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="../08-advanced-topics/05-multi-ball-capstone.html">← 8.5 Multi-Ball Capstone</a>
+        <a href="./02-drag-crisis.html">9.2 The Drag Crisis →</a>
+    </nav>
+</main>
 
+<script src="../lib/demo-utils.js"></script>
 <script>
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
@@ -264,10 +267,10 @@ function step(ball, dt) {
         // Pre-computed trajectories
         if (showNoAir) {
             const pathNoDrag = simulate(0);
-            drawPath(pathNoDrag, '#94a3b8', 'No air (C\u2099=0)');
+            drawPath(pathNoDrag, '#94a3b8');
         }
         const pathWithDrag = simulate(Cd);
-        drawPath(pathWithDrag, '#ef4444', `With drag (C\u2099=${Cd.toFixed(2)})`);
+        drawPath(pathWithDrag, '#ef4444');
 
         // Legend
         drawLegend();
@@ -312,7 +315,7 @@ function step(ball, dt) {
         ro.children[3].textContent = `Terminal velocity: ${termVel.toFixed(2)} m/s (${(termVel * 3.6).toFixed(0)} km/h)`;
     }
 
-    function drawPath(path, color, label) {
+    function drawPath(path, color) {
         if (path.length < 2) return;
         ctx.beginPath();
         const p0 = worldToScreen(path[0].x, path[0].y);
@@ -354,25 +357,15 @@ function step(ball, dt) {
     // ── Controls ───────────────────────────────────────────────────────────
     const panel = document.getElementById('controls');
 
-    function mkSlider(label, min, max, value, step_v, decimals, onChange) {
-        const g = document.createElement('div'); g.className = 'control-group';
-        const lbl = document.createElement('label'); lbl.textContent = label;
-        const disp = document.createElement('span'); disp.className = 'value-display'; disp.textContent = value.toFixed(decimals);
-        const sl = document.createElement('input'); sl.type = 'range'; sl.min = min; sl.max = max; sl.step = step_v; sl.value = value;
-        sl.addEventListener('input', () => {
-            const v = parseFloat(sl.value);
-            disp.textContent = v.toFixed(decimals);
-            onChange(v);
-            resetBall(); playing = false;
-        });
-        g.append(lbl, disp, sl); panel.appendChild(g);
-    }
+    // Moving a slider puts the ball back on the ground
+    const addSlider = (label, range, onChange) =>
+        DemoUI.createSlider(panel, label, range, v => { onChange(v); resetBall(); playing = false; });
 
-    mkSlider('Launch Speed (m/s)', 5, 40, 25, 1, 0, v => { launchSpeedMs = v; });
-    mkSlider('Launch Angle (°)', 10, 80, 35, 1, 0, v => { launchAngleDeg = v; });
-    mkSlider('Drag Coefficient (Cd)', 0, 1.0, 0.47, 0.01, 2, v => { Cd = v; });
-    mkSlider('Ball Radius (m)', 0.03, 0.22, 0.11, 0.005, 3, v => { ballRadius = v; });
-    mkSlider('Ball Mass (kg)', 0.05, 1.5, 0.43, 0.01, 2, v => { ballMass = v; });
+    const speedSlider = addSlider('Launch Speed (m/s)', { min: 5, max: 40, value: 25, step: 1 }, v => { launchSpeedMs = v; });
+    const angleSlider = addSlider('Launch Angle (°)', { min: 10, max: 80, value: 35, step: 1 }, v => { launchAngleDeg = v; });
+    const cdSlider = addSlider('Drag Coefficient (Cd)', { min: 0, max: 1.0, value: 0.47, step: 0.01 }, v => { Cd = v; });
+    const radiusSlider = addSlider('Ball Radius (m)', { min: 0.03, max: 0.22, value: 0.11, step: 0.005 }, v => { ballRadius = v; });
+    const massSlider = addSlider('Ball Mass (kg)', { min: 0.05, max: 1.5, value: 0.43, step: 0.01 }, v => { ballMass = v; });
 
     const btnRow = document.createElement('div'); btnRow.className = 'control-group';
 
@@ -390,34 +383,24 @@ function step(ball, dt) {
     const presetSoccer = document.createElement('button');
     presetSoccer.textContent = 'Soccer Ball Preset'; presetSoccer.className = 'secondary';
     presetSoccer.addEventListener('click', () => {
-        launchSpeedMs = 28; launchAngleDeg = 32; Cd = 0.47; ballRadius = 0.11; ballMass = 0.43;
-        // Update slider displays (quick hacky approach: rebuild)
-        panel.innerHTML = ''; rebuildControls();
-        resetBall(); playing = false;
+        speedSlider.set(28);
+        angleSlider.set(32);
+        cdSlider.set(0.47);
+        radiusSlider.set(0.11);
+        massSlider.set(0.43);
     });
 
     btnRow.append(launchBtn, toggleNoAir, presetSoccer);
     panel.appendChild(btnRow);
 
-    // Rebuild helper so presets can reset sliders
-    function rebuildControls() {
-        mkSlider('Launch Speed (m/s)', 5, 40, launchSpeedMs, 1, 0, v => { launchSpeedMs = v; });
-        mkSlider('Launch Angle (°)', 10, 80, launchAngleDeg, 1, 0, v => { launchAngleDeg = v; });
-        mkSlider('Drag Coefficient (Cd)', 0, 1.0, Cd, 0.01, 2, v => { Cd = v; });
-        mkSlider('Ball Radius (m)', 0.03, 0.22, ballRadius, 0.005, 3, v => { ballRadius = v; });
-        mkSlider('Ball Mass (kg)', 0.05, 1.5, ballMass, 0.01, 2, v => { ballMass = v; });
-        btnRow.innerHTML = ''; // Already appended, re-append
-        btnRow.append(launchBtn, toggleNoAir, presetSoccer);
-        panel.appendChild(btnRow);
-    }
-
     // ── Animation loop ─────────────────────────────────────────────────────
     resetBall();
+    // The same 10 ms steps as the predicted curves, so the ball follows them exactly
+    const advance = DemoUI.createFixedStepper(stepBall, 0.01);
     let lastTime = performance.now();
     function loop(now) {
-        const dt = Math.min((now - lastTime) / 1000, 0.033);
+        if (playing) advance((now - lastTime) / 1000);
         lastTime = now;
-        if (playing) stepBall(dt);
         draw();
         requestAnimationFrame(loop);
     }

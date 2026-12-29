@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>5.6 — Complete Single Ball Demo | 3D Ball Physics</title>
+    <meta name="description" content="Everything together: gravity, bouncing, drag, friction, and restitution in a polished interactive demo." />
     <link rel="stylesheet" href="../style.css">
     <style>
         /* Extra styles for this polished demo */
@@ -27,7 +28,7 @@
             line-height: 1.7;
             backdrop-filter: blur(4px);
         }
-        #hud .label { color: #64748b; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; }
+        #hud .label { color: #94a3b8; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; }
         #hud .val { color: #3b82f6; font-weight: bold; }
         #instructions {
             position: absolute;
@@ -42,14 +43,15 @@
             white-space: nowrap;
         }
     </style>
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸
         <a href="./01-ball-falling-3d.html">Chapter 5: 3D Ball Simulation</a> ▸
         Complete Single Ball Demo
-    </div>
+    </nav>
 
     <h1>5.6 — Complete Single Ball Demo</h1>
     <p class="subtitle">Everything together: gravity, bouncing, drag, friction, and restitution in a polished interactive demo.</p>
@@ -61,7 +63,7 @@
     </p>
 
     <!-- The 3D scene fills the full demo area -->
-    <div class="demo-area" id="scene-container" style="padding:0;overflow:hidden;">
+    <div class="demo-area" id="scene-container" role="group" aria-label="Interactive 3D demo: Complete Single Ball Demo" style="padding:0;overflow:hidden;">
         <div id="hud">
             <div class="label">Velocity</div>
             <div id="hud-vel" class="val">0.00 m/s</div>
@@ -135,12 +137,13 @@ function physicsStep(dt) {
     }
 }</code></pre>
 
-    <div class="nav-footer">
-        <a href="./05-restitution.html">← Previous: Restitution</a>
-        <a href="../06-collision-detection/01-sphere-plane.html">Next: Collision Detection →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./05-restitution.html">← 5.5 Coefficient of Restitution</a>
+        <a href="../06-collision-detection/01-sphere-plane.html">6.1 Sphere vs Plane →</a>
+    </nav>
+</main>
 
+<script src="../lib/demo-utils.js"></script>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.174.0/examples/jsm/"}}
 </script>
@@ -228,8 +231,8 @@ function physicsStep(dt) {
     scene.add(ballLight);
 
     // ── Physics ────────────────────────────────────────────────────────
-    let ballPos = new THREE.Vector3(0, 3, 0);
-    let ballVel = new THREE.Vector3(2, 0, 1.5);
+    const ballPos = new THREE.Vector3(0, 3, 0);
+    const ballVel = new THREE.Vector3(2, 0, 1.5);
 
     // Parameters (will be driven by UI sliders)
     let gravity = 9.81;
@@ -292,11 +295,15 @@ function physicsStep(dt) {
 
     // ── Click to throw ─────────────────────────────────────────────────
     const raycaster = new THREE.Raycaster();
-    const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), BOX_HALF);
     const mouse = new THREE.Vector2();
-    const throwTarget = new THREE.Vector3();
+
+    // Turning the camera ends with a click event too. Only a click that stayed in
+    // place is meant for the ball.
+    let pressedAt = { x: 0, y: 0 };
+    renderer.domElement.addEventListener('pointerdown', (e) => { pressedAt = { x: e.clientX, y: e.clientY }; });
 
     renderer.domElement.addEventListener('click', (e) => {
+        if (Math.hypot(e.clientX - pressedAt.x, e.clientY - pressedAt.y) > 5) return;
         const rect = renderer.domElement.getBoundingClientRect();
         mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
         mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
@@ -328,16 +335,6 @@ function physicsStep(dt) {
     // ── UI Controls ────────────────────────────────────────────────────
     const panel = document.getElementById('controls');
 
-    function mkSlider(label, min, max, value, step, onChange) {
-        const g = document.createElement('div'); g.className = 'control-group';
-        const lbl = document.createElement('label'); lbl.textContent = label;
-        const disp = document.createElement('span'); disp.className = 'value-display';
-        disp.textContent = value.toFixed(2);
-        const sl = document.createElement('input');
-        sl.type = 'range'; sl.min = min; sl.max = max; sl.step = step; sl.value = value;
-        sl.addEventListener('input', () => { const v = parseFloat(sl.value); disp.textContent = v.toFixed(2); onChange(v); });
-        g.append(lbl, disp, sl); panel.appendChild(g);
-    }
     function mkToggle(label, initial, onChange) {
         const g = document.createElement('div'); g.className = 'control-group';
         const lbl = document.createElement('label'); lbl.textContent = label;
@@ -353,10 +350,10 @@ function physicsStep(dt) {
         btn.addEventListener('click', onClick); g.appendChild(btn); panel.appendChild(g);
     }
 
-    mkSlider('Gravity (m/s²)', 0, 20, 9.81, 0.1, v => { gravity = v; });
-    mkSlider('Restitution (e)', 0.0, 1.0, 0.72, 0.01, v => { restitution = v; });
-    mkSlider('Drag Coeff (Cd)', 0, 1.5, 0.47, 0.01, v => { Cd = v; });
-    mkSlider('Friction (μ)', 0, 1.0, 0.4, 0.01, v => { mu = v; });
+    DemoUI.createSlider(panel, 'Gravity (m/s²)', { min: 0, max: 20, value: 9.81, step: 0.1 }, v => { gravity = v; });
+    DemoUI.createSlider(panel, 'Restitution (e)', { min: 0.0, max: 1.0, value: 0.72, step: 0.01 }, v => { restitution = v; });
+    DemoUI.createSlider(panel, 'Drag Coeff (Cd)', { min: 0, max: 1.5, value: 0.47, step: 0.01 }, v => { Cd = v; });
+    DemoUI.createSlider(panel, 'Friction (μ)', { min: 0, max: 1.0, value: 0.4, step: 0.01 }, v => { mu = v; });
     mkToggle('Air Drag', true, v => { useDrag = v; });
     mkToggle('Ground Friction', true, v => { useFriction = v; });
     mkBtn('Reset Ball', () => {
@@ -409,6 +406,9 @@ function physicsStep(dt) {
         const w = container.clientWidth, h = container.clientHeight;
         camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h);
     });
+
+    // Open the DevTools console and look inside `demo`
+    window.demo = { position: ballPos, velocity: ballVel };
 </script>
 </body>
 </html>

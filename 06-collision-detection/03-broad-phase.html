@@ -3,16 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>6.3 — Broad Phase | 3D Ball Physics</title>
+    <title>6.3 — Broad Phase Collision Detection | 3D Ball Physics</title>
+    <meta name="description" content="With many balls, checking every pair is too slow. The broad phase quickly eliminates pairs that can&#x27;t possibly collide." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸
         <a href="./01-sphere-plane.html">Chapter 6: Collision Detection</a> ▸
         Broad Phase
-    </div>
+    </nav>
 
     <h1>6.3 — Broad Phase Collision Detection</h1>
     <p class="subtitle">With many balls, checking every pair is too slow. The broad phase quickly eliminates pairs that can't possibly collide.</p>
@@ -59,7 +61,7 @@
     </p>
 
     <div class="demo-area">
-        <canvas id="canvas" width="720" height="400"></canvas>
+        <canvas id="canvas" width="720" height="400" role="img" aria-label="Interactive demo: Broad Phase Collision Detection"></canvas>
     </div>
     <div class="controls" id="controls"></div>
     <div class="readout" id="readout">
@@ -132,12 +134,13 @@ for (const ballA of balls) {
         <li>Change the cell size to very large. What happens?</li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="./02-sphere-sphere.html">← Previous: Sphere vs Sphere</a>
-        <a href="./04-narrow-phase.html">Next: Narrow Phase →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./02-sphere-sphere.html">← 6.2 Sphere vs Sphere</a>
+        <a href="./04-narrow-phase.html">6.4 Narrow Phase →</a>
+    </nav>
+</main>
 
+<script src="../lib/demo-utils.js"></script>
 <script>
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
@@ -207,7 +210,6 @@ for (const ballA of balls) {
         const candidates = grid.query(selected);
         const candidateIds = new Set(candidates.map(b => b.id));
         const queriedCells = grid.getQueriedCells(selected);
-        const queriedSet = new Set(queriedCells.map(c => `${c.cx},${c.cy}`));
 
         // Draw queried cells (highlighted)
         for (const { cx, cy } of queriedCells) {
@@ -286,16 +288,11 @@ for (const ballA of balls) {
 
     // UI
     const panel = document.getElementById('controls');
-    function mkSlider(label, min, max, value, step, onChange) {
-        const g = document.createElement('div'); g.className = 'control-group';
-        const lbl = document.createElement('label'); lbl.textContent = label;
-        const disp = document.createElement('span'); disp.className = 'value-display'; disp.textContent = value;
-        const sl = document.createElement('input'); sl.type = 'range'; sl.min = min; sl.max = max; sl.step = step; sl.value = value;
-        sl.addEventListener('input', () => { const v = parseInt(sl.value); disp.textContent = v; onChange(v); draw(); });
-        g.append(lbl, disp, sl); panel.appendChild(g);
-    }
-    mkSlider('Number of Balls', 5, 150, 50, 5, v => { numBalls = v; initBalls(); });
-    mkSlider('Cell Size (px)', 20, 200, 60, 5, v => { cellSize = v; });
+    // Every slider here also has to refresh the scene
+    const addSlider = (label, range, onChange) =>
+        DemoUI.createSlider(panel, label, range, v => { onChange(v); draw(); });
+    addSlider('Number of Balls', { min: 5, max: 150, value: 50, step: 5 }, v => { numBalls = v; initBalls(); });
+    addSlider('Cell Size (px)', { min: 20, max: 200, value: 60, step: 5 }, v => { cellSize = v; });
 
     const reshuffleBtn = document.createElement('button');
     reshuffleBtn.textContent = 'Reshuffle Balls';

@@ -4,13 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>1.1 — The Number Line | 3D Ball Physics</title>
+    <meta name="description" content="Everything starts with knowing where you are — and a single number can tell you that." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸ <a href="./01-number-line.html">Chapter 1: Math Foundations</a> ▸ The Number Line
-    </div>
+    </nav>
 
     <h1>1.1 — The Number Line</h1>
     <p class="subtitle">Everything starts with knowing where you are — and a single number can tell you that.</p>
@@ -41,7 +43,7 @@
     <p>Click or drag on the number line below. The readout shows your coordinate.</p>
 
     <div class="demo-area">
-        <canvas id="numberLine" width="760" height="120"></canvas>
+        <canvas id="numberLine" width="760" height="120" role="img" aria-label="Interactive demo: The Number Line"></canvas>
     </div>
     <div class="readout" id="readout">
         <span>Position: 0.00</span>
@@ -190,11 +192,11 @@ draw();</code></pre>
         <li>If an object at position <code>4</code> moves left by <code>6</code> units, where does it end up? (Answer: <code>4 - 6 = -2</code>)</li>
     </ol>
 
-    <div class="nav-footer">
-        <span></span>
-        <a href="./02-2d-coordinates.html">Next: 2D Coordinates →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="../index.html">← All lessons</a>
+        <a href="./02-2d-coordinates.html">1.2 2D Coordinates →</a>
+    </nav>
+</main>
 
 <script>
     // ── Interactive Number Line Demo ──

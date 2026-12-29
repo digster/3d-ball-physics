@@ -4,15 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>5.5 — Coefficient of Restitution | 3D Ball Physics</title>
+    <meta name="description" content="Bounciness — from dead clay to super balls." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸
         <a href="./01-ball-falling-3d.html">Chapter 5: 3D Ball Simulation</a> ▸
         Coefficient of Restitution
-    </div>
+    </nav>
 
     <h1>5.5 — Coefficient of Restitution</h1>
     <p class="subtitle">Bounciness — from dead clay to super balls.</p>
@@ -60,7 +62,7 @@
         Three balls dropped from the same height simultaneously. Drag to orbit the camera.
     </p>
 
-    <div class="demo-area" id="demo-container" style="height: 480px; position: relative;"></div>
+    <div class="demo-area" id="demo-container" role="group" aria-label="Interactive 3D demo: Coefficient of Restitution" style="height: 480px; position: relative;"></div>
     <div class="controls" id="controls"></div>
     <div class="readout" id="readout">
         <span>e=0.3 height: 0.00</span>
@@ -103,11 +105,11 @@ if (Math.abs(ball.vel.y) < 0.05 && ball.pos.y < ball.radius + 0.01) {
         <li>What restitution value does a soccer ball need? Look at the table and try setting the slider to that range.</li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="./04-drag-and-friction.html">← Previous: Drag & Friction</a>
-        <a href="./06-complete-single-ball.html">Next: Complete Single Ball Demo →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./04-drag-and-friction.html">← 5.4 Drag &amp; Friction</a>
+        <a href="./06-complete-single-ball.html">5.6 Complete Single Ball Demo →</a>
+    </nav>
+</main>
 
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.174.0/examples/jsm/"}}
@@ -244,7 +246,7 @@ if (Math.abs(ball.vel.y) < 0.05 && ball.pos.y < ball.radius + 0.01) {
             acc -= FIXED_DT;
         }
 
-        balls.forEach((b, i) => {
+        balls.forEach(b => {
             b.mesh.position.copy(b.pos);
         });
 

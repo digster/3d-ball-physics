@@ -4,15 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>4.5 — Sphere Geometry | 3D Ball Physics</title>
+    <meta name="description" content="Making a ball — and understanding why segment count matters." />
     <link rel="stylesheet" href="../style.css">
+    <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="container">
-    <div class="breadcrumb">
+<main class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="../index.html">Home</a> ▸
         <a href="./01-how-3d-graphics-work.html">Chapter 4: Entering 3D</a> ▸
         Sphere Geometry
-    </div>
+    </nav>
 
     <h1>4.5 — Sphere Geometry</h1>
     <p class="subtitle">Making a ball — and understanding why segment count matters.</p>
@@ -56,7 +58,7 @@
     <h2>Interactive Demo — Design Your Ball</h2>
     <p>Drag the scene to rotate. Adjust sliders to customize the sphere.</p>
 
-    <div class="demo-area" id="demo-container" style="height: 450px; position: relative;"></div>
+    <div class="demo-area" id="demo-container" role="group" aria-label="Interactive 3D demo: Sphere Geometry" style="height: 450px; position: relative;"></div>
     <div class="controls" id="controls"></div>
     <div class="readout" id="readout">
         <span>Triangles: 2048</span>
@@ -95,11 +97,11 @@ ballMesh.position.set(physics.x, physics.y, physics.z);</code></pre>
         <li>Try a radius of 3. Notice the triangle count stays the same — segments, not size, determines smoothness.</li>
     </ol>
 
-    <div class="nav-footer">
-        <a href="./04-lighting-and-materials.html">← Previous: Lighting & Materials</a>
-        <a href="./06-orbit-controls.html">Next: OrbitControls →</a>
-    </div>
-</div>
+    <nav class="nav-footer" aria-label="Previous and next lesson">
+        <a href="./04-lighting-and-materials.html">← 4.4 Lighting &amp; Materials</a>
+        <a href="./06-orbit-controls.html">4.6 OrbitControls →</a>
+    </nav>
+</main>
 
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.174.0/examples/jsm/"}}
@@ -146,7 +148,7 @@ ballMesh.position.set(physics.x, physics.y, physics.z);</code></pre>
     scene.add(floor);
 
     // Sphere — we'll rebuild it when parameters change
-    let params = { radius: 1.5, wSegs: 32, hSegs: 32, roughness: 0.7, metalness: 0.0, color: '#e44020', wireframe: false };
+    const params = { radius: 1.5, wSegs: 32, hSegs: 32, roughness: 0.7, metalness: 0.0, color: '#e44020', wireframe: false };
 
     const mat = new THREE.MeshStandardMaterial({
         color: new THREE.Color(params.color),
@@ -154,7 +156,7 @@ ballMesh.position.set(physics.x, physics.y, physics.z);</code></pre>
         metalness: params.metalness,
         wireframe: params.wireframe
     });
-    let sphere = new THREE.Mesh(new THREE.SphereGeometry(params.radius, params.wSegs, params.hSegs), mat);
+    const sphere = new THREE.Mesh(new THREE.SphereGeometry(params.radius, params.wSegs, params.hSegs), mat);
     sphere.castShadow = true;
     scene.add(sphere);
 
@@ -194,6 +196,7 @@ ballMesh.position.set(physics.x, physics.y, physics.z);</code></pre>
             onChange(v);
             updateSphere();
         });
+        lbl.htmlFor = sl.id = label.replace(/\W+/g, '-'); // names the control for screen readers
         g.append(lbl, disp, sl);
         panel.appendChild(g);
     }
@@ -208,6 +211,7 @@ ballMesh.position.set(physics.x, physics.y, physics.z);</code></pre>
     const cg = document.createElement('div'); cg.className = 'control-group';
     const cl = document.createElement('label'); cl.textContent = 'Color';
     const cp = document.createElement('input');
+    cl.htmlFor = cp.id = 'color';
     cp.type = 'color'; cp.value = params.color;
     cp.style.cssText = 'width:100%;height:32px;border:none;border-radius:4px;cursor:pointer;';
     cp.addEventListener('input', () => { params.color = cp.value; updateSphere(); });

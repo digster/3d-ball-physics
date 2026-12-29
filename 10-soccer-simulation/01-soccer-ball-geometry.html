@@ -3,50 +3,27 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lesson 10.1 — Soccer Ball Geometry</title>
+  <title>10.1 — Soccer Ball Geometry | 3D Ball Physics</title>
+  <meta name="description" content="Real dimensions, panel structure, and building a convincing 3D soccer ball mesh with texture." />
   <link rel="stylesheet" href="../style.css" />
+  <link rel="stylesheet" href="../dark.css" />
   <style>
-    body { background: #0f1117; color: #e2e8f0; font-family: 'Segoe UI', system-ui, sans-serif; margin: 0; padding: 0; }
-    .page-wrap { max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
-    h1 { font-size: 2rem; font-weight: 700; color: #f8fafc; margin-bottom: 0.25rem; }
-    .subtitle { color: #94a3b8; margin-bottom: 2rem; font-size: 1.05rem; }
-    h2 { font-size: 1.3rem; font-weight: 600; color: #cbd5e1; margin: 2rem 0 0.75rem; border-left: 3px solid #22c55e; padding-left: 0.75rem; }
-    p { line-height: 1.75; color: #cbd5e1; margin: 0.5rem 0 1rem; }
-    code { background: #1e2a3a; padding: 0.15em 0.4em; border-radius: 4px; font-size: 0.88em; color: #93c5fd; }
-
-    .spec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.75rem; margin: 1rem 0; }
-    .spec-card { background: #141e2e; border: 1px solid #1e3a5f; border-radius: 8px; padding: 0.75rem 1rem; }
-    .spec-card .sc-label { font-size: 0.75rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.3rem; }
-    .spec-card .sc-value { font-size: 1rem; font-weight: 600; color: #93c5fd; font-family: monospace; }
-
-    #demo-wrap { background: #0d1420; border: 1px solid #1e3a5f; border-radius: 12px; overflow: hidden; margin: 1.5rem 0; }
-    #three-canvas { display: block; width: 100%; height: 480px; }
-
-    .controls { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.9rem; padding: 1rem 1.25rem; background: #0d1420; border-top: 1px solid #1e2a3a; }
-    .ctrl-group label { display: flex; justify-content: space-between; font-size: 0.84rem; color: #94a3b8; margin-bottom: 0.4rem; }
-    .ctrl-group label span { color: #e2e8f0; font-family: monospace; }
-    input[type=range] { width: 100%; accent-color: #22c55e; cursor: pointer; }
-
-    .toggle-row { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.75rem 1.25rem; background: #0d1420; border-top: 1px solid #1e2a3a; }
-    .tbtn { background: #141e2e; border: 1px solid #1e3a5f; border-radius: 6px; padding: 0.4rem 0.9rem; font-size: 0.83rem; color: #64748b; cursor: pointer; transition: all 0.18s; }
-    .tbtn.on { background: #14532d; border-color: #22c55e; color: #4ade80; }
-
     .info-box { background: #141e2e; border: 1px solid #1e3a5f; border-radius: 8px; padding: 1rem 1.25rem; margin: 1rem 0; }
     .info-box strong { color: #4ade80; }
-
-    .nav-row { display: flex; justify-content: space-between; margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid #1e2a3a; }
-    .nav-btn { background: #1e2433; border: 1px solid #334155; border-radius: 8px; padding: 0.6rem 1.2rem; color: #93c5fd; text-decoration: none; font-size: 0.9rem; transition: background 0.2s; }
-    .nav-btn:hover { background: #243050; }
-
-    .chapter-badge { display: inline-block; background: #14532d; color: #4ade80; border-radius: 6px; padding: 0.2rem 0.7rem; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.04em; margin-bottom: 1rem; }
     .panel-highlight { color: #fbbf24; font-weight: 600; }
   </style>
+  <script src="../lib/page.js"></script>
 </head>
 <body>
-<div class="page-wrap">
+<main class="page-wrap">
 
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="../index.html">Home</a> ▸
+    <a href="./01-soccer-ball-geometry.html">Chapter 10: Soccer Simulation</a> ▸
+    Soccer Ball Geometry
+  </nav>
   <div class="chapter-badge">Chapter 10 · Soccer Simulation</div>
-  <h1>Lesson 10.1 — Soccer Ball Geometry</h1>
+  <h1>10.1 — Soccer Ball Geometry</h1>
   <p class="subtitle">Real dimensions, panel structure, and building a convincing 3D soccer ball mesh with texture.</p>
 
   <!-- ═══════════════════════════════════════════════════ -->
@@ -110,7 +87,7 @@
   </p>
 
   <div id="demo-wrap">
-    <canvas id="three-canvas"></canvas>
+    <canvas id="three-canvas" role="img" aria-label="Interactive demo: Soccer Ball Geometry"></canvas>
     <div class="toggle-row">
       <button class="tbtn on" id="btn-wireframe">Wireframe off</button>
       <button class="tbtn on" id="btn-seams">Seams on</button>
@@ -119,19 +96,19 @@
     </div>
     <div class="controls">
       <div class="ctrl-group">
-        <label>Sphere segments <span id="lbl-seg">32</span></label>
+        <label for="sl-seg">Sphere segments <span id="lbl-seg">32</span></label>
         <input type="range" id="sl-seg" min="8" max="64" step="4" value="32" />
       </div>
       <div class="ctrl-group">
-        <label>Roughness <span id="lbl-rough">0.6</span></label>
+        <label for="sl-rough">Roughness <span id="lbl-rough">0.6</span></label>
         <input type="range" id="sl-rough" min="0" max="1" step="0.05" value="0.6" />
       </div>
       <div class="ctrl-group">
-        <label>Metalness <span id="lbl-metal">0.05</span></label>
+        <label for="sl-metal">Metalness <span id="lbl-metal">0.05</span></label>
         <input type="range" id="sl-metal" min="0" max="1" step="0.05" value="0.05" />
       </div>
       <div class="ctrl-group">
-        <label>Spin speed <span id="lbl-spinspd">1.0</span>×</label>
+        <label for="sl-spinspd">Spin speed <span id="lbl-spinspd">1.0</span>×</label>
         <input type="range" id="sl-spinspd" min="0" max="5" step="0.1" value="1.0" />
       </div>
     </div>
@@ -167,12 +144,12 @@
   </p>
 
   <!-- Navigation -->
-  <div class="nav-row">
+  <nav class="nav-row" aria-label="Previous and next lesson">
     <a href="../09-aerodynamics/06-trajectory-prediction.html" class="nav-btn">← 9.6 Trajectory Prediction</a>
-    <a href="02-surface-effects.html" class="nav-btn">10.2 Surface Effects →</a>
-  </div>
+    <a href="./02-surface-effects.html" class="nav-btn">10.2 Surface Effects &amp; Seams →</a>
+  </nav>
 
-</div><!-- /page-wrap -->
+</main>
 
 <script type="importmap">
 {
@@ -273,15 +250,6 @@ function makeSoccerTexture(showPanels, showSeams, texSize = 1024) {
   // 5 lower ring (offset by 36°)
   for (let i = 0; i < 5; i++) {
     pentagonCentres.push({ phi: phi2, theta: (i * 2 * Math.PI / 5) + Math.PI / 5 });
-  }
-
-  // Convert spherical coords to UV (equirectangular)
-  // UV: u = θ/(2π), v = φ/π   →   pixel: px = u*W, py = v*H
-  function sphereToUV(phi, theta) {
-    let u = ((theta % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI); // 0..2π
-    u = u / (2 * Math.PI); // 0..1
-    const v = phi / Math.PI; // 0..1
-    return { u, v };
   }
 
   // 3D unit vector from spherical coords
